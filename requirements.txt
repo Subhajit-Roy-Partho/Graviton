@@ -1,0 +1,17 @@
+# Python dependencies for Physics Lab Grading System
+# Install with: pip install -r requirements.txt
+
+# HTTP requests for API calls to OCR and grading services
+requests>=2.31.0
+
+# Image processing and manipulation
+Pillow>=10.0.0
+
+# PDF to image conversion (also requires poppler-utils system package)
+pdf2image>=1.16.3
+
+# Environment variable management from .env files
+python-dotenv>=1.0.0
+
+# YAML configuration file parsing
+PyYAML>=6.0.0

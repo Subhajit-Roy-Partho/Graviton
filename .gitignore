@@ -1,0 +1,17 @@
+# submissions/
+.env
+*.db
+*.csv
+.venv
+*.log
+models.txt
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.yaml
+*.yml
+.Python
+reports
+!reports/physics_lab_grading.db
+!Course/NewtonLaws/PostLab _Newton's Laws_ Quiz Student Analysis Report.csv
