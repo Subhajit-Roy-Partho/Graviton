@@ -128,7 +128,7 @@ python grade_submissions.py --only-postlabs
 python grade_submissions.py --only-postlabs --sections 1123 2234
 ```
 
-## Batch Processing & Result Tracking
+### Batch Processing & Result Tracking
 
 When grading large numbers of answers, the system groups them into batches for efficiency. If a batch grading request returns fewer results than expected, the system now provides detailed tracking to identify which answers were successfully graded.
 

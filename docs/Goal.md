@@ -1,3 +1,5 @@
+# Goal
+
 Take all students from "PostLab _Newton's Laws_ Quiz Student Analysis Report"
 Generate a sqlite database with name, id, section, section_id
 Two tasks:

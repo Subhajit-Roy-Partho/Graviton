@@ -54,12 +54,12 @@ PARALLEL_WORKERS=4            # Number of concurrent API requests
 - Batch collection logic: Same token-based splitting as before
 
 - Processing decision:
-  ```python
-  if PARALLEL_PROCESSING and len(all_batches) > 1:
-      batch_results_list = call_batch_grader_parallel(all_batches)
-  else:
-      batch_results_list = [call_batch_grader(batch) for batch in all_batches]
-  ```
+```python
+if PARALLEL_PROCESSING and len(all_batches) > 1:
+    batch_results_list = call_batch_grader_parallel(all_batches)
+else:
+    batch_results_list = [call_batch_grader(batch) for batch in all_batches]
+```
 
 - Result processing: Handles results from all batches in order
 

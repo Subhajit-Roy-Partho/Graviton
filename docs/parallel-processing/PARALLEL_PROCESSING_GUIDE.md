@@ -378,17 +378,14 @@ with results_lock:
 
 ### Order Preservation
 
-Results are stored in a pre-allocated array by index:
-```python
-results_list = [None] * len(batch_list)
-# Batches complete out-of-order but are placed in correct positions
-```
+Results are complete out-of-order but are placed in correct positions:
+- Batch 3 completes first → results_list[3] = ...
+- Batch 1 completes second → results_list[1] = ...
+- Final list maintains: [batch_1_results, batch_2_results, batch_3_results, ...]
 
 ### Error Handling
 
-- Individual batch failures don't block other batches
-- Failed batches have `None` results (handled same as sequential mode)
-- Partial failures are reported in batch summary
+Individual batch failures don't crash other batches and are treated as None results (same as sequential mode).
 
 ## Support & Issues
 

@@ -299,7 +299,12 @@ def process_lab_manual(course_folder: Path, config: dict, env_config: dict) -> N
     project_root = Path(__file__).resolve().parent
     pdf_path = course_folder / config['inputs']['lab_manual_pdf']
     output_path = course_folder / config['outputs']['lab_manual_html']
-    ocr_prompt_path = project_root / config['inputs'].get('ocr_system_prompt', 'ocr-system-prompt.txt')
+
+    # Load OCR prompt - prefer course folder, then project root
+    ocr_prompt_file = config['inputs'].get('ocr_system_prompt', 'ocr-system-prompt.txt')
+    ocr_prompt_path = course_folder / ocr_prompt_file
+    if not ocr_prompt_path.exists():
+        ocr_prompt_path = project_root / ocr_prompt_file
 
     if output_path.exists():
         logging.info(f"Lab manual HTML already exists at {output_path}")
@@ -392,7 +397,13 @@ def process_submissions_folder(course_folder: Path, config: dict, env_config: di
     """
     project_root = Path(__file__).resolve().parent
     submissions_dir = course_folder / config['inputs']['submissions_folder']
-    ocr_prompt_path = project_root / config['inputs'].get('ocr_system_prompt', 'ocr-system-prompt.txt')
+
+    # Load OCR prompt - prefer course folder, then project root
+    ocr_prompt_file = config['inputs'].get('ocr_system_prompt', 'ocr-system-prompt.txt')
+    ocr_prompt_path = course_folder / ocr_prompt_file
+    if not ocr_prompt_path.exists():
+        ocr_prompt_path = project_root / ocr_prompt_file
+
     db_path = course_folder / config['outputs']['database']
 
     if not submissions_dir.exists():
@@ -675,7 +686,10 @@ def grade_lab_submissions(
     manual_html = read_file(lab_manual_path)
     question_ref = extract_question_reference(manual_html)
 
-    generic_prompt_path = project_root / config['grading']['generic_prompt']
+    # Load generic prompt - prefer course folder, then project root
+    generic_prompt_path = course_folder / config['grading']['generic_prompt']
+    if not generic_prompt_path.exists():
+        generic_prompt_path = project_root / config['grading']['generic_prompt']
     system_prompt = read_file(generic_prompt_path)
 
     # Connect to database
@@ -792,6 +806,31 @@ def _store_postlab_grade(cur, conn, student_id: int, q_num: int, score: float, c
             """,
             (score, comment, student_id),
         )
+
+    # Calculate and update total_score if all three questions have been graded
+    cur.execute(
+        """
+        SELECT q1_score, q2_score, q3_score
+        FROM postlab_grades
+        WHERE student_id = ?
+        """,
+        (student_id,)
+    )
+    row = cur.fetchone()
+    if row:
+        q1_score, q2_score, q3_score = row
+        # Only calculate total if all three scores are present (not None)
+        if q1_score is not None and q2_score is not None and q3_score is not None:
+            total_score = q1_score + q2_score + q3_score
+            cur.execute(
+                """
+                UPDATE postlab_grades
+                SET total_score = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE student_id = ?
+                """,
+                (total_score, student_id),
+            )
+
     conn.commit()
 
 
@@ -1131,10 +1170,15 @@ def grade_postlab_answers(
     """Grade post-lab quiz answers using detailed rubrics."""
     project_root = Path(__file__).resolve().parent
 
-    # Load rubrics
+    # Load rubrics - prefer course folder, then project root
     rubrics = {}
     for q_key, rubric_file in config['grading']['rubrics'].items():
-        rubric_path = project_root / rubric_file
+        # Try course folder first
+        rubric_path = course_folder / rubric_file
+        if not rubric_path.exists():
+            # Fall back to project root
+            rubric_path = project_root / rubric_file
+
         if rubric_path.exists():
             rubrics[q_key] = read_file(rubric_path)
         else:
@@ -1235,17 +1279,17 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Grade everything
+  # Grade all sections defined in main.yaml (default)
   python grade2.py --input "Courses/Newton's Laws"
 
   # Grade only specific sections
   python grade2.py --input "Courses/Newton's Laws" --sections 1123 2234
 
-  # Grade only post-labs
+  # Grade only post-labs (all sections in main.yaml)
   python grade2.py --input "Courses/Newton's Laws" --only-postlabs
 
-  # Re-grade with override
-  python grade2.py --input "Courses/Newton's Laws" --override-scores
+  # Grade specific sections, override existing grades
+  python grade2.py --input "Courses/Newton's Laws" --sections 1123 --override-scores
         """
     )
     parser.add_argument(
@@ -1259,7 +1303,12 @@ Examples:
         type=int,
         nargs="*",
         default=None,
-        help="Section IDs to grade. If not provided, grades all sections."
+        help="Section IDs to grade (space-separated). If not provided, grades all sections specified in main.yaml."
+    )
+    parser.add_argument(
+        "--all-sections",
+        action="store_true",
+        help="Grade all sections defined in main.yaml"
     )
     parser.add_argument(
         "--only-labs",
@@ -1301,6 +1350,20 @@ Examples:
         config = load_config(course_folder)
         env_config = setup_environment(course_folder, config)
 
+        # Handle section selection
+        sections = None
+        if args.sections is not None:
+            # Grade specific sections provided via command line
+            sections = args.sections if args.sections else None
+        else:
+            # Grade all sections defined in main.yaml (default behavior)
+            if 'course' in config and 'sections' in config['course'] and config['course']['sections']:
+                sections = config['course']['sections']
+
+        # --all-sections is now redundant with default behavior, but kept for backward compatibility
+        if args.all_sections:
+            logging.debug("--all-sections flag has no effect; all sections are graded by default")
+
         # Setup logging
         log_path = course_folder / config['outputs']['log_file']
         logging.basicConfig(
@@ -1315,8 +1378,8 @@ Examples:
         logging.info("="*60)
         logging.info(f"Grading: {config['course']['name']}")
         logging.info(f"Course folder: {course_folder}")
-        if args.sections:
-            logging.info(f"Sections: {args.sections}")
+        if sections:
+            logging.info(f"Sections: {sections}")
         if args.override_scores:
             logging.info("Mode: Override (re-grading)")
         logging.info("="*60)
@@ -1339,14 +1402,14 @@ Examples:
 
         if grade_labs:
             logging.info("Starting lab grading...")
-            grade_lab_submissions(course_folder, config, env_config, args.sections, args.override_scores)
+            grade_lab_submissions(course_folder, config, env_config, sections, args.override_scores)
             logging.info("Lab grading completed.\n")
         else:
             logging.info("Skipping lab grading (--only-postlabs specified).\n")
 
         if grade_postlabs:
             logging.info("Starting post-lab grading...")
-            grade_postlab_answers(course_folder, config, env_config, args.sections, args.override_scores)
+            grade_postlab_answers(course_folder, config, env_config, sections, args.override_scores)
             logging.info("Post-lab grading completed.")
         else:
             logging.info("Skipping post-lab grading (--only-labs specified).")
