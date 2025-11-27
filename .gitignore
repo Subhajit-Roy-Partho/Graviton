@@ -9,8 +9,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
-*.yaml
-*.yml
+# *.yaml
+# *.yml
 .Python
 reports
 !reports/physics_lab_grading.db

@@ -76,30 +76,61 @@ def load_config(course_folder: Path) -> dict:
 
 def setup_environment(course_folder: Path, config: dict) -> dict:
     """Setup environment variables and return grading configuration."""
-    # Load .env if available
+    # Load .env from project root first
+    project_root = Path(__file__).resolve().parent
+    root_env_path = project_root / ".env"
+    if root_env_path.exists() and DOTENV_AVAILABLE:
+        load_dotenv(dotenv_path=root_env_path)
+
+    # Load .env from course folder (overrides root)
     env_path = course_folder / ".env"
     if env_path.exists() and DOTENV_AVAILABLE:
         load_dotenv(dotenv_path=env_path, override=True)
 
-    # Build environment config with fallbacks
-    parallel_config = config['environment'].get('parallel', {'enabled': False, 'workers': 4})
-    ocr_config = config['environment'].get('ocr', {})
+    # Get environment config sections with defaults
+    env_section = config.get('environment', {})
+    parallel_config = env_section.get('parallel', {'enabled': False, 'workers': 4})
+    ocr_config = env_section.get('ocr', {})
+    grader_config = env_section.get('grader', {})
+    aggregator_config = env_section.get('aggregator', {'enabled': False, 'limit': 1.0})
 
+    # Helper to get value from config or env var or default
+    def get_conf(env_var, config_val, default=None):
+        # Config in main.yaml takes precedence
+        if config_val is not None:
+            return config_val
+        # Then check environment variables (loaded from .env)
+        val = os.getenv(env_var)
+        if val is not None:
+            return val
+        return default
+
+    # Build environment config
     env_config = {
-        'grader_endpoint': os.getenv('GRADER_ENDPOINT', config['environment']['grader']['endpoint']),
-        'grader_api_key': os.getenv('GRADER_API_KEY', config['environment']['grader']['api_key']),
-        'grader_model': os.getenv('GRADER_MODEL', config['environment']['grader']['model']),
-        'grader_max_tokens': int(os.getenv('GRADER_MODEL_MAX_TOKENS', str(config['environment']['grader']['max_tokens']))),
-        'ocr_endpoint': os.getenv('OCR_ENDPOINT', ocr_config.get('endpoint', 'http://localhost:1212/v1')),
-        'ocr_api_key': os.getenv('OCR_API_KEY', ocr_config.get('api_key', '')),
-        'ocr_model': os.getenv('OCR_MODEL', ocr_config.get('model', '')),
-        'ocr_max_tokens': int(os.getenv('OCR_MAX_TOKENS', str(ocr_config.get('max_tokens', 2048)))),
-        'ocr_batch_size': int(os.getenv('OCR_BATCH_SIZE', str(ocr_config.get('batch_size', 1)))),
-        'aggregator': os.getenv('AGGREGATOR', str(config['environment']['aggregator']['enabled'])).lower() == 'true',
-        'aggregator_limit': float(os.getenv('AGGREGATOR_LIMIT', str(config['environment']['aggregator']['limit']))),
-        'parallel_enabled': os.getenv('PARALLEL_PROCESSING', str(parallel_config['enabled'])).lower() == 'true',
-        'parallel_workers': int(os.getenv('PARALLEL_WORKERS', str(parallel_config['workers']))),
+        'grader_endpoint': get_conf('GRADER_ENDPOINT', grader_config.get('endpoint')),
+        'grader_api_key': get_conf('GRADER_API_KEY', grader_config.get('api_key')),
+        'grader_model': get_conf('GRADER_MODEL', grader_config.get('model')),
+        'grader_max_tokens': int(get_conf('GRADER_MODEL_MAX_TOKENS', grader_config.get('max_tokens'), 1000)),
+        
+        'ocr_endpoint': get_conf('OCR_ENDPOINT', ocr_config.get('endpoint'), 'http://localhost:1212/v1'),
+        'ocr_api_key': get_conf('OCR_API_KEY', ocr_config.get('api_key'), ''),
+        'ocr_model': get_conf('OCR_MODEL', ocr_config.get('model'), ''),
+        'ocr_max_tokens': int(get_conf('OCR_MAX_TOKENS', ocr_config.get('max_tokens'), 2048)),
+        'ocr_batch_size': int(get_conf('OCR_BATCH_SIZE', ocr_config.get('batch_size'), 1)),
+        
+        'aggregator': str(get_conf('AGGREGATOR', aggregator_config.get('enabled'), 'False')).lower() == 'true',
+        'aggregator_limit': float(get_conf('AGGREGATOR_LIMIT', aggregator_config.get('limit'), 1.0)),
+        
+        'parallel_enabled': str(get_conf('PARALLEL_PROCESSING', parallel_config.get('enabled'), 'False')).lower() == 'true',
+        'parallel_workers': int(get_conf('PARALLEL_WORKERS', parallel_config.get('workers'), 4)),
     }
+
+    # Validate critical grader config
+    if not env_config['grader_api_key']:
+        logging.warning("Grader API key not found in config or environment variables.")
+    
+    if not env_config['grader_endpoint']:
+        logging.warning("Grader endpoint not found in config or environment variables.")
 
     return env_config
 
@@ -705,7 +736,7 @@ def grade_lab_submissions(
                 SELECT s.id, s.student_id, s.html_content
                 FROM submissions s
                 JOIN students st ON s.student_id = st.id
-                WHERE st.section_id IN ({placeholders})
+                WHERE st.section IN ({placeholders})
             """
             cur.execute(query, sections)
         else:
@@ -718,7 +749,7 @@ def grade_lab_submissions(
                 FROM submissions s
                 JOIN students st ON s.student_id = st.id
                 LEFT JOIN lab_grades g ON s.student_id = g.student_id
-                WHERE g.id IS NULL AND st.section_id IN ({placeholders})
+                WHERE g.id IS NULL AND st.section IN ({placeholders})
             """
             cur.execute(query, sections)
         else:
@@ -1202,7 +1233,7 @@ def grade_postlab_answers(
                 FROM postlab_answers a
                 JOIN postlab_questions q ON a.question_id = q.id
                 JOIN students st ON a.student_id = st.id
-                WHERE st.section_id IN ({placeholders})
+                WHERE st.section IN ({placeholders})
             """
             cur.execute(query, sections)
         else:
@@ -1228,7 +1259,7 @@ def grade_postlab_answers(
                         (a.question_id = {list(question_mapping.keys())[2]} AND g.q3_score IS NOT NULL)
                     )
                 )
-                AND st.section_id IN ({placeholders})
+                AND st.section IN ({placeholders})
             """
             cur.execute(query, sections)
         else:
@@ -1357,7 +1388,10 @@ Examples:
             sections = args.sections if args.sections else None
         else:
             # Grade all sections defined in main.yaml (default behavior)
-            if 'course' in config and 'sections' in config['course'] and config['course']['sections']:
+            # Check both 'grading.sections' and 'course.sections' for backward compatibility
+            if 'grading' in config and 'sections' in config['grading'] and config['grading']['sections']:
+                sections = config['grading']['sections']
+            elif 'course' in config and 'sections' in config['course'] and config['course']['sections']:
                 sections = config['course']['sections']
 
         # --all-sections is now redundant with default behavior, but kept for backward compatibility

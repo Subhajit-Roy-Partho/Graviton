@@ -54,7 +54,52 @@ def setup_logging(log_path: Path) -> None:
     )
 
 
-def init_database(db_path: Path, schema_path: Path) -> None:
+def generate_postlab_grades_schema(config: dict) -> str:
+    """
+    Dynamically generate the CREATE TABLE statement for postlab_grades
+    based on the questions defined in the configuration.
+    """
+    max_points = config['grading']['max_points']
+    
+    # Start building the CREATE TABLE statement
+    schema_parts = [
+        "CREATE TABLE IF NOT EXISTS postlab_grades (",
+        "    id INTEGER PRIMARY KEY AUTOINCREMENT,",
+        "    student_id INTEGER NOT NULL UNIQUE,  -- One row per student"
+    ]
+    
+    total_max_score = 0
+    
+    # Add columns for each question
+    for q_id, points in max_points.items():
+        # Sanitize question ID (ensure it's safe for SQL column name)
+        # Assuming q_id is like 'q1', 'q2', etc.
+        q_col = q_id.lower()
+        
+        schema_parts.append(f"    -- Detailed grading for {q_id.upper()} ({points} points total)")
+        schema_parts.append(f"    {q_col}_score REAL CHECK ({q_col}_score BETWEEN 0 AND {points}),")
+        schema_parts.append(f"    {q_col}_comment TEXT,")
+        
+        total_max_score += points
+    
+    # Add total score column
+    schema_parts.append(f"    -- Total score (sum of individual scores, out of {total_max_score} points)")
+    schema_parts.append(f"    total_score REAL CHECK (total_score BETWEEN 0 AND {total_max_score}),")
+    
+    # Add timestamps and foreign key
+    schema_parts.extend([
+        "    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,",
+        "    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,",
+        "    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE",
+        ");",
+        "",
+        "CREATE INDEX IF NOT EXISTS idx_postlab_grades_student_id ON postlab_grades(student_id);"
+    ])
+    
+    return "\n".join(schema_parts)
+
+
+def init_database(db_path: Path, schema_path: Path, config: dict) -> None:
     """Initialize the SQLite database if it doesn't exist."""
     if db_path.exists():
         logging.info(f"Database already exists at {db_path}")
@@ -68,8 +113,42 @@ def init_database(db_path: Path, schema_path: Path) -> None:
     try:
         conn = sqlite3.connect(db_path)
         cur = conn.cursor()
+        
+        # Read the base schema
         schema_sql = schema_path.read_text(encoding="utf-8")
-        cur.executescript(schema_sql)
+        
+        # Remove the static postlab_grades table definition if it exists in the file
+        # This is a simple string replacement to remove the block
+        # We assume the block starts with CREATE TABLE IF NOT EXISTS postlab_grades
+        # and ends with the closing parenthesis and semicolon.
+        # However, regex might be safer or just appending the new table if we remove it from schema.sql
+        # But the requirement is to "read the default database/schema.sql file and... modify below section"
+        # So we will strip out the static definition and append the dynamic one.
+        
+        # A robust way to do this without complex regex is to rely on the fact that we are replacing
+        # the specific table definition.
+        # Let's try to find the start and end of the postlab_grades table definition.
+        
+        import re
+        # Regex to match the CREATE TABLE statement for postlab_grades
+        # Matches: CREATE TABLE IF NOT EXISTS postlab_grades ... );
+        # Flags: DOTALL to match across lines, IGNORECASE
+        pattern = re.compile(r"CREATE TABLE IF NOT EXISTS postlab_grades\s*\(.*?\);\s*", re.DOTALL | re.IGNORECASE)
+        
+        # Remove the static definition
+        schema_sql = pattern.sub("", schema_sql)
+        
+        # Also remove the index if it exists in the static file to avoid duplicates/errors if we re-add it
+        index_pattern = re.compile(r"CREATE INDEX IF NOT EXISTS idx_postlab_grades_student_id.*?;", re.DOTALL | re.IGNORECASE)
+        schema_sql = index_pattern.sub("", schema_sql)
+        
+        # Generate the dynamic schema
+        dynamic_schema = generate_postlab_grades_schema(config)
+        
+        # Append dynamic schema
+        full_schema = schema_sql + "\n\n" + dynamic_schema
+        
+        cur.executescript(full_schema)
         conn.commit()
         conn.close()
         logging.info("Database initialization completed.")
@@ -248,9 +327,13 @@ This will:
         log_path = course_folder / config['outputs']['log_file']
         db_path = course_folder / config['outputs']['database']
 
-        # Get schema path (relative to project root, not course folder)
+        # Get schema path (relative to project root)
+        # Default to database/schema.sql if not specified in config (though we are removing it from config)
         project_root = Path(__file__).resolve().parent
-        schema_path = project_root / config['database']['schema']
+        
+        # Check if schema is in config (backward compatibility) or use default
+        schema_rel_path = config.get('database', {}).get('schema', 'database/schema.sql')
+        schema_path = project_root / schema_rel_path
 
         # Setup logging
         setup_logging(log_path)
@@ -262,7 +345,7 @@ This will:
 
         # Step 1: Initialize database
         logging.info("Step 1: Initializing database")
-        init_database(db_path, schema_path)
+        init_database(db_path, schema_path, config)
 
         # Step 2: Import PostLab CSV
         logging.info("Step 2: Importing PostLab CSV data")
