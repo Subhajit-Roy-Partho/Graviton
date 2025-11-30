@@ -59,9 +59,16 @@ def load_config(course_folder: Path) -> dict:
 def setup_environment(course_folder: Path, config: dict, dry_run: bool = False) -> dict:
     """Setup environment variables and return Canvas configuration."""
     # Load .env if available
-    env_path = course_folder / ".env"
-    if env_path.exists() and DOTENV_AVAILABLE:
-        load_dotenv(dotenv_path=env_path, override=True)
+    if DOTENV_AVAILABLE:
+        # 1. Load from project root (current directory)
+        root_env = Path.cwd() / ".env"
+        if root_env.exists():
+            load_dotenv(dotenv_path=root_env, override=True)
+
+        # 2. Load from course folder (overrides root)
+        course_env = course_folder / ".env"
+        if course_env.exists() and course_env != root_env:
+            load_dotenv(dotenv_path=course_env, override=True)
 
     # Get Canvas configuration
     canvas_config = config.get('canvas', {})

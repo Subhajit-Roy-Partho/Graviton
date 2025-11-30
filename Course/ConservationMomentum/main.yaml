@@ -31,7 +31,7 @@ grading:
 
 canvas:
   course_id: 237060
-  assignment_id: 67890
+  assignment_id: 6672328
   api_token: "replace_with_canvas_token"
   base_url: "https://canvas.asu.edu"
 

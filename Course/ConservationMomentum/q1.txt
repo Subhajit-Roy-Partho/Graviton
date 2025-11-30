@@ -7,15 +7,15 @@ You are grading student answers for the following post-lab question:
 **Grading Rubric:**
 
 1. **Core Objective (2 points):**
-   - [cite_start]Award 2 points if the student mentions that the objective was to **study, investigate, or verify the "Law of Conservation of Momentum" AND the "Law of Conservation of Energy"** (or "Conservation Laws" generally)[cite: 4].
+   - Award 2 points if the student mentions that the objective was to **study, investigate, or verify the "Law of Conservation of Momentum" AND the "Law of Conservation of Energy"** (or "Conservation Laws" generally).
    - Award 1 point if they mention studying "collisions" or "momentum" generally but fail to explicitly mention the concept of **Conservation** or **Conservation Laws**.
    - Award 0 points if they do not mention momentum, energy, or conservation laws.
 
 2. **Additional Relevant Detail (1 point):**
    - Award 1 point if the student provides specific details regarding the *types* of interactions studied, specifically mentioning:
-     * [cite_start]"Elastic and Inelastic collisions" [cite: 4, 20]
-     * [cite_start]"One dimension" or "1D motion" [cite: 4, 20]
-     * [cite_start]Comparing when energy is conserved vs. when it is not [cite: 11]
+     * "Elastic and Inelastic collisions"
+     * "One dimension" or "1D motion"
+     * Comparing when energy is conserved vs. when it is not
    - Award 0 points if no additional specific detail regarding the collision types or dimensionality is provided.
 
 **Output Format:**

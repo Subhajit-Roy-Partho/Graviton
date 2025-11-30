@@ -36,24 +36,17 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 DB_PATH = PROJECT_ROOT / "physics_lab_grading.db"
 
 # Question ID mapping
-QUESTION_ID_MAP = {
-    27129425: 1,  # Q1: Lab objective
-    27129426: 2,  # Q2: Mass transfer
-    27129427: 3,  # Q3: Predicted acceleration
-}
-
-MAX_POINTS = {
-    1: 3,  # Q1 out of 3
-    2: 3,  # Q2 out of 3
-    3: 4,  # Q3 out of 4
-}
+# Question ID mapping and Max Points (loaded dynamically)
+QUESTION_ID_MAP = {}
+MAX_POINTS = {}
 
 
 # ----------------------------------------------------------------------
 # Database Query Functions
 # ----------------------------------------------------------------------
 
-def get_student_grades(conn: sqlite3.Connection, sections: Optional[List[int]] = None,
+def get_student_grades(conn: sqlite3.Connection, question_map: Dict[int, int], 
+                       sections: Optional[List[int]] = None,
                        student_id: Optional[int] = None) -> List[Dict[str, Any]]:
     """
     Fetch all student grades with question details.
@@ -75,16 +68,13 @@ def get_student_grades(conn: sqlite3.Connection, sections: Optional[List[int]] =
             a.question_id as question_id,
             q.question_text as question_text,
             a.answer_text as answer_text,
-            CASE
-                WHEN a.question_id = 27129425 THEN g.q1_score
-                WHEN a.question_id = 27129426 THEN g.q2_score
-                WHEN a.question_id = 27129427 THEN g.q3_score
-            END as score,
-            CASE
-                WHEN a.question_id = 27129425 THEN g.q1_comment
-                WHEN a.question_id = 27129426 THEN g.q2_comment
-                WHEN a.question_id = 27129427 THEN g.q3_comment
-            END as comment,
+
+            g.q1_score,
+            g.q2_score,
+            g.q3_score,
+            g.q1_comment,
+            g.q2_comment,
+            g.q3_comment,
             a.submitted_at as submitted_at,
             g.updated_at as graded_at
         FROM students s
@@ -102,7 +92,7 @@ def get_student_grades(conn: sqlite3.Connection, sections: Optional[List[int]] =
 
     if sections:
         placeholders = ",".join("?" * len(sections))
-        conditions.append(f"s.section_id IN ({placeholders})")
+        conditions.append(f"s.section IN ({placeholders})")
         params.extend(sections)
 
     if conditions:
@@ -116,7 +106,23 @@ def get_student_grades(conn: sqlite3.Connection, sections: Optional[List[int]] =
     results = []
     for row in rows:
         question_id = row[4]
-        q_num = QUESTION_ID_MAP.get(question_id)
+        q_num = question_map.get(question_id)
+        
+        # Determine score and comment based on question number
+        # row[7]=q1_score, row[8]=q2_score, row[9]=q3_score
+        # row[10]=q1_comment, row[11]=q2_comment, row[12]=q3_comment
+        score = None
+        comment = None
+        
+        if q_num == 1:
+            score = row[7]
+            comment = row[10]
+        elif q_num == 2:
+            score = row[8]
+            comment = row[11]
+        elif q_num == 3:
+            score = row[9]
+            comment = row[12]
 
         results.append({
             'student_id': row[0],
@@ -127,16 +133,16 @@ def get_student_grades(conn: sqlite3.Connection, sections: Optional[List[int]] =
             'question_num': q_num,
             'question_text': row[5],
             'answer_text': row[6],
-            'score': row[7],
-            'comment': row[8],
-            'submitted_at': row[9],
-            'graded_at': row[10],
+            'score': score,
+            'comment': comment,
+            'submitted_at': row[13],
+            'graded_at': row[14],
         })
 
     return results
 
 
-def get_student_summary(conn: sqlite3.Connection, sections: Optional[List[int]] = None) -> List[Dict[str, Any]]:
+def get_student_summary(conn: sqlite3.Connection, max_points_map: Dict[int, int], sections: Optional[List[int]] = None) -> List[Dict[str, Any]]:
     """
     Get summary statistics for each student.
 
@@ -165,7 +171,7 @@ def get_student_summary(conn: sqlite3.Connection, sections: Optional[List[int]] 
 
     if sections:
         placeholders = ",".join("?" * len(sections))
-        query += f" WHERE s.section_id IN ({placeholders})"
+        query += f" WHERE s.section IN ({placeholders})"
         cur.execute(query, sections)
     else:
         cur.execute(query)
@@ -173,7 +179,7 @@ def get_student_summary(conn: sqlite3.Connection, sections: Optional[List[int]] 
     rows = cur.fetchall()
 
     results = []
-    max_total = sum(MAX_POINTS.values())  # 3 + 3 + 4 = 10
+    max_total = sum(max_points_map.values())
 
     for row in rows:
         total = row[7] if row[7] else 0
@@ -200,7 +206,7 @@ def get_student_summary(conn: sqlite3.Connection, sections: Optional[List[int]] 
 # Report Generation Functions
 # ----------------------------------------------------------------------
 
-def generate_csv_detailed(grades: List[Dict], output_path: Path):
+def generate_csv_detailed(grades: List[Dict], output_path: Path, max_points_map: Dict[int, int]):
     """Generate detailed CSV with one row per question per student."""
     fieldnames = [
         'student_id', 'student_name', 'section', 'section_id',
@@ -223,7 +229,7 @@ def generate_csv_detailed(grades: List[Dict], output_path: Path):
                 'question_text': grade['question_text'],
                 'answer_text': grade['answer_text'],
                 'score': grade['score'] if grade['score'] is not None else 'Not Graded',
-                'max_points': MAX_POINTS.get(q_num, ''),
+                'max_points': max_points_map.get(q_num, ''),
                 'comment': grade['comment'] if grade['comment'] else '',
                 'submitted_at': grade['submitted_at'],
                 'graded_at': grade['graded_at'],
@@ -262,7 +268,7 @@ def generate_csv_summary(summary: List[Dict], output_path: Path):
     print(f"✅ Summary CSV report saved to: {output_path}")
 
 
-def generate_text_report(grades: List[Dict], output_path: Path):
+def generate_text_report(grades: List[Dict], output_path: Path, max_points_map: Dict[int, int]):
     """Generate human-readable text report."""
     with open(output_path, 'w', encoding='utf-8') as f:
         f.write("="*80 + "\n")
@@ -302,7 +308,7 @@ def generate_text_report(grades: List[Dict], output_path: Path):
                 if not q_num:
                     continue
 
-                max_pts = MAX_POINTS.get(q_num, 0)
+                max_pts = max_points_map.get(q_num, 0)
                 score = q['score'] if q['score'] is not None else 'Not Graded'
 
                 f.write(f"QUESTION {q_num} (out of {max_pts} points):\n")
@@ -334,7 +340,7 @@ def generate_text_report(grades: List[Dict], output_path: Path):
     print(f"✅ Text report saved to: {output_path}")
 
 
-def generate_html_report(grades: List[Dict], output_path: Path):
+def generate_html_report(grades: List[Dict], output_path: Path, max_points_map: Dict[int, int]):
     """Generate HTML report for easy viewing."""
     html = """<!DOCTYPE html>
 <html>
@@ -474,7 +480,7 @@ def generate_html_report(grades: List[Dict], output_path: Path):
             if not q_num:
                 continue
 
-            max_pts = MAX_POINTS.get(q_num, 0)
+            max_pts = max_points_map.get(q_num, 0)
             score = q['score']
 
             score_class = "" if score is not None else "not-graded"
@@ -531,6 +537,13 @@ def generate_html_report(grades: List[Dict], output_path: Path):
 # Main Function
 # ----------------------------------------------------------------------
 
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
+# ... (existing imports)
+
 def main():
     parser = argparse.ArgumentParser(
         description="Generate grading reports from the physics lab database.",
@@ -561,7 +574,7 @@ Examples:
         '--sections',
         type=int,
         nargs='*',
-        help='Filter by section IDs'
+        help='Filter by section numbers'
     )
     parser.add_argument(
         '--student-id',
@@ -579,11 +592,74 @@ Examples:
         type=str,
         help=f'Path to database file (default: {DB_PATH})'
     )
+    parser.add_argument(
+        '--input',
+        type=str,
+        help='Input directory containing the physics_lab_grading.db file'
+    )
 
     args = parser.parse_args()
 
-    # Determine database path
-    db_path = Path(args.database) if args.database else DB_PATH
+    # Determine database path and load config
+    question_map = {}
+    max_points_map = {}
+    
+    if args.database:
+        db_path = Path(args.database)
+    elif args.input:
+        input_dir = Path(args.input)
+        # Try to read main.yaml to find database name and grading config
+        config_path = input_dir / "main.yaml"
+        db_filename = "physics_lab_grading.db" # Default fallback
+        
+        if config_path.exists():
+            if yaml is None:
+                print("⚠️  PyYAML not installed. Cannot read main.yaml for database name. Using default.")
+            else:
+                try:
+                    with open(config_path, 'r', encoding='utf-8') as f:
+                        config = yaml.safe_load(f)
+                        db_filename = config.get('outputs', {}).get('database', db_filename)
+                        
+                        # Load question mapping
+                        q_map_config = config.get('grading', {}).get('question_mapping', {})
+                        for q_id, q_num in q_map_config.items():
+                            question_map[int(q_id)] = int(q_num)
+                            
+                        # Load max points
+                        max_pts_config = config.get('grading', {}).get('max_points', {})
+                        for q_key, pts in max_pts_config.items():
+                            # Handle keys like 'q1', 'q2' or just 1, 2
+                            if isinstance(q_key, str) and q_key.startswith('q'):
+                                try:
+                                    q_num = int(q_key[1:])
+                                    max_points_map[q_num] = pts
+                                except ValueError:
+                                    pass
+                            elif isinstance(q_key, int):
+                                max_points_map[q_key] = pts
+                                
+                except Exception as e:
+                    print(f"⚠️  Error reading main.yaml: {e}. Using default database name and empty config.")
+        
+        db_path = input_dir / db_filename
+    else:
+        db_path = DB_PATH
+        
+    # Fallback to defaults if no config loaded (e.g. running without input dir or yaml missing)
+    if not question_map:
+        # Default for Newton's Laws (backward compatibility)
+        question_map = {
+            27129425: 1,
+            27129426: 2,
+            27129427: 3,
+        }
+    if not max_points_map:
+        max_points_map = {
+            1: 3,
+            2: 3,
+            3: 4,
+        }
 
     if not db_path.exists():
         print(f"❌ ERROR: Database not found at {db_path}")
@@ -594,8 +670,8 @@ Examples:
 
     # Fetch data
     print("📊 Fetching grading data from database...")
-    grades = get_student_grades(conn, sections=args.sections, student_id=args.student_id)
-    summary = get_student_summary(conn, sections=args.sections)
+    grades = get_student_grades(conn, question_map, sections=args.sections, student_id=args.student_id)
+    summary = get_student_summary(conn, max_points_map, sections=args.sections)
 
     if not grades:
         print("⚠️  No grading data found with the specified filters.")
@@ -632,16 +708,16 @@ Examples:
     print(f"\n📝 Generating reports...\n")
 
     if args.format in ['all', 'csv-detailed']:
-        generate_csv_detailed(grades, csv_detailed_path)
+        generate_csv_detailed(grades, csv_detailed_path, max_points_map)
 
     if args.format in ['all', 'csv-summary']:
         generate_csv_summary(summary, csv_summary_path)
 
     if args.format in ['all', 'text']:
-        generate_text_report(grades, text_path)
+        generate_text_report(grades, text_path, max_points_map)
 
     if args.format in ['all', 'html']:
-        generate_html_report(grades, html_path)
+        generate_html_report(grades, html_path, max_points_map)
 
     conn.close()
 
