@@ -1218,6 +1218,11 @@ def grade_postlab_answers(
     """Grade post-lab quiz answers using detailed rubrics."""
     project_root = Path(__file__).resolve().parent
 
+    # Connect to database
+    db_path = course_folder / config['outputs']['database']
+    conn = sqlite3.connect(db_path)
+    cur = conn.cursor()
+
     # Load rubrics - prefer course folder, then project root
     rubrics = {}
     for q_key, rubric_file in config['grading']['rubrics'].items():

@@ -96,6 +96,22 @@ def setup_environment(course_folder: Path, config: dict, dry_run: bool = False) 
     return env_config
 
 
+def get_question_mapping_from_db(conn: sqlite3.Connection) -> dict:
+    """
+    Fetch question mapping from the database.
+    Returns a dict mapping question_id (int) to question_number (int).
+    """
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT id, question_number FROM postlab_questions WHERE question_number IS NOT NULL")
+        mapping = {row[0]: row[1] for row in cur.fetchall()}
+        return mapping
+    except sqlite3.OperationalError:
+        print("⚠️  WARNING: Could not fetch question mapping: postlab_questions table might be missing or old schema.")
+        return {}
+
+
+
 def load_question_titles(db_path: Path, question_mapping: dict) -> dict:
     """
     Load question titles from the database.
@@ -515,8 +531,16 @@ Configuration:
             sys.exit(1)
 
         # Load grading configuration from main.yaml
-        question_mapping = config['grading']['question_mapping']
+        # Load grading configuration from main.yaml
         max_points = config['grading']['max_points']
+
+        # Load question mapping from database
+        conn = sqlite3.connect(db_path)
+        question_mapping = get_question_mapping_from_db(conn)
+        conn.close()
+
+        if not question_mapping:
+             print("⚠️  WARNING: No question mapping found in database. Titles might be missing.")
 
         # Load question titles from database
         question_titles = load_question_titles(db_path, question_mapping)

@@ -45,6 +45,20 @@ MAX_POINTS = {}
 # Database Query Functions
 # ----------------------------------------------------------------------
 
+def get_question_mapping_from_db(conn: sqlite3.Connection) -> Dict[int, int]:
+    """
+    Fetch question mapping from the database.
+    Returns a dict mapping question_id (int) to question_number (int).
+    """
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT id, question_number FROM postlab_questions WHERE question_number IS NOT NULL")
+        mapping = {row[0]: row[1] for row in cur.fetchall()}
+        return mapping
+    except sqlite3.OperationalError:
+        print("⚠️  WARNING: Could not fetch question mapping: postlab_questions table might be missing or old schema.")
+        return {}
+
 def get_student_grades(conn: sqlite3.Connection, question_map: Dict[int, int], 
                        sections: Optional[List[int]] = None,
                        student_id: Optional[int] = None) -> List[Dict[str, Any]]:
@@ -667,6 +681,11 @@ Examples:
 
     # Connect to database
     conn = sqlite3.connect(db_path)
+
+    # If question map not loaded from config, try loading from database
+    if not question_map:
+        print("ℹ️  Loading question mapping from database...")
+        question_map = get_question_mapping_from_db(conn)
 
     # Fetch data
     print("📊 Fetching grading data from database...")
