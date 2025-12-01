@@ -190,7 +190,24 @@ def extract_question_reference(manual_html: str) -> str:
         return text.strip()
     return "Lab Question"
 
+    return "Lab Question"
 
+
+def get_question_mapping_from_db(conn: sqlite3.Connection) -> dict:
+    """
+    Fetch question mapping from the database.
+    Returns a dict mapping question_id (int) to question_number (int).
+    """
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT id, question_number FROM postlab_questions WHERE question_number IS NOT NULL")
+        mapping = {row[0]: row[1] for row in cur.fetchall()}
+        if not mapping:
+            logging.warning("No question mapping found in database (postlab_questions table).")
+        return mapping
+    except sqlite3.OperationalError:
+        logging.warning("Could not fetch question mapping: postlab_questions table might be missing or old schema.")
+        return {}
 # ----------------------------------------------------------------------
 # OCR Functions
 # ----------------------------------------------------------------------
@@ -1215,14 +1232,25 @@ def grade_postlab_answers(
         else:
             logging.warning(f"Rubric not found: {rubric_path}")
 
-    # Get question mapping
-    question_mapping = config['grading']['question_mapping']
+    # Get question mapping from DB
+    question_mapping = get_question_mapping_from_db(conn)
+    if not question_mapping:
+        logging.error("Failed to load question mapping from database. Ensure setup1.py has been run with the updated schema.")
+        conn.close()
+        return
+
     max_points = config['grading']['max_points']
 
-    # Connect to database
-    db_path = course_folder / config['outputs']['database']
-    conn = sqlite3.connect(db_path)
-    cur = conn.cursor()
+    # Helper to get ID for a specific question number
+    def get_id_for_num(num):
+        for qid, qnum in question_mapping.items():
+            if qnum == num:
+                return qid
+        return None
+
+    q1_id = get_id_for_num(1)
+    q2_id = get_id_for_num(2)
+    q3_id = get_id_for_num(3)
 
     # Fetch answers
     if override_scores:
@@ -1243,6 +1271,17 @@ def grade_postlab_answers(
                 JOIN postlab_questions q ON a.question_id = q.id
             """)
     else:
+        # Build dynamic exclusion clause based on available questions
+        exclusion_clauses = []
+        if q1_id:
+            exclusion_clauses.append(f"(a.question_id = {q1_id} AND g.q1_score IS NOT NULL)")
+        if q2_id:
+            exclusion_clauses.append(f"(a.question_id = {q2_id} AND g.q2_score IS NOT NULL)")
+        if q3_id:
+            exclusion_clauses.append(f"(a.question_id = {q3_id} AND g.q3_score IS NOT NULL)")
+        
+        exclusion_sql = " OR ".join(exclusion_clauses) if exclusion_clauses else "0"
+
         if sections:
             placeholders = ",".join("?" * len(sections))
             query = f"""
@@ -1253,11 +1292,7 @@ def grade_postlab_answers(
                 WHERE NOT EXISTS (
                     SELECT 1 FROM postlab_grades g
                     WHERE g.student_id = a.student_id
-                    AND (
-                        (a.question_id = {list(question_mapping.keys())[0]} AND g.q1_score IS NOT NULL) OR
-                        (a.question_id = {list(question_mapping.keys())[1]} AND g.q2_score IS NOT NULL) OR
-                        (a.question_id = {list(question_mapping.keys())[2]} AND g.q3_score IS NOT NULL)
-                    )
+                    AND ({exclusion_sql})
                 )
                 AND st.section IN ({placeholders})
             """
@@ -1270,11 +1305,7 @@ def grade_postlab_answers(
                 WHERE NOT EXISTS (
                     SELECT 1 FROM postlab_grades g
                     WHERE g.student_id = a.student_id
-                    AND (
-                        (a.question_id = {list(question_mapping.keys())[0]} AND g.q1_score IS NOT NULL) OR
-                        (a.question_id = {list(question_mapping.keys())[1]} AND g.q2_score IS NOT NULL) OR
-                        (a.question_id = {list(question_mapping.keys())[2]} AND g.q3_score IS NOT NULL)
-                    )
+                    AND ({exclusion_sql})
                 )
             """
             cur.execute(query)

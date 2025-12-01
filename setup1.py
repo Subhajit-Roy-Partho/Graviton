@@ -194,14 +194,30 @@ def import_postlab_csv(csv_path: Path, db_path: Path, question_mapping: dict) ->
 
             logging.info(f"Found {len(question_cols)} questions in CSV")
 
+            # Auto-generate mapping if not provided
+            if not question_mapping:
+                logging.info("No question_mapping provided in config. Auto-generating from CSV order.")
+                question_mapping = {}
+                # Sort by question ID to ensure consistent ordering, or use CSV order
+                # Using CSV order is usually safer if IDs are not sequential/ordered logic
+                for idx, (qid, _, _) in enumerate(question_cols, 1):
+                    question_mapping[qid] = idx
+                    logging.info(f"  Mapped Question ID {qid} -> Q{idx}")
+
             # Insert questions into database
             for question_id, question_text, _ in question_cols:
+                # Get question number from mapping
+                q_num = question_mapping.get(question_id)
+                
+                if q_num is None:
+                     logging.warning(f"Question ID {question_id} not found in mapping. Skipping question number assignment.")
+
                 cur.execute(
                     """
-                    INSERT OR IGNORE INTO postlab_questions (id, question_text)
-                    VALUES (?, ?)
+                    INSERT OR REPLACE INTO postlab_questions (id, question_text, question_number)
+                    VALUES (?, ?, ?)
                     """,
-                    (question_id, question_text)
+                    (question_id, question_text, q_num)
                 )
 
             # Process each student row
@@ -350,7 +366,7 @@ This will:
         # Step 2: Import PostLab CSV
         logging.info("Step 2: Importing PostLab CSV data")
         csv_path = course_folder / config['inputs']['postlab_csv']
-        question_mapping = config['grading']['question_mapping']
+        question_mapping = config['grading'].get('question_mapping')
         import_postlab_csv(csv_path, db_path, question_mapping)
 
         logging.info("="*60)
