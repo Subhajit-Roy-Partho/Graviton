@@ -827,49 +827,45 @@ def _store_postlab_grade(cur, conn, student_id: int, q_num: int, score: float, c
         )
 
     # Update the appropriate columns based on question number
-    if q_num == 1:
-        cur.execute(
-            """
-            UPDATE postlab_grades
-            SET q1_score = ?, q1_comment = ?, updated_at = CURRENT_TIMESTAMP
-            WHERE student_id = ?
-            """,
-            (score, comment, student_id),
-        )
-    elif q_num == 2:
-        cur.execute(
-            """
-            UPDATE postlab_grades
-            SET q2_score = ?, q2_comment = ?, updated_at = CURRENT_TIMESTAMP
-            WHERE student_id = ?
-            """,
-            (score, comment, student_id),
-        )
-    elif q_num == 3:
-        cur.execute(
-            """
-            UPDATE postlab_grades
-            SET q3_score = ?, q3_comment = ?, updated_at = CURRENT_TIMESTAMP
-            WHERE student_id = ?
-            """,
-            (score, comment, student_id),
-        )
+    q_col_score = f"q{q_num}_score"
+    q_col_comment = f"q{q_num}_comment"
 
-    # Calculate and update total_score if all three questions have been graded
-    cur.execute(
-        """
-        SELECT q1_score, q2_score, q3_score
-        FROM postlab_grades
-        WHERE student_id = ?
-        """,
-        (student_id,)
-    )
+    try:
+        cur.execute(
+            f"""
+            UPDATE postlab_grades
+            SET {q_col_score} = ?, {q_col_comment} = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE student_id = ?
+            """,
+            (score, comment, student_id),
+        )
+    except sqlite3.OperationalError as e:
+        logging.error(f"Failed to update grade for Q{q_num} (column {q_col_score} might be missing): {e}")
+        return
+
+    # Calculate and update total_score if all questions have been graded
+    cur.execute("SELECT * FROM postlab_grades WHERE student_id = ?", (student_id,))
     row = cur.fetchone()
     if row:
-        q1_score, q2_score, q3_score = row
-        # Only calculate total if all three scores are present (not None)
-        if q1_score is not None and q2_score is not None and q3_score is not None:
-            total_score = q1_score + q2_score + q3_score
+        # Get column names
+        col_names = [description[0] for description in cur.description]
+        
+        # Identify all score columns present in the table (q1_score, q2_score, etc.)
+        score_cols = [c for c in col_names if c.startswith('q') and c.endswith('_score')]
+        
+        total_score = 0.0
+        all_present = True
+        
+        for col in score_cols:
+            idx = col_names.index(col)
+            val = row[idx]
+            if val is None:
+                all_present = False
+                break
+            total_score += val
+            
+        # Only calculate total if all score columns in the table have values
+        if all_present and score_cols:
             cur.execute(
                 """
                 UPDATE postlab_grades
@@ -1253,10 +1249,6 @@ def grade_postlab_answers(
                 return qid
         return None
 
-    q1_id = get_id_for_num(1)
-    q2_id = get_id_for_num(2)
-    q3_id = get_id_for_num(3)
-
     # Fetch answers
     if override_scores:
         if sections:
@@ -1278,12 +1270,12 @@ def grade_postlab_answers(
     else:
         # Build dynamic exclusion clause based on available questions
         exclusion_clauses = []
-        if q1_id:
-            exclusion_clauses.append(f"(a.question_id = {q1_id} AND g.q1_score IS NOT NULL)")
-        if q2_id:
-            exclusion_clauses.append(f"(a.question_id = {q2_id} AND g.q2_score IS NOT NULL)")
-        if q3_id:
-            exclusion_clauses.append(f"(a.question_id = {q3_id} AND g.q3_score IS NOT NULL)")
+        for q_id, q_num in question_mapping.items():
+            # Only include if this question is in max_points (i.e., we intend to grade it)
+            q_key = f"q{q_num}"
+            if q_key in max_points:
+                q_col = f"q{q_num}_score"
+                exclusion_clauses.append(f"(a.question_id = {q_id} AND g.{q_col} IS NOT NULL)")
         
         exclusion_sql = " OR ".join(exclusion_clauses) if exclusion_clauses else "0"
 

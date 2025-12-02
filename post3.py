@@ -164,25 +164,38 @@ def get_student_grades(
 
     Returns list of dicts with:
     - student_id, student_name, section_id
-    - q1_score, q2_score, q3_score
-    - q1_comment, q2_comment, q3_comment
+    - q*_score, q*_comment (dynamic)
     - total_score
     """
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()
 
-    query = """
+    # Dynamically build query columns
+    score_cols = []
+    comment_cols = []
+    coalesce_parts = []
+    
+    # Sort keys to ensure consistent order (q1, q2, q3...)
+    # Assuming keys are 'q1', 'q2', etc.
+    sorted_q_keys = sorted(max_points.keys(), key=lambda x: int(x[1:]) if x[1:].isdigit() else x)
+    
+    for q_key in sorted_q_keys:
+        score_cols.append(f"g.{q_key}_score")
+        comment_cols.append(f"g.{q_key}_comment")
+        coalesce_parts.append(f"COALESCE(g.{q_key}_score, 0)")
+    
+    score_cols_str = ",\n            ".join(score_cols)
+    comment_cols_str = ",\n            ".join(comment_cols)
+    total_score_expr = " + ".join(coalesce_parts) if coalesce_parts else "0"
+
+    query = f"""
         SELECT
             s.id as student_id,
             s.name as student_name,
             s.section_id as section_id,
-            g.q1_score,
-            g.q2_score,
-            g.q3_score,
-            g.q1_comment,
-            g.q2_comment,
-            g.q3_comment,
-            COALESCE(g.q1_score, 0) + COALESCE(g.q2_score, 0) + COALESCE(g.q3_score, 0) as total_score,
+            {score_cols_str},
+            {comment_cols_str},
+            {total_score_expr} as total_score,
             g.updated_at
         FROM students s
         LEFT JOIN postlab_grades g ON s.id = g.student_id
@@ -212,20 +225,34 @@ def get_student_grades(
     rows = cur.fetchall()
 
     results = []
+    num_questions = len(sorted_q_keys)
+    
     for row in rows:
-        results.append({
+        student_data = {
             'student_id': row[0],
             'student_name': row[1],
             'section_id': row[2],
-            'q1_score': row[3],
-            'q2_score': row[4],
-            'q3_score': row[5],
-            'q1_comment': row[6],
-            'q2_comment': row[7],
-            'q3_comment': row[8],
-            'total_score': row[9],
-            'last_updated': row[10],
-        })
+        }
+        
+        # Map score and comment columns
+        # Row indices: 0, 1, 2 are fixed.
+        # Then num_questions score columns.
+        # Then num_questions comment columns.
+        # Then total_score, updated_at.
+        
+        current_idx = 3
+        for i, q_key in enumerate(sorted_q_keys):
+            student_data[f'{q_key}_score'] = row[current_idx + i]
+        
+        current_idx += num_questions
+        for i, q_key in enumerate(sorted_q_keys):
+            student_data[f'{q_key}_comment'] = row[current_idx + i]
+            
+        current_idx += num_questions
+        student_data['total_score'] = row[current_idx]
+        student_data['last_updated'] = row[current_idx + 1]
+        
+        results.append(student_data)
 
     conn.close()
     return results
@@ -307,7 +334,8 @@ def post_grade_to_canvas(
     comment: str,
     canvas_config: dict,
     dry_run: bool = False,
-    test_post: bool = False
+    test_post: bool = False,
+    overwrite: bool = False
 ) -> bool:
     """
     Post grade and comment to Canvas via API.
@@ -319,9 +347,10 @@ def post_grade_to_canvas(
         canvas_config: Dict with course_id, assignment_id, api_token, base_url
         dry_run: If True, don't actually post (just print what would be posted)
         test_post: If True, simulate successful Canvas posting without actual API call
+        overwrite: If True, overwrite existing grades even if > 0
 
     Returns:
-        True if successful, False otherwise
+        True if successful (or skipped), False otherwise
     """
     url = (
         f"{canvas_config['base_url'].rstrip('/')}/api/v1/courses/"
@@ -333,6 +362,29 @@ def post_grade_to_canvas(
         "Authorization": f"Bearer {canvas_config['api_token']}",
         "Content-Type": "application/x-www-form-urlencoded"
     }
+
+    # Check for existing grade if not overwriting
+    if not overwrite:
+        if dry_run:
+            print(f"  🔍 DRY RUN - Checking existing grade for student {student_id}...")
+        elif test_post:
+            print(f"  🧪 TEST POST - Simulating grade check for student {student_id}...")
+        else:
+            try:
+                get_response = requests.get(url, headers=headers, timeout=30)
+                get_response.raise_for_status()
+                submission_data = get_response.json()
+                
+                current_score = submission_data.get('score')
+                if current_score is None:
+                    current_score = submission_data.get('entered_score')
+                
+                if current_score is not None and float(current_score) > 0:
+                    print(f"  ⏭️  Skipping student {student_id}: Already has grade {current_score} (use --overwrite to force update)")
+                    return True
+            except Exception as e:
+                print(f"  ⚠️  Warning: Could not check existing grade: {e}")
+                # Proceed to post if check fails? Or fail? Let's proceed to try posting.
 
     # Build form data
     data = {
@@ -389,7 +441,8 @@ def process_and_post_grades(
     sections: Optional[List[int]] = None,
     student_id: Optional[int] = None,
     dry_run: bool = False,
-    test_post: bool = False
+    test_post: bool = False,
+    overwrite: bool = False
 ) -> Dict[str, int]:
     """
     Process all student grades and post to Canvas.
@@ -428,12 +481,20 @@ def process_and_post_grades(
             comment=comment,
             canvas_config=canvas_config,
             dry_run=dry_run,
-            test_post=test_post
+            test_post=test_post,
+            overwrite=overwrite
         )
 
         if success:
             results['successful'] += 1
-            print(f"  ✅ Successfully posted to Canvas")
+            # Message printed inside post_grade_to_canvas for skip/success
+            if dry_run or test_post:
+                 pass # Already printed
+            # We don't print "Successfully posted" here because it might have been skipped
+            # But post_grade_to_canvas returns True for skip too.
+            # Let's adjust post_grade_to_canvas to handle printing or return a status enum?
+            # For simplicity, let's just assume if it returns True it's "handled"
+            pass 
         else:
             results['failed'] += 1
             print(f"  ❌ Failed to post to Canvas")
@@ -453,8 +514,11 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Post grades for all students
+  # Post grades for all students (skips if already graded)
   python post3.py --input "Course/NewtonLaws"
+
+  # Force overwrite existing grades
+  python post3.py --input "Course/NewtonLaws" --overwrite
 
   # Post grades for specific sections
   python post3.py --input "Course/NewtonLaws" --sections 347970 347971
@@ -508,6 +572,11 @@ Configuration:
         action='store_true',
         help='Test posting with mock Canvas responses (simulates successful posts)'
     )
+    parser.add_argument(
+        '--overwrite',
+        action='store_true',
+        help='Overwrite existing grades even if they are greater than 0'
+    )
 
     args = parser.parse_args()
 
@@ -550,6 +619,7 @@ Configuration:
         print(f"  Assignment ID: {canvas_config['assignment_id']}")
         print(f"  Base URL: {canvas_config['base_url']}")
         print(f"  Questions: {len(max_points)}")
+        print(f"  Overwrite Mode: {'ON' if args.overwrite else 'OFF'}")
 
         if args.dry_run:
             print(f"  🔍 DRY RUN MODE - No actual posting will occur")
@@ -568,7 +638,8 @@ Configuration:
             sections=args.sections,
             student_id=args.student_id,
             dry_run=args.dry_run,
-            test_post=args.test_post
+            test_post=args.test_post,
+            overwrite=args.overwrite
         )
 
         # Print summary

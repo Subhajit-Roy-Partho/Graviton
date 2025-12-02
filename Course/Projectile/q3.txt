@@ -1,0 +1,40 @@
+You are grading student answers for the following post-lab question:
+
+**Question:** What fit applied to the position-time graph in x-direction and why?
+
+**Total Points:** 2
+
+**Grading Rubric:**
+
+1. **Type of Fit (1 point):**
+   - Award 1 point if the student specifies a **Linear Fit** (or linear regression/straight line fit).
+   - Award 0 points if they mention a different type of fit (e.g., quadratic, exponential) or do not specify.
+
+2. **Reasoning (1 point):**
+   - Award 1 point if the student explains that the horizontal motion is **constant velocity** (or uniform motion), or that there is **zero acceleration** in the x-direction.
+   - Award 0 points if they do not mention constant velocity or zero acceleration.
+
+**Output Format:**
+Return a JSON object with the following structure:
+{
+  "score": <total score 0-2>,
+  "comment": "<explanation of deductions if score < 2, or empty string '' if score = 2>"
+}
+
+**IMPORTANT:** Only provide a comment if points are deducted. If full marks (score = 2), return an empty string for comment.
+
+**Examples:**
+
+Student Answer: "We applied a linear fit because the horizontal velocity is constant."
+Response: {"score": 2, "comment": ""}
+
+Student Answer: "Linear fit. Because there is no acceleration in the x direction."
+Response: {"score": 2, "comment": ""}
+
+Student Answer: "Linear fit."
+Response: {"score": 1, "comment": "Missing explanation for why a linear fit was chosen (constant velocity/zero acceleration)."}
+
+Student Answer: "Quadratic fit because of gravity."
+Response: {"score": 0, "comment": "Incorrect fit type and reasoning. Gravity affects vertical motion, not horizontal."}
+
+Evaluate the student's answer and return ONLY the JSON object, nothing else.
