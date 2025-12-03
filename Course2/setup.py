@@ -3,10 +3,11 @@
 Course2/setup.py
 
 Setup script for Course2 Assignment 1.
-- Initializes SQLite database (course2.db).
-- Extracts text from rubric.pdf and segregates into sections.
-- Extracts text from student submissions (PDFs) and segregates into sections.
-- Extracts images from student submissions.
+- Initializes SQLite database (course2.db) with new schema.
+- Loads rubrics from main.yaml.
+- Extracts text from student submissions (PDFs) page-by-page.
+- Segregates submissions into sections based on rubric headers.
+- Extracts images and maps them to sections based on page numbers.
 """
 
 import sqlite3
@@ -49,15 +50,23 @@ def init_database(db_path: Path):
 
     # Create tables
     cur.executescript("""
-    CREATE TABLE IF NOT EXISTS rubrics (
+    DROP TABLE IF EXISTS evaluations;
+    DROP TABLE IF EXISTS submission_images;
+    DROP TABLE IF EXISTS submission_sections;
+    DROP TABLE IF EXISTS submissions;
+    DROP TABLE IF EXISTS rubric_items;
+    DROP TABLE IF EXISTS rubrics; -- Old table
+
+    CREATE TABLE rubric_items (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         section_name TEXT NOT NULL,
-        content TEXT NOT NULL,
+        subsection_name TEXT,
+        instruction TEXT,
         max_points REAL,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    CREATE TABLE IF NOT EXISTS submissions (
+    CREATE TABLE submissions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         student_id TEXT,
         filename TEXT NOT NULL UNIQUE,
@@ -65,24 +74,28 @@ def init_database(db_path: Path):
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    CREATE TABLE IF NOT EXISTS submission_sections (
+    CREATE TABLE submission_sections (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         submission_id INTEGER NOT NULL,
         section_name TEXT NOT NULL,
         content TEXT NOT NULL,
+        start_page INTEGER,
+        end_page INTEGER,
         FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE CASCADE
     );
 
-    CREATE TABLE IF NOT EXISTS submission_images (
+    CREATE TABLE submission_images (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         submission_id INTEGER NOT NULL,
+        section_id INTEGER, -- Nullable, linked to submission_sections
         image_path TEXT NOT NULL,
         page_number INTEGER,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE CASCADE
+        FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE CASCADE,
+        FOREIGN KEY (section_id) REFERENCES submission_sections(id) ON DELETE SET NULL
     );
 
-    CREATE TABLE IF NOT EXISTS evaluations (
+    CREATE TABLE evaluations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         submission_section_id INTEGER NOT NULL,
         score REAL,
@@ -93,25 +106,65 @@ def init_database(db_path: Path):
     """)
     conn.commit()
     conn.close()
-    logging.info("Database initialized.")
+    logging.info("Database initialized with new schema.")
 
-def extract_text_from_pdf(pdf_path: Path) -> str:
-    """Extract text from PDF using pdftotext."""
+def extract_text_pages_from_pdf(pdf_path: Path) -> List[Tuple[int, str]]:
+    """
+    Extract text from PDF page by page.
+    Returns a list of (page_number, text_content) tuples.
+    Page numbers are 1-based.
+    """
+    pages = []
     try:
-        # Use errors='replace' to handle encoding issues
-        result = subprocess.run(
-            ['pdftotext', '-layout', str(pdf_path), '-'],
-            capture_output=True,
-            text=False, # Get bytes first
-            check=True
-        )
-        return result.stdout.decode('utf-8', errors='replace')
-    except subprocess.CalledProcessError as e:
-        logging.error(f"Failed to extract text from {pdf_path}: {e}")
-        return ""
+        # Get number of pages first
+        # pdfinfo is part of poppler-utils
+        result = subprocess.run(['pdfinfo', str(pdf_path)], capture_output=True, text=True)
+        num_pages = 0
+        for line in result.stdout.splitlines():
+            if "Pages:" in line:
+                num_pages = int(line.split(":")[1].strip())
+                break
+        
+        if num_pages == 0:
+            # Fallback if pdfinfo fails or returns 0, try to read all at once to check if valid
+            # But we need pages. Let's assume at least 1 and try reading until failure?
+            # Or just use pdftotext with -f and -l
+            pass
+
+        for i in range(1, num_pages + 1):
+            # Extract text for specific page
+            res = subprocess.run(
+                ['pdftotext', '-layout', '-f', str(i), '-l', str(i), str(pdf_path), '-'],
+                capture_output=True,
+                text=False, # bytes
+                check=True
+            )
+            text = res.stdout.decode('utf-8', errors='replace')
+            # Clean zero-width spaces and other potential artifacts
+            text = text.replace('\u200b', '')
+            pages.append((i, text))
+            
+    except (subprocess.CalledProcessError, ValueError) as e:
+        logging.error(f"Failed to extract text pages from {pdf_path}: {e}")
+        # Fallback: extract all text as page 1 if page extraction fails
+        try:
+             res = subprocess.run(
+                ['pdftotext', '-layout', str(pdf_path), '-'],
+                capture_output=True,
+                text=False,
+                check=True
+            )
+             text = res.stdout.decode('utf-8', errors='replace')
+             text = text.replace('\u200b', '')
+             pages.append((1, text))
+        except subprocess.CalledProcessError:
+             pass
+
     except FileNotFoundError:
-        logging.error("pdftotext command not found. Please install poppler-utils or xpdf.")
+        logging.error("pdftotext or pdfinfo command not found. Please install poppler-utils.")
         sys.exit(1)
+        
+    return pages
 
 def extract_images_from_pdf(pdf_path: Path, output_dir: Path) -> List[Path]:
     """Extract images from PDF using pdfimages."""
@@ -120,26 +173,17 @@ def extract_images_from_pdf(pdf_path: Path, output_dir: Path) -> List[Path]:
     
     image_paths = []
     try:
-        # pdfimages -all <pdf-file> <image-root>
-        # -all extracts images in their native format (or png/tiff if needed)
-        # Using -png to ensure consistent format for VL models might be better, 
-        # but -all is often preferred for quality. Let's use -png for easier handling.
-        # UPDATE: User has Xpdf's pdfimages which supports -j (JPEG) but not -png.
-        # UPDATE 2: -j fails if images are not JPEGs. We will extract all (default ppm/pbm) and convert using sips.
         root_name = output_dir / "img"
+        # Use -p to include page numbers in filenames: img-ppp-iii.ppm
         subprocess.run(
-            ['pdfimages', str(pdf_path), str(root_name)],
+            ['pdfimages', '-p', str(pdf_path), str(root_name)],
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL
         )
         
-        # Collect generated images and convert if necessary
-        # pdfimages generates .ppm, .pbm, .pgm, .jpg (if -j used, but we didn't use it here to be safe)
-        # We want to convert everything to png or keep jpg
         for img in sorted(output_dir.glob("img-*")):
             if img.suffix.lower() in ['.ppm', '.pbm', '.pgm']:
-                # Convert to png using sips
                 png_path = img.with_suffix('.png')
                 try:
                     subprocess.run(
@@ -149,7 +193,7 @@ def extract_images_from_pdf(pdf_path: Path, output_dir: Path) -> List[Path]:
                         stderr=subprocess.DEVNULL
                     )
                     image_paths.append(png_path)
-                    img.unlink() # Remove original
+                    img.unlink()
                 except subprocess.CalledProcessError:
                     logging.error(f"Failed to convert {img} to png")
             elif img.suffix.lower() in ['.jpg', '.jpeg', '.png']:
@@ -162,93 +206,93 @@ def extract_images_from_pdf(pdf_path: Path, output_dir: Path) -> List[Path]:
     
     return sorted(image_paths)
 
-def parse_rubric(text: str) -> List[Dict]:
-    """
-    Parse rubric text into sections.
-    Heuristic: Look for headers like 'Introduction: (50 pts)', 'Methods: (10 pts)', etc.
-    """
-    sections = []
-    # Regex to find headers with points, e.g., "Introduction: (50 pts)"
-    # We assume the section name is at the start of a line
-    header_pattern = re.compile(r'^([A-Za-z\s]+):\s*\((\d+)\s*pts\)', re.MULTILINE)
+def load_rubrics_from_config(config: dict, conn: sqlite3.Connection):
+    """Load rubrics from config dict into database."""
+    cur = conn.cursor()
+    cur.execute("DELETE FROM rubric_items")
     
-    matches = list(header_pattern.finditer(text))
-    
-    if not matches:
-        logging.warning("No standard rubric headers found. Saving as 'General'.")
-        return [{'section_name': 'General', 'content': text, 'max_points': 0}]
+    rubrics = config.get('rubrics', [])
+    for r in rubrics:
+        section_name = r.get('name')
+        # Check if it has subsections
+        subsections = r.get('subsections', [])
+        if subsections:
+            for sub in subsections:
+                cur.execute(
+                    """INSERT INTO rubric_items 
+                       (section_name, subsection_name, instruction, max_points) 
+                       VALUES (?, ?, ?, ?)""",
+                    (section_name, sub.get('name'), sub.get('instruction'), sub.get('max_points'))
+                )
+        else:
+            # No subsections, just main section
+            cur.execute(
+                """INSERT INTO rubric_items 
+                   (section_name, subsection_name, instruction, max_points) 
+                   VALUES (?, ?, ?, ?)""",
+                (section_name, None, r.get('instruction'), r.get('max_points'))
+            )
+    conn.commit()
+    logging.info("Rubrics loaded from configuration.")
 
-    for i, match in enumerate(matches):
-        section_name = match.group(1).strip()
-        max_points = int(match.group(2))
-        start_idx = match.end()
-        
-        # End index is the start of the next match, or end of string
-        end_idx = matches[i+1].start() if i + 1 < len(matches) else len(text)
-        
-        content = text[start_idx:end_idx].strip()
-        sections.append({
-            'section_name': section_name,
-            'content': content,
-            'max_points': max_points
-        })
-        
-    return sections
-
-def parse_submission(text: str, section_names: List[str]) -> List[Dict]:
+def parse_submission_sections(pages: List[Tuple[int, str]], section_names: List[str]) -> List[Dict]:
     """
     Parse submission text into sections based on rubric section names.
-    Heuristic: Look for the section names as headers (case-insensitive).
+    Uses page information to track where sections start and end.
     """
-    sections = []
+    full_text = "\n".join([p[1] for p in pages])
     
-    # Construct a regex pattern to find any of the section names
-    # We'll look for the section name on its own line or followed by a colon
-    # e.g., "Introduction" or "Introduction:"
-    # We sort by length descending to match longer names first if there's overlap
+    # We need to find where each section starts in the full text
+    # And map that back to page numbers.
+    
+    # Create a map of character index to page number
+    char_to_page = []
+    current_idx = 0
+    for page_num, content in pages:
+        length = len(content) + 1 # +1 for newline join
+        char_to_page.append((current_idx, length, page_num))
+        current_idx += length
+        
+    def get_page_for_index(idx: int) -> int:
+        for start, length, page in char_to_page:
+            if start <= idx < start + length:
+                return page
+        return char_to_page[-1][2] if char_to_page else 1
+
+    sections = []
     sorted_names = sorted(section_names, key=len, reverse=True)
     escaped_names = [re.escape(name) for name in sorted_names]
-    
-    # Updated regex:
-    # (?:^|\n) : Start of string or newline
-    # \s* : Optional whitespace
-    # (...) : The name
-    # \s* : Optional whitespace
-    # (?::)? : Optional colon
-    # \s* : Optional whitespace
-    # (?=\n|$) : Lookahead for newline or end of string
     pattern_str = r'(?:^|\n)\s*(' + '|'.join(escaped_names) + r')\s*(?::)?\s*(?=\n|$)'
-    
     header_pattern = re.compile(pattern_str, re.IGNORECASE)
     
-    matches = list(header_pattern.finditer(text))
+    matches = list(header_pattern.finditer(full_text))
     
     if not matches:
-        logging.warning("No matching section headers found in submission.")
-        # Fallback: treat whole text as one section or try to map to first section?
-        # For now, let's just return the whole text as 'Uncategorized'
-        return [{'section_name': 'Uncategorized', 'content': text}]
+        return [{'section_name': 'Uncategorized', 'content': full_text, 'start_page': 1, 'end_page': pages[-1][0] if pages else 1}]
 
     for i, match in enumerate(matches):
-        # Normalize section name to match the rubric (we need to map back)
         found_name = match.group(1)
-        # Find the matching canonical name
         canonical_name = next((name for name in section_names if name.lower() == found_name.lower()), found_name)
         
         start_idx = match.end()
-        end_idx = matches[i+1].start() if i + 1 < len(matches) else len(text)
+        end_idx = matches[i+1].start() if i + 1 < len(matches) else len(full_text)
         
-        content = text[start_idx:end_idx].strip()
+        content = full_text[start_idx:end_idx].strip()
+        start_page = get_page_for_index(match.start()) # Header start
+        end_page = get_page_for_index(end_idx - 1) # Content end
+        
         sections.append({
             'section_name': canonical_name,
-            'content': content
+            'content': content,
+            'start_page': start_page,
+            'end_page': end_page
         })
         
     return sections
 
 def main():
     base_dir = Path(__file__).resolve().parent
-    ass1_dir = base_dir / "Ass1" # Assuming we are running for Ass1 for now, or we could make it an arg
+    ass1_dir = base_dir / "Ass1"
     
     if not ass1_dir.exists():
         logging.error(f"Directory not found: {ass1_dir}")
@@ -261,30 +305,15 @@ def main():
     init_database(db_path)
     
     conn = sqlite3.connect(db_path)
+    
+    # Load Rubrics
+    load_rubrics_from_config(config, conn)
+    
+    # Get distinct section names for parsing
     cur = conn.cursor()
+    cur.execute("SELECT DISTINCT section_name FROM rubric_items")
+    section_names = [row[0] for row in cur.fetchall()]
     
-    # Process Rubric
-    rubric_filename = config['inputs'].get('rubrics', 'rubric.pdf')
-    rubric_path = ass1_dir / rubric_filename
-    
-    rubric_sections = []
-    if rubric_path.exists():
-        logging.info(f"Processing rubric: {rubric_path}")
-        rubric_text = extract_text_from_pdf(rubric_path)
-        rubric_sections = parse_rubric(rubric_text)
-        
-        # Clear existing rubrics
-        cur.execute("DELETE FROM rubrics")
-        
-        for section in rubric_sections:
-            logging.info(f"  Found section: {section['section_name']} ({section['max_points']} pts)")
-            cur.execute(
-                "INSERT INTO rubrics (section_name, content, max_points) VALUES (?, ?, ?)",
-                (section['section_name'], section['content'], section['max_points'])
-            )
-    else:
-        logging.warning(f"Rubric file not found: {rubric_path}")
-
     # Process Submissions
     submissions_dir = ass1_dir / "submissions"
     images_base_dir = ass1_dir / "images"
@@ -292,41 +321,47 @@ def main():
     if submissions_dir.exists():
         logging.info(f"Processing submissions in: {submissions_dir}")
         
-        # Get list of section names from rubric to help parsing
-        section_names = [s['section_name'] for s in rubric_sections]
-        
         for pdf_file in submissions_dir.glob("*.pdf"):
             logging.info(f"  Processing: {pdf_file.name}")
-            text = extract_text_from_pdf(pdf_file)
+            
+            # Extract text pages
+            pages = extract_text_pages_from_pdf(pdf_file)
+            full_text = "\n".join([p[1] for p in pages])
             
             # Insert submission
             try:
                 cur.execute(
                     "INSERT INTO submissions (filename, full_text) VALUES (?, ?)",
-                    (pdf_file.name, text)
+                    (pdf_file.name, full_text)
                 )
                 submission_id = cur.lastrowid
             except sqlite3.IntegrityError:
-                # Already exists, get ID
                 cur.execute("SELECT id FROM submissions WHERE filename = ?", (pdf_file.name,))
                 submission_id = cur.fetchone()[0]
-                # Update text if needed? For now, assume immutable or overwrite
-                cur.execute("UPDATE submissions SET full_text = ? WHERE id = ?", (text, submission_id))
-                # Clear old sections and images
+                cur.execute("UPDATE submissions SET full_text = ? WHERE id = ?", (full_text, submission_id))
                 cur.execute("DELETE FROM submission_sections WHERE submission_id = ?", (submission_id,))
                 cur.execute("DELETE FROM submission_images WHERE submission_id = ?", (submission_id,))
 
             # Parse sections
-            parsed_sections = parse_submission(text, section_names)
+            parsed_sections = parse_submission_sections(pages, section_names)
+            
+            # Insert sections and keep track of IDs
+            section_map = [] # List of (section_id, start_page, end_page)
             for section in parsed_sections:
                 cur.execute(
-                    "INSERT INTO submission_sections (submission_id, section_name, content) VALUES (?, ?, ?)",
-                    (submission_id, section['section_name'], section['content'])
+                    """INSERT INTO submission_sections 
+                       (submission_id, section_name, content, start_page, end_page) 
+                       VALUES (?, ?, ?, ?, ?)""",
+                    (submission_id, section['section_name'], section['content'], section['start_page'], section['end_page'])
                 )
+                section_map.append({
+                    'id': cur.lastrowid,
+                    'start': section['start_page'],
+                    'end': section['end_page']
+                })
             
             # Extract Images
             submission_images_dir = images_base_dir / pdf_file.stem
-            # Clean up existing images for this submission if any (to avoid stale images)
             if submission_images_dir.exists():
                 shutil.rmtree(submission_images_dir)
             
@@ -334,21 +369,31 @@ def main():
             logging.info(f"    Extracted {len(images)} images")
             
             for img_path in images:
-                # Store relative path to course folder or absolute? Let's store relative to Ass1 dir for now
                 rel_path = img_path.relative_to(ass1_dir)
-                # Try to guess page number from filename (img-001.png -> 1)
+                page_num = None
                 try:
-                    page_num = int(img_path.stem.split('-')[-1])
+                    # Expected format with -p: img-ppp-iii.png (e.g., img-001-000.png)
+                    # Split by '-' and take the second to last part as page number
+                    parts = img_path.stem.split('-')
+                    if len(parts) >= 3:
+                        page_num = int(parts[-2])
                 except ValueError:
-                    page_num = None
-                    
-                cur.execute(
-                    "INSERT INTO submission_images (submission_id, image_path, page_number) VALUES (?, ?, ?)",
-                    (submission_id, str(rel_path), page_num)
-                )
+                    pass
                 
-    else:
-        logging.warning(f"Submissions directory not found: {submissions_dir}")
+                # Find which section this page belongs to
+                section_id = None
+                if page_num:
+                    for sec in section_map:
+                        if sec['start'] <= page_num <= sec['end']:
+                            section_id = sec['id']
+                            # If sections overlap pages, this might pick the first one. 
+                            # Ideally we'd have more granular mapping, but this is a good start.
+                            break
+                
+                cur.execute(
+                    "INSERT INTO submission_images (submission_id, section_id, image_path, page_number) VALUES (?, ?, ?, ?)",
+                    (submission_id, section_id, str(rel_path), page_num)
+                )
 
     conn.commit()
     conn.close()

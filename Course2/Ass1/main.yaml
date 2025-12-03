@@ -3,8 +3,11 @@ canvas:
   assignment_id: 6672344
 
 inputs:
-  rubrics: "rubric.pdf"
   submissions_folder: "submissions"
+
+canvas:
+  course_id: 237060
+  assignment_id: 6672344
 
 rubrics:
   - name: "Introduction"
