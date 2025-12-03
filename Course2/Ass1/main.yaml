@@ -1,0 +1,72 @@
+canvas:
+  course_id: 237060
+  assignment_id: 6672344
+
+inputs:
+  rubrics: "rubric.pdf"
+  submissions_folder: "submissions"
+
+rubrics:
+  - name: "Introduction"
+    max_points: 50
+    subsections:
+      - name: "Plasmids"
+        max_points: 10
+        instruction: "Describe the origin of plasmids and some of their importance in nature (for example, as vehicles of gene transfer between microbes). What are the essential parts of a plasmid? what is the conformation of plasmid DNA."
+      - name: "Restriction enzymes"
+        max_points: 15
+        instruction: "Describe the natural role of restriction enzymes. Describe the enzymatic activity of restriction enzymes, the configuration of the recognition site, the different configuration of the digested products and their impacts on downstream applications. Mention some uses of the restriction sites."
+      - name: "PCR"
+        max_points: 15
+        instruction: "Include a short history of PCR. Describe the reaction and its components (types of enzyme and other reagents). Describe why PCR is useful. Mentioned a few uses of PCR, for example: quantifying RNA, genotyping DNA from crime scenes/historical samples."
+      - name: "Agarose gel electrophoresis"
+        max_points: 10
+        instruction: "What is the basis for separating different molecules, what are the limits of the method (size of molecules that can be separated) and how (or if) they can be overcome."
+  - name: "Methods"
+    max_points: 10
+    subsections:
+      - name: "PCR"
+        max_points: 10
+        instruction: "Include your PCR cycle conditions, the concentration of the primers and template DNA and any other experimental details that are needed to repeat the experiment. Include the type of gel you used, the running buffer, voltage, and duration."
+  - name: "Results"
+    max_points: 50
+    subsections:
+      - name: "Results text"
+        max_points: 5
+        instruction: "Include text that includes references to all figures and reports all key results."
+      - name: "Restriction enzymes"
+        max_points: 35
+        instruction: |
+          1. Include an image of your gel, with appropriately labelled lanes. Include the length of each band in the ladder next to each of its bands. (5 pts)
+          2. Complete a standard curve of the bands in the ladder. The size of the fragments are known for the ladder and can be found on CANVAS. There is also a video in the "Video Tutorials" section on how to make the standard curve. (10 pts)
+          3. Use the standard curve to approximate the length of your plasmid, and all fragments from the restriction digests. (5 pts)
+          4. Use these fragment sizes to construct a plasmid/vector map. Make sure you label the vector map with all lengths of fragments and the location of all restriction cut sites. Your final maps should show the plasmid as a circle with the overall length noted in the middle. Draw the correct place (approximately) for each restriction site on this circle and note the length of each generated fragment on the circle. (10 pts)
+          5. You should also mention what the sequence of the restriction sites are and whether they are 5' extensions, 3' extensions, or blunt ends. You can find the sequence of the restriction sites on the New England Biolabs (NEB) website. (5 pts)
+      - name: "PCR"
+        max_points: 10
+        instruction: |
+          1. Include an image of your gel with appropriately labelled lanes. (8 pts)
+          2. Approximate the size of your band, with reference to the ladder lane (you do not need to make a standard curve). (2 pts)
+  - name: "Discussion"
+    max_points: 50
+    subsections:
+      - name: "Restriction enzymes"
+        max_points: 20
+        instruction: |
+          1. Make sure you are discussing whether your results make sense, and why/why not. make sure you discuss the migration patterns in the "no enzyme" control lane. (15 pts)
+          2. How many ScaI and how many ClaI restriction sites are present in the vector based on your data? (5 pts)
+      - name: "PCR"
+        max_points: 20
+        instruction: |
+          1. Briefly explain how each of the primers are used to specifically amplify the gene of interest. (5 pts)
+          2. What products are expected? Why? (5 pts)
+          3. Do your results match your predictions? (5 pts)
+          4. what is the importance of the negative controls. (5 pts)
+      - name: "General/Both Labs"
+        max_points: 10
+        instruction: |
+          1. Sources of error. (5 pts)
+          2. Ways to improve the experiment or next steps. (5 pts)
+  - name: "Questions"
+    max_points: 40
+    instruction: "Answer the 6 questions at end of the restriction sites handout. Answer the 4 questions at the end of the PCR handout. (4 pts each)"

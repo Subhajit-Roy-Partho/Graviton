@@ -4,6 +4,8 @@
 *.csv
 .venv
 *.log
+*.png
+submissions
 models.txt
 __pycache__/
 *.py[cod]
