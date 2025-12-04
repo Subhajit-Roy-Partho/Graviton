@@ -26,6 +26,7 @@ from canvasapi import Canvas
 import requests
 import json
 import base64
+import csv
 
 try:
     import yaml
@@ -224,7 +225,7 @@ def init_database(db_path: Path):
     conn.close()
     logging.info("Database initialized with new schema.")
 
-def download_submissions(config: dict, output_dir: Path, overwrite: bool = False, sections: List[str] = None):
+def download_submissions(config: dict, output_dir: Path, overwrite: bool = False, student_ids: List[str] = None):
     """Download submissions from Canvas."""
     # Load env
     env_path = Path(__file__).resolve().parent.parent / ".env"
@@ -261,18 +262,13 @@ def download_submissions(config: dict, output_dir: Path, overwrite: bool = False
     logging.info(f"Downloading submissions for: {assignment.name}")
     output_dir.mkdir(parents=True, exist_ok=True)
     
-    submissions = []
-    if sections:
-        logging.info(f"Filtering by sections: {sections}")
-        for section_id in sections:
-            try:
-                section = canvas.get_section(section_id)
-                # get_multiple_submissions returns a list of Submission objects
-                # We need to pass assignment_ids as a list
-                sec_submissions = section.get_multiple_submissions(assignment_ids=[assignment.id])
-                submissions.extend(sec_submissions)
-            except Exception as e:
-                logging.error(f"Failed to get submissions for section {section_id}: {e}")
+    logging.info(f"Downloading submissions for: {assignment.name}")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    if student_ids:
+        logging.info(f"Filtering by {len(student_ids)} student IDs.")
+        # canvasapi get_submissions accepts user_ids argument
+        submissions = assignment.get_submissions(user_ids=student_ids)
     else:
         submissions = assignment.get_submissions()
 
@@ -281,6 +277,10 @@ def download_submissions(config: dict, output_dir: Path, overwrite: bool = False
     for submission in submissions:
         student_id = str(submission.user_id)
         
+        if student_ids and student_id not in student_ids:
+            logging.debug(f"Skipping student {student_id} (not in list)")
+            continue
+
         if not hasattr(submission, 'attachments'):
             continue
 
@@ -641,7 +641,7 @@ def main():
     parser.add_argument("--input", default="Ass1", help="Input assignment folder (default: Ass1)")
     parser.add_argument("--overwrite", action="store_true", help="Overwrite existing submissions")
     parser.add_argument("--workers", type=int, default=os.cpu_count(), help="Number of worker processes")
-    parser.add_argument("--section", nargs='+', help="Specific Canvas Section IDs to download")
+    parser.add_argument("--studentID", help="CSV file with student IDs (column name 'ID')")
     args = parser.parse_args()
 
     base_dir = Path(__file__).resolve().parent
@@ -657,9 +657,31 @@ def main():
     # Load Env
     env_config = load_env(ass_dir)
 
+    # Parse Student IDs if provided
+    student_ids = None
+    if args.studentID:
+        csv_path = Path(args.studentID)
+        if not csv_path.exists():
+             logging.error(f"CSV file not found: {csv_path}")
+             sys.exit(1)
+        
+        student_ids = []
+        try:
+            with open(csv_path, 'r', encoding='utf-8-sig') as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    if 'ID' in row and row['ID']:
+                        student_ids.append(row['ID'].strip())
+        except Exception as e:
+            logging.error(f"Failed to read CSV: {e}")
+            sys.exit(1)
+            
+        if not student_ids:
+            logging.warning("No student IDs found in CSV.")
+
     # Download Submissions
     submissions_dir = ass_dir / "submissions"
-    download_submissions(config, submissions_dir, args.overwrite, args.section)
+    download_submissions(config, submissions_dir, args.overwrite, student_ids)
     
     db_path = ass_dir / "course2.db"
     init_database(db_path)
@@ -682,6 +704,10 @@ def main():
         logging.info(f"Processing submissions in: {submissions_dir}")
         
         student_dirs = [d for d in submissions_dir.iterdir() if d.is_dir()]
+        
+        if student_ids:
+            student_dirs = [d for d in student_dirs if d.name in student_ids]
+            logging.info(f"Filtering processing to {len(student_dirs)} students.")
         
         logging.info(f"Found {len(student_dirs)} student directories. utilizing {args.workers} workers.")
         
