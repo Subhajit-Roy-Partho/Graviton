@@ -19,6 +19,12 @@ import shutil
 from pathlib import Path
 from typing import List, Dict, Optional, Tuple
 
+import argparse
+import os
+from dotenv import load_dotenv
+from canvasapi import Canvas
+import requests
+
 try:
     import yaml
 except ImportError:
@@ -108,6 +114,81 @@ def init_database(db_path: Path):
     conn.close()
     logging.info("Database initialized with new schema.")
 
+def download_submissions(config: dict, output_dir: Path, overwrite: bool = False):
+    """Download submissions from Canvas."""
+    # Load env
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    load_dotenv(env_path)
+    
+    api_url = os.getenv('CANVAS_BASE_URL', 'https://canvas.asu.edu')
+    api_key = os.getenv('CANVAS_API_TOKEN')
+    
+    if not api_key:
+        logging.warning("CANVAS_API_TOKEN not found in .env. Skipping download.")
+        return
+
+    if 'canvas' not in config:
+        logging.warning("No 'canvas' section in config. Skipping download.")
+        return
+
+    course_id = config['canvas'].get('course_id')
+    assignment_id = config['canvas'].get('assignment_id')
+
+    if not course_id or not assignment_id:
+        logging.warning("Missing course_id or assignment_id in config. Skipping download.")
+        return
+
+    logging.info(f"Connecting to Canvas (Course: {course_id}, Assignment: {assignment_id})...")
+    
+    try:
+        canvas = Canvas(api_url, api_key)
+        course = canvas.get_course(course_id)
+        assignment = course.get_assignment(assignment_id)
+    except Exception as e:
+        logging.error(f"Failed to connect to Canvas: {e}")
+        return
+
+    logging.info(f"Downloading submissions for: {assignment.name}")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    submissions = assignment.get_submissions()
+    count = 0
+    
+    for submission in submissions:
+        student_id = str(submission.user_id)
+        
+        if not hasattr(submission, 'attachments'):
+            continue
+
+        student_dir = output_dir / student_id
+        student_dir.mkdir(exist_ok=True)
+
+        for attachment in submission.attachments:
+            if hasattr(attachment, 'filename'):
+                filename = attachment.filename
+            else:
+                continue
+                
+            filepath = student_dir / filename
+            
+            if filepath.exists() and not overwrite:
+                logging.debug(f"Skipping existing file: {filepath}")
+                continue
+                
+            try:
+                response = requests.get(attachment.url)
+                if response.status_code == 200:
+                    with open(filepath, 'wb') as f:
+                        f.write(response.content)
+                    logging.info(f"Downloaded: {filepath}")
+                    count += 1
+                else:
+                    logging.error(f"Failed to download {filename}: Status {response.status_code}")
+            except Exception as e:
+                logging.error(f"Error downloading {filename}: {e}")
+                
+    logging.info(f"Download complete. {count} new files downloaded.")
+
 def extract_text_pages_from_pdf(pdf_path: Path) -> List[Tuple[int, str]]:
     """
     Extract text from PDF page by page.
@@ -118,7 +199,7 @@ def extract_text_pages_from_pdf(pdf_path: Path) -> List[Tuple[int, str]]:
     try:
         # Get number of pages first
         # pdfinfo is part of poppler-utils
-        result = subprocess.run(['pdfinfo', str(pdf_path)], capture_output=True, text=True)
+        result = subprocess.run(['/usr/bin/pdfinfo', str(pdf_path)], capture_output=True, text=True)
         num_pages = 0
         for line in result.stdout.splitlines():
             if "Pages:" in line:
@@ -134,7 +215,7 @@ def extract_text_pages_from_pdf(pdf_path: Path) -> List[Tuple[int, str]]:
         for i in range(1, num_pages + 1):
             # Extract text for specific page
             res = subprocess.run(
-                ['pdftotext', '-layout', '-f', str(i), '-l', str(i), str(pdf_path), '-'],
+                ['/usr/bin/pdftotext', '-layout', '-f', str(i), '-l', str(i), str(pdf_path), '-'],
                 capture_output=True,
                 text=False, # bytes
                 check=True
@@ -149,7 +230,7 @@ def extract_text_pages_from_pdf(pdf_path: Path) -> List[Tuple[int, str]]:
         # Fallback: extract all text as page 1 if page extraction fails
         try:
              res = subprocess.run(
-                ['pdftotext', '-layout', str(pdf_path), '-'],
+                ['/usr/bin/pdftotext', '-layout', str(pdf_path), '-'],
                 capture_output=True,
                 text=False,
                 check=True
@@ -174,29 +255,17 @@ def extract_images_from_pdf(pdf_path: Path, output_dir: Path) -> List[Path]:
     image_paths = []
     try:
         root_name = output_dir / "img"
-        # Use -p to include page numbers in filenames: img-ppp-iii.ppm
+        # Use -p to include page numbers in filenames: img-ppp-iii.png
+        # Use -png to output PNG directly
         subprocess.run(
-            ['pdfimages', '-p', str(pdf_path), str(root_name)],
+            ['/usr/bin/pdfimages', '-png', '-p', str(pdf_path), str(root_name)],
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL
         )
         
         for img in sorted(output_dir.glob("img-*")):
-            if img.suffix.lower() in ['.ppm', '.pbm', '.pgm']:
-                png_path = img.with_suffix('.png')
-                try:
-                    subprocess.run(
-                        ['sips', '-s', 'format', 'png', str(img), '--out', str(png_path)],
-                        check=True,
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL
-                    )
-                    image_paths.append(png_path)
-                    img.unlink()
-                except subprocess.CalledProcessError:
-                    logging.error(f"Failed to convert {img} to png")
-            elif img.suffix.lower() in ['.jpg', '.jpeg', '.png']:
+            if img.suffix.lower() in ['.png', '.jpg', '.jpeg']:
                 image_paths.append(img)
             
     except subprocess.CalledProcessError as e:
@@ -290,18 +359,116 @@ def parse_submission_sections(pages: List[Tuple[int, str]], section_names: List[
         
     return sections
 
-def main():
-    base_dir = Path(__file__).resolve().parent
-    ass1_dir = base_dir / "Ass1"
+def convert_docx_to_pdf(docx_path: Path):
+    """Convert docx to pdf using libreoffice."""
+    try:
+        # libreoffice places the output in --outdir. 
+        # If outdir is same as source, it creates .pdf there.
+        subprocess.run(
+            ['libreoffice', '--headless', '--convert-to', 'pdf', str(docx_path), '--outdir', str(docx_path.parent)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
+        logging.info(f"Converted {docx_path.name} to PDF")
+    except subprocess.CalledProcessError as e:
+        logging.error(f"Failed to convert {docx_path}: {e}")
+    except FileNotFoundError:
+        logging.error("libreoffice command not found. Cannot convert docx.")
+
+import concurrent.futures
+
+def process_student(student_dir: Path, images_base_dir: Path, section_names: List[str], ass_dir: Path) -> Optional[Dict]:
+    """
+    Process a single student's submission.
+    Returns a dictionary with extracted data or None if no PDF found.
+    """
+    student_id = student_dir.name
     
-    if not ass1_dir.exists():
-        logging.error(f"Directory not found: {ass1_dir}")
+    # Convert DOCX to PDF first
+    for docx_file in student_dir.glob("*.docx"):
+        pdf_path = docx_file.with_suffix(".pdf")
+        if not pdf_path.exists():
+            convert_docx_to_pdf(docx_file)
+    
+    # Find PDF files
+    pdf_files = list(student_dir.glob("*.pdf"))
+    if not pdf_files:
+        return None
+        
+    # Process the first PDF found (assuming one submission per student for now)
+    # If multiple, we might want to process all, but the DB schema links student_id to submission.
+    # The current schema allows multiple submissions per student (id is PK).
+    # Let's process all PDFs.
+    
+    results = []
+    
+    for pdf_file in pdf_files:
+        logging.info(f"  Processing: {pdf_file.name} (Student: {student_id})")
+        
+        # Extract text pages
+        pages = extract_text_pages_from_pdf(pdf_file)
+        full_text = "\n".join([p[1] for p in pages])
+        
+        # Parse sections
+        parsed_sections = parse_submission_sections(pages, section_names)
+        
+        # Extract Images
+        # Use student_id in path to avoid collisions
+        submission_images_dir = images_base_dir / student_id / pdf_file.stem
+        if submission_images_dir.exists():
+            shutil.rmtree(submission_images_dir)
+        
+        images = extract_images_from_pdf(pdf_file, submission_images_dir)
+        
+        image_data = []
+        for img_path in images:
+            rel_path = img_path.relative_to(ass_dir)
+            page_num = None
+            try:
+                parts = img_path.stem.split('-')
+                if len(parts) >= 3:
+                    page_num = int(parts[-2])
+            except ValueError:
+                pass
+            
+            image_data.append({
+                'path': str(rel_path),
+                'page_number': page_num
+            })
+            
+        results.append({
+            'student_id': student_id,
+            'filename': pdf_file.name,
+            'full_text': full_text,
+            'sections': parsed_sections,
+            'images': image_data
+        })
+        
+    return results
+
+def main():
+    parser = argparse.ArgumentParser(description="Setup Course2 Assignment.")
+    parser.add_argument("--input", default="Ass1", help="Input assignment folder (default: Ass1)")
+    parser.add_argument("--overwrite", action="store_true", help="Overwrite existing submissions")
+    parser.add_argument("--workers", type=int, default=os.cpu_count(), help="Number of worker processes")
+    args = parser.parse_args()
+
+    base_dir = Path(__file__).resolve().parent
+    ass_dir = base_dir / args.input
+    
+    if not ass_dir.exists():
+        logging.error(f"Directory not found: {ass_dir}")
         sys.exit(1)
         
-    config = load_config(ass1_dir)
-    logging.info(f"Loaded config for {ass1_dir.name}")
+    config = load_config(ass_dir)
+    logging.info(f"Loaded config for {ass_dir.name}")
     
-    db_path = ass1_dir / "course2.db"
+    # Download Submissions
+    submissions_dir = ass_dir / "submissions"
+    download_submissions(config, submissions_dir, args.overwrite)
+    
+    db_path = ass_dir / "course2.db"
     init_database(db_path)
     
     conn = sqlite3.connect(db_path)
@@ -313,41 +480,61 @@ def main():
     cur = conn.cursor()
     cur.execute("SELECT DISTINCT section_name FROM rubric_items")
     section_names = [row[0] for row in cur.fetchall()]
+    conn.close() # Close connection before forking/threading if needed, but we reopen for writing.
     
     # Process Submissions
-    submissions_dir = ass1_dir / "submissions"
-    images_base_dir = ass1_dir / "images"
+    images_base_dir = ass_dir / "images"
     
     if submissions_dir.exists():
         logging.info(f"Processing submissions in: {submissions_dir}")
         
-        for pdf_file in submissions_dir.glob("*.pdf"):
-            logging.info(f"  Processing: {pdf_file.name}")
+        student_dirs = [d for d in submissions_dir.iterdir() if d.is_dir()]
+        
+        logging.info(f"Found {len(student_dirs)} student directories. utilizing {args.workers} workers.")
+        
+        all_results = []
+        with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as executor:
+            future_to_student = {
+                executor.submit(process_student, s_dir, images_base_dir, section_names, ass_dir): s_dir 
+                for s_dir in student_dirs
+            }
             
-            # Extract text pages
-            pages = extract_text_pages_from_pdf(pdf_file)
-            full_text = "\n".join([p[1] for p in pages])
+            for future in concurrent.futures.as_completed(future_to_student):
+                s_dir = future_to_student[future]
+                try:
+                    data = future.result()
+                    if data:
+                        all_results.extend(data)
+                except Exception as exc:
+                    logging.error(f"Student {s_dir.name} generated an exception: {exc}")
+
+        # Write to DB sequentially
+        logging.info("Writing results to database...")
+        conn = sqlite3.connect(db_path)
+        cur = conn.cursor()
+        
+        for res in all_results:
+            student_id = res['student_id']
+            filename = res['filename']
+            full_text = res['full_text']
             
             # Insert submission
             try:
                 cur.execute(
-                    "INSERT INTO submissions (filename, full_text) VALUES (?, ?)",
-                    (pdf_file.name, full_text)
+                    "INSERT INTO submissions (student_id, filename, full_text) VALUES (?, ?, ?)",
+                    (student_id, filename, full_text)
                 )
                 submission_id = cur.lastrowid
             except sqlite3.IntegrityError:
-                cur.execute("SELECT id FROM submissions WHERE filename = ?", (pdf_file.name,))
+                cur.execute("SELECT id FROM submissions WHERE filename = ?", (filename,))
                 submission_id = cur.fetchone()[0]
-                cur.execute("UPDATE submissions SET full_text = ? WHERE id = ?", (full_text, submission_id))
+                cur.execute("UPDATE submissions SET full_text = ?, student_id = ? WHERE id = ?", (full_text, student_id, submission_id))
                 cur.execute("DELETE FROM submission_sections WHERE submission_id = ?", (submission_id,))
                 cur.execute("DELETE FROM submission_images WHERE submission_id = ?", (submission_id,))
 
-            # Parse sections
-            parsed_sections = parse_submission_sections(pages, section_names)
-            
-            # Insert sections and keep track of IDs
-            section_map = [] # List of (section_id, start_page, end_page)
-            for section in parsed_sections:
+            # Insert sections
+            section_map = []
+            for section in res['sections']:
                 cur.execute(
                     """INSERT INTO submission_sections 
                        (submission_id, section_name, content, start_page, end_page) 
@@ -360,44 +547,24 @@ def main():
                     'end': section['end_page']
                 })
             
-            # Extract Images
-            submission_images_dir = images_base_dir / pdf_file.stem
-            if submission_images_dir.exists():
-                shutil.rmtree(submission_images_dir)
-            
-            images = extract_images_from_pdf(pdf_file, submission_images_dir)
-            logging.info(f"    Extracted {len(images)} images")
-            
-            for img_path in images:
-                rel_path = img_path.relative_to(ass1_dir)
-                page_num = None
-                try:
-                    # Expected format with -p: img-ppp-iii.png (e.g., img-001-000.png)
-                    # Split by '-' and take the second to last part as page number
-                    parts = img_path.stem.split('-')
-                    if len(parts) >= 3:
-                        page_num = int(parts[-2])
-                except ValueError:
-                    pass
-                
-                # Find which section this page belongs to
+            # Insert Images
+            for img in res['images']:
+                page_num = img['page_number']
                 section_id = None
                 if page_num:
                     for sec in section_map:
                         if sec['start'] <= page_num <= sec['end']:
                             section_id = sec['id']
-                            # If sections overlap pages, this might pick the first one. 
-                            # Ideally we'd have more granular mapping, but this is a good start.
                             break
                 
                 cur.execute(
                     "INSERT INTO submission_images (submission_id, section_id, image_path, page_number) VALUES (?, ?, ?, ?)",
-                    (submission_id, section_id, str(rel_path), page_num)
+                    (submission_id, section_id, img['path'], page_num)
                 )
-
-    conn.commit()
-    conn.close()
-    logging.info("Setup completed.")
+                
+        conn.commit()
+        conn.close()
+        logging.info("Setup completed.")
 
 if __name__ == "__main__":
     main()

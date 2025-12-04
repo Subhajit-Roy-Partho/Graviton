@@ -313,8 +313,9 @@ def main():
     # We want sections that are NOT in evaluations table
     cur = conn.cursor()
     cur.execute("""
-        SELECT s.id, s.section_name 
+        SELECT s.id, s.section_name, sub.student_id
         FROM submission_sections s
+        JOIN submissions sub ON s.submission_id = sub.id
         LEFT JOIN evaluations e ON s.id = e.submission_section_id
         WHERE e.id IS NULL
     """)
@@ -322,10 +323,11 @@ def main():
     sections_to_grade = cur.fetchall()
     logging.info(f"Found {len(sections_to_grade)} ungraded sections.")
     
-    for sec_id, sec_name in sections_to_grade:
+    for sec_id, sec_name, student_id in sections_to_grade:
         if args.dry_run:
-            logging.info(f"[Dry Run] Would grade section {sec_id}: {sec_name}")
+            logging.info(f"[Dry Run] Would grade Student {student_id}, section {sec_id}: {sec_name}")
         else:
+            logging.info(f"Processing Student {student_id}, Section {sec_name}...")
             grade_section(conn, sec_id, env_config, ass_dir)
             
     conn.close()

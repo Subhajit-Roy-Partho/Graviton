@@ -5,6 +5,7 @@
 .venv
 *.log
 *.png
+*.ppm
 submissions
 models.txt
 __pycache__/

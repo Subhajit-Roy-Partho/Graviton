@@ -1,13 +1,9 @@
 canvas:
-  course_id: 237060
-  assignment_id: 6672344
+  course_id: 236425
+  assignment_id: 6649185
 
 inputs:
   submissions_folder: "submissions"
-
-canvas:
-  course_id: 237060
-  assignment_id: 6672344
 
 rubrics:
   - name: "Introduction"
@@ -15,13 +11,35 @@ rubrics:
     subsections:
       - name: "Plasmids"
         max_points: 10
-        instruction: "Describe the origin of plasmids and some of their importance in nature (for example, as vehicles of gene transfer between microbes). What are the essential parts of a plasmid? what is the conformation of plasmid DNA."
+        instruction: |
+          Describe the origin of plasmids and some of their importance in nature (for example, as vehicles of gene transfer between microbes). What are the essential parts of a plasmid? what is the conformation of plasmid DNA.
+          
+          Key points to look for:
+          - Origin: Extra-chromosomal DNA found in bacteria/archaea.
+          - Importance: Horizontal gene transfer, antibiotic resistance spread.
+          - Essential parts: Origin of Replication (Ori), Selectable Marker (e.g., Antibiotic Resistance gene), Multiple Cloning Site (MCS) / Polylinker.
+          - Conformation: Supercoiled (native, compact, runs fast), Nicked/Open Circular (relaxed, runs slow), Linear (if cut).
       - name: "Restriction enzymes"
         max_points: 15
-        instruction: "Describe the natural role of restriction enzymes. Describe the enzymatic activity of restriction enzymes, the configuration of the recognition site, the different configuration of the digested products and their impacts on downstream applications. Mention some uses of the restriction sites."
+        instruction: |
+          Describe the natural role of restriction enzymes. Describe the enzymatic activity of restriction enzymes, the configuration of the recognition site, the different configuration of the digested products and their impacts on downstream applications. Mention some uses of the restriction sites.
+          
+          Key points to look for:
+          - Natural role: Bacterial immune system (degrade viral DNA).
+          - Activity: Endonucleases cleave phosphodiester bonds at specific sites.
+          - Recognition site: Specific sequences, usually palindromic (reads same 5'-3' on both strands).
+          - Products: Sticky ends (5' or 3' overhangs) facilitate ligation; Blunt ends (no overhangs) harder to ligate.
+          - Uses: Cloning, DNA mapping, RFLP (genotyping).
       - name: "PCR"
         max_points: 15
-        instruction: "Include a short history of PCR. Describe the reaction and its components (types of enzyme and other reagents). Describe why PCR is useful. Mentioned a few uses of PCR, for example: quantifying RNA, genotyping DNA from crime scenes/historical samples."
+        instruction: |
+          Include a short history of PCR. Describe the reaction and its components (types of enzyme and other reagents). Describe why PCR is useful. Mentioned a few uses of PCR, for example: quantifying RNA, genotyping DNA from crime scenes/historical samples.
+          
+          Key points to look for:
+          - History: Kary Mullis (1983).
+          - Components: Template DNA, Primers (Forward & Reverse), Thermostable DNA Polymerase (Taq), dNTPs (A,T,C,G), Buffer with Mg2+ (cofactor).
+          - Steps: Denaturation (~95°C), Annealing (~50-65°C), Extension/Elongation (~72°C).
+          - Utility: Exponential amplification of specific sequences from minute amounts of DNA.
       - name: "Agarose gel electrophoresis"
         max_points: 10
         instruction: "What is the basis for separating different molecules, what are the limits of the method (size of molecules that can be separated) and how (or if) they can be overcome."
@@ -30,7 +48,14 @@ rubrics:
     subsections:
       - name: "PCR"
         max_points: 10
-        instruction: "Include your PCR cycle conditions, the concentration of the primers and template DNA and any other experimental details that are needed to repeat the experiment. Include the type of gel you used, the running buffer, voltage, and duration."
+        instruction: |
+          Include your PCR cycle conditions, the concentration of the primers and template DNA and any other experimental details that are needed to repeat the experiment. Include the type of gel you used, the running buffer, voltage, and duration.
+          
+          Check for specific values from handout:
+          - Cycle: Initial Denaturation 95°C (2 min) -> [95°C (30s) -> 55°C (15s) -> 72°C (45s)] x 25-30 cycles -> Final Extension 72°C (5 min).
+          - Primers: EGFP_F and EGFP_R.
+          - Gel: 1.2% Agarose.
+          - Run: 140V for 45 min.
   - name: "Results"
     max_points: 50
     subsections:
@@ -61,10 +86,15 @@ rubrics:
       - name: "PCR"
         max_points: 20
         instruction: |
+        instruction: |
           1. Briefly explain how each of the primers are used to specifically amplify the gene of interest. (5 pts)
+             - Look for: Primers bind to complementary strands at opposite ends of the target sequence (EGFP). 3' ends face each other to allow polymerase to synthesize across the region.
           2. What products are expected? Why? (5 pts)
+             - Look for: ~0.7 kb (700 bp) fragment corresponding to the EGFP gene.
           3. Do your results match your predictions? (5 pts)
+             - Look for: Comparison of observed band size vs 0.7 kb.
           4. what is the importance of the negative controls. (5 pts)
+             - Look for: "No DNA" control checks for contamination (reagents/pipetting). "No Primer" controls check for non-specific amplification or primer-dimers.
       - name: "General/Both Labs"
         max_points: 10
         instruction: |
@@ -72,4 +102,22 @@ rubrics:
           2. Ways to improve the experiment or next steps. (5 pts)
   - name: "Questions"
     max_points: 40
-    instruction: "Answer the 6 questions at end of the restriction sites handout. Answer the 4 questions at the end of the PCR handout. (4 pts each)"
+    subsections:
+      - name: "Restriction Sites Questions"
+        max_points: 24
+        instruction: |
+          Answer the 6 questions at end of the restriction sites handout. (4 pts each)
+          
+          (Note: Specific questions not provided in context, grade based on general correctness regarding restriction enzyme mechanics, probability of sites, and digest analysis.)
+      - name: "PCR Questions"
+        max_points: 16
+        instruction: |
+          Answer the following 4 questions (4 pts each):
+          1. If the PCR analysis of your sample did not work, can you suggest why? How can you test if this is true?
+             - Look for: Annealing temp issues, missing component, bad template. Test: Run positive control, gradient PCR.
+          2. If your negative control would have shown a 0.7 kb band, what is a possible explanation?
+             - Look for: Contamination of reagents or pipette with template DNA.
+          3. In your "no forward primer", a 300 bp band appear. What can be an explanation for this? How can you avoid this by modifying any of the components in your reaction?
+             - Look for: Non-specific binding of reverse primer, contamination. Fix: Increase annealing temp, Hot-start PCR.
+          4. 5mM EDTA was erroneously added to your final reaction, and you did not get any products. What is a possible explanation for this (based on the properties of EDTA)?
+             - Look for: EDTA chelates (binds) Divalent Cations like Mg2+. Taq Polymerase requires Mg2+ as a cofactor to function. No Mg2+ = No amplification.
