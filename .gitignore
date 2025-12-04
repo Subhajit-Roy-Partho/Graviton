@@ -18,3 +18,4 @@ __pycache__/
 reports
 !reports/physics_lab_grading.db
 !Course/NewtonLaws/PostLab _Newton's Laws_ Quiz Student Analysis Report.csv
+report.html
