@@ -24,6 +24,8 @@ import os
 from dotenv import load_dotenv
 from canvasapi import Canvas
 import requests
+import json
+import base64
 
 try:
     import yaml
@@ -45,6 +47,114 @@ def load_config(course_folder: Path) -> dict:
         raise FileNotFoundError(f"Configuration file not found: {config_path}")
     with open(config_path, 'r', encoding='utf-8') as f:
         return yaml.safe_load(f)
+
+def load_env(course_folder: Path) -> dict:
+    """Load environment variables from .env files."""
+    env_vars = {}
+    
+    # Helper to parse .env file
+    def parse_env_file(path: Path):
+        if path.exists():
+            with open(path, 'r') as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith('#'):
+                        continue
+                    if '=' in line:
+                        key, val = line.split('=', 1)
+                        # Remove quotes if present
+                        val = val.strip()
+                        if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
+                            val = val[1:-1]
+                        env_vars[key.strip()] = val
+
+    root_env = Path(__file__).resolve().parent.parent / ".env"
+    parse_env_file(root_env)
+    
+    return env_vars
+
+def encode_image(image_path: Path) -> str:
+    """Encode image to base64."""
+    with open(image_path, "rb") as image_file:
+        return base64.b64encode(image_file.read()).decode('utf-8')
+
+def call_llm(prompt: str, images: List[Path], system_prompt: str, env_config: dict) -> Optional[Dict]:
+    """Call the LLM API."""
+    
+    endpoint = env_config.get('GRADER_ENDPOINT')
+    api_key = env_config.get('GRADER_API_KEY')
+    model = env_config.get('GRADER_MODEL', 'gpt-4o')
+    max_tokens = int(env_config.get('GRADER_MODEL_MAX_TOKENS', 4096))
+    
+    if not endpoint or not api_key:
+        logging.error("Missing GRADER_ENDPOINT or GRADER_API_KEY")
+        return None
+
+    messages = [
+        {"role": "system", "content": system_prompt}
+    ]
+    
+    user_content = [{"type": "text", "text": prompt}]
+    
+    for img_path in images:
+        if img_path.exists():
+            base64_image = encode_image(img_path)
+            # Determine mime type
+            ext = img_path.suffix.lower()
+            mime_type = "image/png" if ext == ".png" else "image/jpeg"
+            
+            user_content.append({
+                "type": "image_url",
+                "image_url": {
+                    "url": f"data:{mime_type};base64,{base64_image}"
+                }
+            })
+        else:
+            logging.warning(f"Image not found: {img_path}")
+
+    messages.append({"role": "user", "content": user_content})
+
+    payload = {
+        "model": model,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": 0.0 # Deterministic
+    }
+    
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_key}"
+    }
+    
+    try:
+        response = requests.post(
+            f"{endpoint.rstrip('/')}/chat/completions",
+            json=payload,
+            headers=headers,
+            timeout=120
+        )
+        response.raise_for_status()
+        result = response.json()
+        content = result.get("choices", [{}])[0].get("message", {}).get("content", "")
+        
+        # Parse JSON from content
+        # Find JSON block
+        try:
+            # Try to find { ... }
+            start = content.find('{')
+            end = content.rfind('}') + 1
+            if start != -1 and end != -1:
+                json_str = content[start:end]
+                return json.loads(json_str)
+        except json.JSONDecodeError:
+            logging.error(f"Failed to parse JSON response: {content}")
+            return None
+            
+        return None
+
+    except Exception as e:
+        logging.error(f"LLM request failed: {e}")
+        return None
 
 def init_database(db_path: Path):
     """Initialize the SQLite database with the new schema."""
@@ -114,7 +224,7 @@ def init_database(db_path: Path):
     conn.close()
     logging.info("Database initialized with new schema.")
 
-def download_submissions(config: dict, output_dir: Path, overwrite: bool = False):
+def download_submissions(config: dict, output_dir: Path, overwrite: bool = False, sections: List[str] = None):
     """Download submissions from Canvas."""
     # Load env
     env_path = Path(__file__).resolve().parent.parent / ".env"
@@ -151,7 +261,21 @@ def download_submissions(config: dict, output_dir: Path, overwrite: bool = False
     logging.info(f"Downloading submissions for: {assignment.name}")
     output_dir.mkdir(parents=True, exist_ok=True)
     
-    submissions = assignment.get_submissions()
+    submissions = []
+    if sections:
+        logging.info(f"Filtering by sections: {sections}")
+        for section_id in sections:
+            try:
+                section = canvas.get_section(section_id)
+                # get_multiple_submissions returns a list of Submission objects
+                # We need to pass assignment_ids as a list
+                sec_submissions = section.get_multiple_submissions(assignment_ids=[assignment.id])
+                submissions.extend(sec_submissions)
+            except Exception as e:
+                logging.error(f"Failed to get submissions for section {section_id}: {e}")
+    else:
+        submissions = assignment.get_submissions()
+
     count = 0
     
     for submission in submissions:
@@ -304,7 +428,7 @@ def load_rubrics_from_config(config: dict, conn: sqlite3.Connection):
     conn.commit()
     logging.info("Rubrics loaded from configuration.")
 
-def parse_submission_sections(pages: List[Tuple[int, str]], section_names: List[str]) -> List[Dict]:
+def parse_submission_sections(pages: List[Tuple[int, str]], section_names: List[str], env_config: dict = None) -> List[Dict]:
     """
     Parse submission text into sections based on rubric section names.
     Uses page information to track where sections start and end.
@@ -357,6 +481,71 @@ def parse_submission_sections(pages: List[Tuple[int, str]], section_names: List[
             'end_page': end_page
         })
         
+    # Check if we found all sections. If not, and we have env_config, try LLM fallback.
+    # We only trigger fallback if we found FEWER sections than expected, or if we have "Uncategorized" (which shouldn't happen if matches were found, but check logic).
+    # Actually, if matches is empty, we returned Uncategorized above.
+    
+    if len(sections) != len(section_names) and env_config:
+        logging.info(f"Regex found {len(sections)} sections, expected {len(section_names)}. Triggering LLM fallback.")
+        
+        system_prompt = """You are a document parser. 
+Your task is to split the provided student submission text into specific sections.
+The required sections are: {sections_list}
+Return the result strictly as a JSON object with the following structure:
+{{
+  "sections": [
+    {{
+      "name": "<section_name>",
+      "content": "<exact_content_from_text>"
+    }},
+    ...
+  ]
+}}
+Ensure all required sections are present. If a section is missing in the text, provide an empty string for content.
+Do not hallucinate content. Only extract what is in the text.
+""".format(sections_list=", ".join(section_names))
+
+        user_prompt = f"TEXT:\n{full_text}\n\nPlease split this text into the required sections."
+        
+        llm_result = call_llm(user_prompt, [], system_prompt, env_config)
+        
+        if llm_result and 'sections' in llm_result:
+            llm_sections = llm_result['sections']
+            new_sections = []
+            
+            for item in llm_sections:
+                name = item.get('name')
+                content = item.get('content', '').strip()
+                
+                # Try to find content in full_text to get page numbers
+                # This is tricky if content is slightly modified or if it appears multiple times.
+                # We'll do a best effort search.
+                
+                start_page = 1
+                end_page = pages[-1][0] if pages else 1
+                
+                if content:
+                    idx = full_text.find(content)
+                    if idx != -1:
+                        start_page = get_page_for_index(idx)
+                        end_page = get_page_for_index(idx + len(content))
+                
+                new_sections.append({
+                    'section_name': name,
+                    'content': content,
+                    'start_page': start_page,
+                    'end_page': end_page
+                })
+            
+            # If LLM returned sections, use them
+            if new_sections:
+                logging.info("LLM successfully parsed sections.")
+                return new_sections
+            else:
+                logging.warning("LLM returned no sections.")
+        else:
+            logging.warning("LLM fallback failed.")
+
     return sections
 
 def convert_docx_to_pdf(docx_path: Path):
@@ -378,7 +567,7 @@ def convert_docx_to_pdf(docx_path: Path):
 
 import concurrent.futures
 
-def process_student(student_dir: Path, images_base_dir: Path, section_names: List[str], ass_dir: Path) -> Optional[Dict]:
+def process_student(student_dir: Path, images_base_dir: Path, section_names: List[str], ass_dir: Path, env_config: dict = None) -> Optional[Dict]:
     """
     Process a single student's submission.
     Returns a dictionary with extracted data or None if no PDF found.
@@ -411,7 +600,7 @@ def process_student(student_dir: Path, images_base_dir: Path, section_names: Lis
         full_text = "\n".join([p[1] for p in pages])
         
         # Parse sections
-        parsed_sections = parse_submission_sections(pages, section_names)
+        parsed_sections = parse_submission_sections(pages, section_names, env_config)
         
         # Extract Images
         # Use student_id in path to avoid collisions
@@ -452,6 +641,7 @@ def main():
     parser.add_argument("--input", default="Ass1", help="Input assignment folder (default: Ass1)")
     parser.add_argument("--overwrite", action="store_true", help="Overwrite existing submissions")
     parser.add_argument("--workers", type=int, default=os.cpu_count(), help="Number of worker processes")
+    parser.add_argument("--section", nargs='+', help="Specific Canvas Section IDs to download")
     args = parser.parse_args()
 
     base_dir = Path(__file__).resolve().parent
@@ -464,9 +654,12 @@ def main():
     config = load_config(ass_dir)
     logging.info(f"Loaded config for {ass_dir.name}")
     
+    # Load Env
+    env_config = load_env(ass_dir)
+
     # Download Submissions
     submissions_dir = ass_dir / "submissions"
-    download_submissions(config, submissions_dir, args.overwrite)
+    download_submissions(config, submissions_dir, args.overwrite, args.section)
     
     db_path = ass_dir / "course2.db"
     init_database(db_path)
@@ -495,7 +688,7 @@ def main():
         all_results = []
         with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as executor:
             future_to_student = {
-                executor.submit(process_student, s_dir, images_base_dir, section_names, ass_dir): s_dir 
+                executor.submit(process_student, s_dir, images_base_dir, section_names, ass_dir, env_config): s_dir 
                 for s_dir in student_dirs
             }
             
