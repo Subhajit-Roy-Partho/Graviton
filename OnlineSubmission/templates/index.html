@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ assignment_name }} | Online Submission</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="no-select">
+    <div class="background-glob"></div>
+    <div class="background-glob glob-2"></div>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <h1>{{ course_name }}</h1>
+                <h2>{{ assignment_name }}</h2>
+            </div>
+            <div class="student-info">
+                <span class="label">Student ID:</span>
+                <span class="value">{{ student_id }}</span>
+            </div>
+        </header>
+
+        <form id="submissionForm" class="glass-panel">
+            <input type="hidden" name="student_id" value="{{ student_id }}">
+            
+            <div class="instruction-box">
+                <h3>Instructions</h3>
+                <p>Please complete all questions below. Ensure your answers are detailed and show your work where applicable. <b>External tools, copy-pasting, and inspecting the page source are strictly prohibited.</b></p>
+            </div>
+
+            <!-- Simulated Worksheet Content based on Newton's Laws Context -->
+            
+            <div class="question-group">
+                <div class="question-header">
+                    <span class="q-number">Q1</span>
+                    <span class="q-title">Forces and Interaction</span>
+                </div>
+                <div class="question-body">
+                    <p>Describe Newton's Third Law of Motion in your own words. Give an example of an action-reaction pair in a static situation.</p>
+                    <textarea name="q1_answer" rows="4" placeholder="Type your answer here..." required></textarea>
+                </div>
+            </div>
+
+            <div class="question-group">
+                <div class="question-header">
+                    <span class="q-number">Q2</span>
+                    <span class="q-title">Free Body Diagrams</span>
+                </div>
+                <div class="question-body">
+                    <p>A 5kg block is resting on a 30° inclined plane. Identify all forces acting on the block. Calculate the normal force.</p>
+                    <div class="input-row">
+                        <label>Normal Force (N):</label>
+                        <input type="text" name="q2_force" placeholder="e.g., 42.5" autocomplete="off">
+                    </div>
+                    
+                    <p class="sub-label">Explain your calculation:</p>
+                    <textarea name="q2_explanation" rows="3" placeholder="Show your work..." required></textarea>
+                </div>
+            </div>
+
+            <div class="question-group">
+                <div class="question-header">
+                    <span class="q-number">Q3</span>
+                    <span class="q-title">Acceleration Calculation</span>
+                </div>
+                <div class="question-body">
+                    <p>If a net force of 20N is applied to the block in the direction up the incline, calculate the acceleration. Assume the coefficient of kinetic friction is 0.1.</p>
+                    <textarea name="q3_answer" rows="5" placeholder="Step-by-step calculation..." required></textarea>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" id="submitBtn" class="primary-btn">
+                    <span>Submit Worksheet</span>
+                    <div class="btn-shine"></div>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="check-icon">✓</div>
+            <h3>Submission Received</h3>
+            <p>Your worksheet has been successfully submitted to the database.</p>
+            <button id="closeModal" class="secondary-btn">Close</button>
+        </div>
+    </div>
+
+    <!-- Warning Overlay for Cheating Attempt -->
+    <div id="cheatWarning" class="warning-overlay hidden">
+        <div class="warning-content">
+            <div class="warning-icon">⚠️</div>
+            <h3>Security Alert</h3>
+            <p>Developer tools and inspection are disabled for this assessment.</p>
+            <p>This incident has been logged.</p>
+            <button id="dismissWarning" class="warning-btn">I Understand</button>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
