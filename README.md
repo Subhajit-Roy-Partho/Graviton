@@ -152,3 +152,18 @@ python Course2/grader.py --ass Ass1
 - **Vision grading**: Sends images alongside text to the LLM for context-aware grading (e.g., checking graphs or diagrams).
 - **Structured Output**: Expects and parses a JSON response from the LLM containing scores and comments for each subsection.
 - **Detailed Storage**: Stores the granular breakdown of scores and comments in the `evaluations` table.
+
+Prompt
+
+Can you create me an next js application primarily to generate a platform where students are able complete physics lab worksheet and also answer questions and submit it. I want to use orcle compute for backend service but for now keep everything in the browser's local memory. Also create a dashboard where they will be able to observe their scores. 
+
+For this application I want to have 3 kind of users- students, who will be able to access only their section. TA who will be assigned a specific set of students and will be able to re-grade or make other changes, and the professor who will have full control. 
+
+I am planing to have the grading done by LLM but that would be in the backend.
+
+Make the website modernestic and stylist. Name the website project graviton. Write everything in a new folder Graviton.
+
+
+#### new
+
+In the worksheet prevent pasting, coping may be allowed and also opening developer tab and injecting any code into it, to maintain academic integrity 
