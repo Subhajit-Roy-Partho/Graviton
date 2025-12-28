@@ -6,7 +6,9 @@ export interface User {
   name: string;
   role: Role;
   section?: string; 
+  groupId?: number;
   assignedSections?: string[];
+  ociId?: string;
 }
 
 export interface LabField {

@@ -10,9 +10,9 @@ const STORAGE_KEYS = {
 
 // Initial Mock Data
 const MOCK_USERS: User[] = [
-  { id: 's1', username: 'student1', name: 'Alice Student', role: 'student', section: 'A' },
-  { id: 's2', username: 'student2', name: 'Bob Peer', role: 'student', section: 'A' },
-  { id: 's3', username: 'student3', name: 'Charlie Other', role: 'student', section: 'B' },
+  { id: 's1', username: 'student1', name: 'Alice Student', role: 'student', section: 'A', groupId: 1, ociId: 'ocid.user.mock.1' },
+  { id: 's2', username: 'student2', name: 'Bob Peer', role: 'student', section: 'A', groupId: 1, ociId: 'ocid.user.mock.2' },
+  { id: 's3', username: 'student3', name: 'Charlie Other', role: 'student', section: 'B', groupId: 2 },
   { id: 't1', username: 'ta1', name: 'Tom TA', role: 'ta', assignedSections: ['A'] },
   { id: 'p1', username: 'prof', name: 'Dr. Professor', role: 'professor' },
 ];

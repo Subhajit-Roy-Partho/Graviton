@@ -20,6 +20,8 @@ CREATE TABLE users (
     name VARCHAR2(100) NOT NULL,
     role VARCHAR2(20) CHECK (role IN ('student', 'ta', 'professor')),
     section VARCHAR2(20),
+    group_id NUMBER,
+    oci_id VARCHAR2(255) UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -83,9 +85,9 @@ GRANT SELECT ON users TO student_app_role;
 -- ===================================================================================
 
 -- Mock Users (from store.ts)
-INSERT INTO users (id, username, name, role, section) VALUES ('s1', 'student1', 'Alice Student', 'student', 'A');
-INSERT INTO users (id, username, name, role, section) VALUES ('s2', 'student2', 'Bob Peer', 'student', 'A');
-INSERT INTO users (id, username, name, role, section) VALUES ('s3', 'student3', 'Charlie Other', 'student', 'B');
+INSERT INTO users (id, username, name, role, section, group_id) VALUES ('s1', 'student1', 'Alice Student', 'student', 'A', 1);
+INSERT INTO users (id, username, name, role, section, group_id) VALUES ('s2', 'student2', 'Bob Peer', 'student', 'A', 1);
+INSERT INTO users (id, username, name, role, section, group_id) VALUES ('s3', 'student3', 'Charlie Other', 'student', 'B', 2);
 INSERT INTO users (id, username, name, role) VALUES ('t1', 'ta1', 'Tom TA', 'ta');
 INSERT INTO users (id, username, name, role) VALUES ('p1', 'prof', 'Dr. Professor', 'professor');
 
