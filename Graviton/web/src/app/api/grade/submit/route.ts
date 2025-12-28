@@ -26,8 +26,31 @@ export async function POST(req: NextRequest) {
     const connection = await pool.getConnection();
 
     try {
-      // Use MERGE to UPSERT (Update if exists, Insert if new)
-      // This is efficient and atomic for "saving" drafts multiple times
+      // Enforce Max Attempts when submitting
+      let maxAttempts = 2; // Default
+      if (process.env.MAX_ATTEMPT_WORKSHEET) {
+        maxAttempts = parseInt(process.env.MAX_ATTEMPT_WORKSHEET);
+      }
+
+      // Check existing attempt count if we are submitting
+      if (submission.status === 'submitted') {
+        const checkSql = `SELECT attempt_count FROM submissions WHERE lab_id = :l AND student_id = :s`;
+        const checkResult = await connection.execute(checkSql, [submission.labId, submission.studentId]);
+        
+        let currentAttempts = 0;
+        if (checkResult.rows && checkResult.rows.length > 0) {
+           // @ts-ignore
+           currentAttempts = checkResult.rows[0][0] || 0; // Or access by name if configured
+        }
+
+        if (currentAttempts >= maxAttempts) {
+             console.warn(`Submission rejected: Max attempts (${maxAttempts}) reached for ${submission.studentId}`);
+             return NextResponse.json({ error: `Max attempts (${maxAttempts}) reached.` }, { status: 403 });
+        }
+      }
+
+      // Use MERGE to UPSERT
+      // Logic: If status is becoming 'submitted', increment attempt_count. Else keep it same.
       const sql = `
         MERGE INTO submissions s
         USING (SELECT :labId as l_id, :studentId as s_id FROM dual) t
@@ -36,10 +59,11 @@ export async function POST(req: NextRequest) {
           UPDATE SET 
             answers = :answers,
             status = :status,
+            attempt_count = CASE WHEN :status = 'submitted' THEN s.attempt_count + 1 ELSE s.attempt_count END,
             updated_at = CURRENT_TIMESTAMP
         WHEN NOT MATCHED THEN
-          INSERT (lab_id, student_id, section, answers, status)
-          VALUES (:labId, :studentId, :section, :answers, :status)
+          INSERT (lab_id, student_id, section, answers, status, attempt_count)
+          VALUES (:labId, :studentId, :section, :answers, :status, CASE WHEN :status = 'submitted' THEN 1 ELSE 0 END)
       `;
 
       // Convert answers object to JSON string for CLOB storage

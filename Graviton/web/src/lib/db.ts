@@ -16,9 +16,8 @@ const dbConfig = {
   user: process.env.ORACLE_DB_USER,
   password: process.env.ORACLE_DB_PASSWORD,
   connectString: process.env.ORACLE_DB_CONNECT_STRING,
-  // For ATP, if using a Wallet via Thin driver (node-oracledb 6+), 
-  // you might just need the TNS name if TNS_ADMIN env var is set, 
-  // or configure it explicitly.
+  walletLocation: process.env.TNS_ADMIN,
+  walletPassword: process.env.ORACLE_WALLET_PASSWORD, // Password for ewallet.p12/pem
 };
 
 let pool: oracledb.Pool | null = null;

@@ -8,6 +8,7 @@ import { Store } from '@/lib/store';
 import { Lab, Submission } from '@/lib/types';
 import { useAcademicIntegrity } from '@/hooks/useAcademicIntegrity';
 import { MathToolbar } from '@/components/MathToolbar';
+import { SubmissionService } from '@/lib/submissionService';
 import styles from '../lab.module.css';
 
 interface PageProps {
@@ -28,6 +29,7 @@ export default function LabPage({ params }: PageProps) {
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [sharedData, setSharedData] = useState<Record<string, any>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<string>(''); // 'Synced', 'Offline', ''
 
   // Track which field was last focused to insert symbols
   const [focusedField, setFocusedField] = useState<{id: string, isShared: boolean} | null>(null);
@@ -125,6 +127,7 @@ export default function LabPage({ params }: PageProps) {
   const save = async (status: 'draft' | 'submitted' = 'draft') => {
     if (!user || !lab) return;
     setIsSaving(true);
+    setSyncStatus(''); 
     
     const sub: Submission = {
       labId: lab.id,
@@ -136,7 +139,15 @@ export default function LabPage({ params }: PageProps) {
       score: submission?.score // preserve score if exists
     };
 
-    await Store.saveSubmission(sub);
+    // Use Service instead of local Store directly
+    const result = await SubmissionService.saveSubmission(sub);
+    
+    if (result.synced) {
+      setSyncStatus('Saved to Cloud');
+    } else {
+      setSyncStatus('Saved Locally (Offline)');
+    }
+
     setSubmission(sub);
     setIsSaving(false);
 
@@ -265,6 +276,9 @@ export default function LabPage({ params }: PageProps) {
           <span className={styles.statusText}>
             Status: <strong>{submission?.status || 'New'}</strong> 
             {isSaving && ' (Saving...)'}
+            {!isSaving && syncStatus && <span style={{marginLeft: '10px', fontSize: '0.9em', color: syncStatus.includes('Offline') ? 'orange' : '#10b981'}}>
+              {syncStatus}
+            </span>}
           </span>
           
           {!isReadOnly && (

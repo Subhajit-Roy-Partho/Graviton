@@ -45,6 +45,7 @@ CREATE TABLE submissions (
     status VARCHAR2(20) DEFAULT 'draft' CHECK (status IN ('draft', 'submitted', 'graded')),
     total_score NUMBER,
     feedback CLOB,
+    attempt_count NUMBER DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_submission_lab FOREIGN KEY (lab_id) REFERENCES labs(id),
