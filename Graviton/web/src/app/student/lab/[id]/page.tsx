@@ -29,6 +29,11 @@ export default function LabPage({ params }: PageProps) {
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [sharedData, setSharedData] = useState<Record<string, any>>({});
   const [isSaving, setIsSaving] = useState(false);
+  
+  // Resubmission tracking
+  const [attemptCount, setAttemptCount] = useState(0);
+  const [maxAttempts, setMaxAttempts] = useState(2);
+  const [canResubmit, setCanResubmit] = useState(true);
   const [syncStatus, setSyncStatus] = useState<string>(''); // 'Synced', 'Offline', ''
 
   // Track which field was last focused to insert symbols
@@ -45,12 +50,34 @@ export default function LabPage({ params }: PageProps) {
     }
     setLab(labData);
 
-    // Initial load of submission
-    const existingSub = Store.getSubmission(id, user.id);
-    if (existingSub) {
-      setSubmission(existingSub);
-      setAnswers(existingSub.answers || {});
-    }
+    // Fetch submission from backend (for Load Last Attempt functionality)
+    fetch(`/api/grade/submission/${id}/${user.id}`)
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data?.submission) {
+          setSubmission(data.submission);
+          setAnswers(data.submission.answers || {});
+          setAttemptCount(data.submission.attempt_count || 0);
+          setMaxAttempts(data.maxAttempts || 2);
+          setCanResubmit(data.canResubmit !== false);
+        } else {
+          // Fall back to local store if no backend submission
+          const existingSub = Store.getSubmission(id, user.id);
+          if (existingSub) {
+            setSubmission(existingSub);
+            setAnswers(existingSub.answers || {});
+          }
+        }
+      })
+      .catch(err => {
+        console.warn('[Lab] Failed to fetch from backend, using local store:', err);
+        // Fall back to local store on error
+        const existingSub = Store.getSubmission(id, user.id);
+        if (existingSub) {
+          setSubmission(existingSub);
+          setAnswers(existingSub.answers || {});
+        }
+      });
 
     // Initial load of shared data
     if (user.section) {
@@ -59,6 +86,22 @@ export default function LabPage({ params }: PageProps) {
     }
 
   }, [id, user, router]);
+
+  // Sync attempt count from backend (removed - already done above)
+  // useEffect(() => {
+  //   if (!user || !id) return;
+  //   
+  //   fetch(`/api/grade/submission/${id}/${user.id}`)
+  //     .then(res => res.ok ? res.json() : null)
+  //     .then(data => {
+  //       if (data) {
+  //         setAttemptCount(data.submission?.attempt_count || 0);
+  //         setMaxAttempts(data.maxAttempts || 2);
+  //         setCanResubmit(data.canResubmit !== false);
+  //       }
+  //     })
+  //     .catch(err => console.warn('[Lab] Failed to fetch attempt count:', err));
+  // }, [id, user]);
 
   // Shared Data Sync (Real-time across tabs)
   useEffect(() => {
@@ -151,6 +194,20 @@ export default function LabPage({ params }: PageProps) {
     setSubmission(sub);
     setIsSaving(false);
 
+    // Refresh attempt count from backend if submission was successful
+    if (result.synced && status === 'submitted') {
+      fetch(`/api/grade/submission/${lab.id}/${user.id}`)
+        .then(res => res.ok ? res.json() : null)
+        .then(data => {
+          if (data) {
+            setAttemptCount(data.submission?.attempt_count || 0);
+            setMaxAttempts(data.maxAttempts || 2);
+            setCanResubmit(data.canResubmit !== false);
+          }
+        })
+        .catch(err => console.warn('[Lab] Failed to refresh attempt count:', err));
+    }
+
     if (status === 'submitted') {
       router.push('/student');
     }
@@ -158,7 +215,8 @@ export default function LabPage({ params }: PageProps) {
 
   if (isLoading || !lab || !user) return null;
 
-  const isReadOnly = submission?.status === 'submitted';
+  // Only make read-only if max attempts reached, not just after first submission
+  const isReadOnly = !canResubmit;
 
   return (
     <div className={styles.pageLayout}>
@@ -279,15 +337,27 @@ export default function LabPage({ params }: PageProps) {
             {!isSaving && syncStatus && <span style={{marginLeft: '10px', fontSize: '0.9em', color: syncStatus.includes('Offline') ? 'orange' : '#10b981'}}>
               {syncStatus}
             </span>}
+            {attemptCount > 0 && (
+              <span className={styles.attemptInfo}>
+                {' • '}
+                <strong>Attempt {attemptCount} of {maxAttempts}</strong>
+                {!canResubmit && <span style={{color: '#dc2626'}}> - Max attempts reached</span>}
+              </span>
+            )}
           </span>
           
           {!isReadOnly && (
             <div className={styles.buttons}>
-              <button className={styles.btnSave} onClick={() => save('draft')}>
+              <button className={styles.btnSave} onClick={() => save('draft')} disabled={!canResubmit}>
                 Save Draft
               </button>
-              <button className={styles.btnSubmit} onClick={() => save('submitted')}>
-                Submit Final
+              <button 
+                className={styles.btnSubmit} 
+                onClick={() => save('submitted')}
+                disabled={!canResubmit}
+                title={!canResubmit ? `Maximum attempts (${maxAttempts}) reached` : ''}
+              >
+                {attemptCount > 0 ? 'Resubmit' : 'Submit Final'}
               </button>
             </div>
           )}

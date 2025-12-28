@@ -213,6 +213,11 @@
   font-size: 0.9rem;
 }
 
+.attemptInfo {
+  color: var(--text-main);
+  margin-left: 0.5rem;
+}
+
 .buttons {
   display: flex;
   gap: 1rem;
@@ -227,6 +232,11 @@
   cursor: pointer;
 }
 
+.btnSave:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .btnSubmit {
   padding: 0.75rem 1.5rem;
   background: var(--primary);
@@ -235,6 +245,12 @@
   border-radius: var(--radius-md);
   font-weight: 600;
   cursor: pointer;
+}
+
+.btnSubmit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--text-muted);
 }
 
 .sharedBadge {

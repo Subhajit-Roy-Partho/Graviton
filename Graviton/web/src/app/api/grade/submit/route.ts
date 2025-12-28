@@ -42,9 +42,10 @@ export async function POST(req: NextRequest) {
       const userCheckResult = await connection.execute(userCheckSql, [submission.studentId]);
       
       if (!userCheckResult.rows || userCheckResult.rows.length === 0) {
-        console.error(`[Submit] User ${submission.studentId} not found in database. JIT sync may have failed.`);
+        console.error(`[Submit] User not found in database. Student ID: "${submission.studentId}"`);
+        console.error(`[Submit] Please verify: 1) User has logged in via OCI, 2) JIT sync completed successfully`);
         return NextResponse.json({ 
-          error: 'User not found in database. Please try logging out and logging back in.',
+          error: `User not found in database (ID: ${submission.studentId}). Please try logging out and logging back in.`,
           code: 'USER_NOT_FOUND'
         }, { status: 400 });
       }
