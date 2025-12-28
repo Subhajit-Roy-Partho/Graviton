@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
+import { ThemeToggle } from './ThemeToggle';
 import styles from './Navbar.module.css';
 
 export default function Navbar() {
@@ -15,6 +16,7 @@ export default function Navbar() {
       </div>
       
       <div className={styles.actions}>
+        <ThemeToggle />
         {user && (
           <>
             <span className={styles.userInfo}>

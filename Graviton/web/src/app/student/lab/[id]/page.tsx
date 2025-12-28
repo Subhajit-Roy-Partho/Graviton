@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Store } from '@/lib/store';
 import { Lab, Submission } from '@/lib/types';
 import { useAcademicIntegrity } from '@/hooks/useAcademicIntegrity';
+import { MathToolbar } from '@/components/MathToolbar';
 import styles from '../lab.module.css';
 
 interface PageProps {
@@ -27,6 +28,9 @@ export default function LabPage({ params }: PageProps) {
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [sharedData, setSharedData] = useState<Record<string, any>>({});
   const [isSaving, setIsSaving] = useState(false);
+
+  // Track which field was last focused to insert symbols
+  const [focusedField, setFocusedField] = useState<{id: string, isShared: boolean} | null>(null);
 
   // Load Lab Data
   useEffect(() => {
@@ -81,6 +85,43 @@ export default function LabPage({ params }: PageProps) {
     }
   };
 
+  const handleFocus = (fieldId: string, isShared: boolean) => {
+    setFocusedField({ id: fieldId, isShared });
+  };
+
+  // MATH INPUT HANDLER (Global)
+  const handleGlobalInsertSymbol = (symbol: string) => {
+    if (!focusedField) return;
+    
+    const { id, isShared } = focusedField;
+    // Determine current value
+    const currentVal = isShared ? (sharedData[id] || '') : (answers[id] || '');
+    
+    // Update
+    handleInputChange(id, currentVal + symbol, isShared);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent, currentVal: string, updateFn: (v: string) => void) => {
+      // FAST MODE: Check for space to trigger expansion
+      if (e.key === ' ') {
+        const expansions: Record<string, string> = {
+          '\\delta': 'δ', '\\Delta': 'Δ', '\\theta': 'θ', '\\lambda': 'λ', '\\omega': 'ω',
+          '\\pi': 'π', '\\sqrt': '√', '\\approx': '≈', '\\pm': '±',  '\\ne': '≠',
+          '^2': '²', '^3': '³', '_0': '₀', '_1': '₁', '_2': '₂'
+        };
+        
+        // Check if the text *ends* with a key in expansions
+        for (const [key, replacement] of Object.entries(expansions)) {
+          if (currentVal.endsWith(key)) {
+            e.preventDefault();
+            const prefix = currentVal.slice(0, -key.length);
+            updateFn(prefix + replacement + ' '); // Expand and add the space
+            return;
+          }
+        }
+      }
+  };
+
   const save = async (status: 'draft' | 'submitted' = 'draft') => {
     if (!user || !lab) return;
     setIsSaving(true);
@@ -109,54 +150,115 @@ export default function LabPage({ params }: PageProps) {
   const isReadOnly = submission?.status === 'submitted';
 
   return (
-    <div className={styles.container}>
-      <Link href="/student" className={styles.backLink}>← Back to Dashboard</Link>
-      
-      <h1 className={styles.title}>{lab.title}</h1>
-      
-      {lab.sections.map(section => (
-        <div key={section.id} className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>
-              {section.title}
-              {section.isSharedData && <span className={styles.sharedBadge}>SHARED GROUP DATA</span>}
-            </h2>
-            {section.description && <p className={styles.sectionDesc}>{section.description}</p>}
-          </div>
+    <div className={styles.pageLayout}>
+      <div className={styles.mainContent}>
+        <Link href="/student" className={styles.backLink}>← Back to Dashboard</Link>
+        
+        <h1 className={styles.title}>{lab.title}</h1>
+        
+        {lab.sections.map(section => (
+          <div key={section.id} className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>
+                {section.title}
+                {section.isSharedData && <span className={styles.sharedBadge}>SHARED GROUP DATA</span>}
+              </h2>
+              {section.description && <p className={styles.sectionDesc}>{section.description}</p>}
+            </div>
 
-          {section.fields.map(field => {
-            const isShared = !!section.isSharedData;
-            const value = isShared ? (sharedData[field.id] || '') : (answers[field.id] || '');
-            
-            return (
-              <div key={field.id} className={styles.fieldGroup}>
-                <label className={styles.label}>{field.label}</label>
-                <div className={styles.inputWrapper}>
-                  {field.type === 'textarea' ? (
-                    <textarea 
-                      className={`${styles.input} ${styles.textarea}`}
-                      value={value}
-                      onChange={e => handleInputChange(field.id, e.target.value, isShared)}
-                      disabled={isReadOnly}
-                      placeholder={field.placeholder}
-                    /> 
-                  ) : (
-                    <input 
-                      type={field.type === 'number' ? 'number' : 'text'}
-                      className={styles.input}
-                      value={value}
-                      onChange={e => handleInputChange(field.id, e.target.value, isShared)}
-                      disabled={isReadOnly}
-                      placeholder={field.placeholder}
-                    />
-                  )}
-                  {field.suffix && <span className={styles.suffix}>{field.suffix}</span>}
+            {section.fields.map(field => {
+              const isShared = !!section.isSharedData;
+              const value = isShared ? (sharedData[field.id] || '') : (answers[field.id] || '');
+              const updateValue = (newVal: string) => handleInputChange(field.id, newVal, isShared);
+              const onInputFocus = () => handleFocus(field.id, isShared);
+
+              return (
+                <div key={field.id} className={styles.fieldGroup}>
+                  <label className={styles.label}>{field.label}</label>
+                  
+                  <div className={styles.inputWrapper}>
+                    {field.type === 'textarea' ? (
+                      <textarea 
+                        className={`${styles.input} ${styles.textarea}`}
+                        value={value}
+                        onChange={e => updateValue(e.target.value)}
+                        onKeyDown={e => handleKeyDown(e, value, updateValue)}
+                        onFocus={onInputFocus}
+                        disabled={isReadOnly}
+                        placeholder={field.placeholder}
+                      /> 
+                    ) : field.type === 'table' && field.tableConfig ? (
+                      <div className={styles.tableWrapper}>
+                        <table className={styles.dataTable}>
+                          <thead>
+                            <tr>
+                              <th>{field.tableConfig.rowHeader || ''}</th>
+                              {field.tableConfig.columns.map((col, i) => (
+                                <th key={i}>{col}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {field.tableConfig.rows.map((rowLabel, rIndex) => (
+                              <tr key={rIndex}>
+                                <td className={styles.rowLabel}>{rowLabel}</td>
+                                {field.tableConfig?.columns.map((col, cIndex) => {
+                                  const cellId = `${field.id}_${rIndex}_${cIndex}`;
+                                  const cellValue = isShared ? (sharedData[cellId] || '') : (answers[cellId] || '');
+                                  const updateCell = (v: string) => handleInputChange(cellId, v, isShared);
+                                  const onCellFocus = () => handleFocus(cellId, isShared);
+
+                                  return (
+                                    <td key={cIndex}>
+                                      <input
+                                        type="text"
+                                        className={styles.tableInput}
+                                        value={cellValue}
+                                        onChange={e => updateCell(e.target.value)}
+                                        onKeyDown={e => handleKeyDown(e, cellValue, updateCell)}
+                                        onFocus={onCellFocus}
+                                        disabled={isReadOnly}
+                                      />
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div style={{width: '100%'}}> 
+                          <input 
+                          type={field.type === 'number' ? 'number' : 'text'}
+                          className={styles.input}
+                          value={value}
+                          onChange={e => updateValue(e.target.value)}
+                          onKeyDown={e => field.type !== 'number' && handleKeyDown(e, value, updateValue)}
+                          onFocus={onInputFocus}
+                          disabled={isReadOnly}
+                          placeholder={field.placeholder}
+                          />
+                      </div>
+                    )}
+                    {field.suffix && <span className={styles.suffix}>{field.suffix}</span>}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      <aside className={styles.sidebar}>
+        <div className={styles.sidebarContent}>
+          <div className={styles.sidebarTitle}>Math Tools</div>
+          <p style={{fontSize: '0.8rem', color: '#64748b', marginBottom: '1rem'}}>
+             Click a symbol to insert it into the active field.
+          </p>
+          <MathToolbar onInsert={handleGlobalInsertSymbol} />
         </div>
-      ))}
+      </aside>
 
       <div className={styles.actionBar}>
         <div className={styles.actionContent}>

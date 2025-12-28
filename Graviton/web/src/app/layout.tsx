@@ -4,6 +4,7 @@ import './globals.css';
 import StoreInitializer from '@/components/StoreInitializer';
 import Navbar from '@/components/Navbar';
 import { AuthProvider } from '@/lib/AuthContext';
+import { ThemeProvider } from '@/lib/ThemeContext';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -22,10 +23,12 @@ export default function RootLayout({
       <body className={inter.className}>
         <StoreInitializer />
         <AuthProvider>
-          <Navbar />
-          <main className="container">
-            {children}
-          </main>
+          <ThemeProvider>
+            <Navbar />
+            <main className="container">
+              {children}
+            </main>
+          </ThemeProvider>
         </AuthProvider>
       </body>
     </html>

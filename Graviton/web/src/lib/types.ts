@@ -16,6 +16,11 @@ export interface LabField {
   placeholder?: string;
   suffix?: string;
   required?: boolean;
+  tableConfig?: {
+    columns: string[];
+    rows: string[]; // Row labels
+    rowHeader?: string;
+  };
 }
 
 export interface LabSection {

@@ -3,7 +3,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem 2rem;
-  background: rgba(13, 14, 18, 0.8);
+  background: var(--surface); /* Use varied surface color */
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
   position: sticky;
@@ -16,6 +16,7 @@
   font-weight: 800;
   letter-spacing: 2px;
   background: linear-gradient(135deg, var(--text-main), var(--text-muted));
+  background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   cursor: pointer;

@@ -7,6 +7,7 @@ import { Store } from '@/lib/store';
 import { Lab, Submission } from '@/lib/types';
 import styles from '@/app/dashboard.module.css';
 import Link from 'next/link';
+import Footer from '@/components/Footer';
 
 export default function StudentDashboard() {
   const { user, isLoading } = useAuth();
@@ -72,6 +73,7 @@ export default function StudentDashboard() {
           );
         })}
       </div>
+      <Footer />
     </div>
   );
 }

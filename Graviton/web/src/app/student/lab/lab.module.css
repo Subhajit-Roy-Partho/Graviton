@@ -1,8 +1,109 @@
-.container {
-  max-width: 800px;
+.pageLayout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 2rem;
+  max-width: 1200px;
   margin: 0 auto;
   padding-bottom: 100px;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
+
+.mainContent {
+  min-width: 0;
+}
+
+.sidebar {
+  display: block;
+}
+
+.sidebarContent {
+  position: sticky;
+  top: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+}
+
+.sidebarTitle {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+
+/* Response for smaller screens */
+@media (max-width: 1000px) {
+  .pageLayout {
+    grid-template-columns: 1fr;
+    padding-bottom: 200px; /* Extra space for bottom toolbar if we move it there, or just general breathing room */
+  }
+
+  .sidebar {
+    display: block; /* Show sidebar on mobile */
+    order: -1; /* Show above content, or maybe below? Let's try above for easy access to tools */
+    margin-bottom: 2rem;
+  }
+
+  .sidebarContent {
+    position: static; /* No longer sticky on mobile to avoid taking up screen space */
+  }
+}
+
+.tableWrapper {
+  overflow-x: auto; /* Enable horizontal scroll for wide tables */
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap; /* Prevent wrapping in cells causing weird heights */
+}
+
+.dataTable th {
+  background: var(--surface-highlight);
+  padding: 0.75rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.dataTable td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.rowLabel {
+  color: var(--text-main);
+  font-weight: 500;
+  padding-right: 1rem;
+}
+
+.tableInput {
+  width: 100%;
+  min-width: 120px;
+  padding: 0.5rem;
+  background: var(--surface-highlight); /* Greyish instead of white */
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  font-family: inherit;
+}
+
+.tableInput:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--surface); /* Slightly lighter on focus? or keep same */
+}
+
 
 .backLink {
   display: inline-block;
@@ -65,7 +166,7 @@
   background: var(--surface-highlight);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  color: white;
+  color: var(--text-main);
   font-family: inherit;
 }
 
@@ -91,7 +192,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(13, 14, 18, 0.9);
+  background: var(--surface); /* Use varied surface color */
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--border);
   padding: 1rem;

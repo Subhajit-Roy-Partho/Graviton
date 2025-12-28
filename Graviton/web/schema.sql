@@ -96,35 +96,107 @@ INSERT INTO labs (id, title, structure) VALUES (
     '{
       "sections": [
         {
-          "id": "sec-reaction",
-          "title": "Activity 1: Reaction Time",
-          "description": "Measure your reaction time using the ruler drop method.",
+          "id": "sec-objective",
+          "title": "Objective",
+          "description": "Define the purpose and scope of the experiment.",
           "fields": [
-            { "id": "reaction_dist", "label": "Drop Distance (d)", "type": "number", "suffix": "m", "required": true },
-            { "id": "reaction_time", "label": "Calculated Time (t)", "type": "number", "suffix": "s", "required": true },
-            { "id": "reaction_uncert", "label": "Uncertainty (Δt)", "type": "number", "suffix": "s", "required": true }
+            { "id": "obj_concepts", "label": "What physics concepts/theory/laws were investigated in this lab? What physical quantities were measured?", "type": "textarea", "required": true }
           ]
         },
         {
-          "id": "sec-shared",
-          "title": "Group Experimental Data",
-          "description": "Enter data collected by your group. This is shared with your section.",
-          "isSharedData": true,
+          "id": "sec-exp1",
+          "title": "Experiment 1: Constant Velocity",
+          "description": "Data and Analysis for Constant Velocity Motion",
           "fields": [
-            { "id": "track_angle", "label": "Track Angle", "type": "number", "suffix": "degrees" },
-            { "id": "cart_mass", "label": "Cart Mass", "type": "number", "suffix": "kg" },
-            { "id": "avg_velocity", "label": "Average Velocity (Trial 1)", "type": "number", "suffix": "m/s" }
+            { 
+              "id": "exp1_table1", 
+              "label": "Table 1: Motion Data", 
+              "type": "table",
+              "tableConfig": {
+                "columns": ["Slope of x(t)", "y-intercept of x(t)", "Mean Value of v(t)"],
+                "rows": ["Towards the Sensor", "Away from Sensor"],
+                "rowHeader": "Direction of Motion"
+              }
+            },
+            { "id": "exp1_analysis_slope", "label": "Show that the value of the slope from the x(t) graph correlates with the mean velocity from the v(t) graph.", "type": "textarea" },
+            { "id": "exp1_eq_motion_towards", "label": "Write the equation of motion x(t) algebraically and numerically (Towards Sensor).", "type": "textarea" },
+            { "id": "exp1_eq_motion_away", "label": "Write the equation of motion x(t) algebraically and numerically (Away from Sensor).", "type": "textarea" }
           ]
         },
         {
-          "id": "sec-analysis",
-          "title": "Analysis & Questions",
-          "description": "Analyze your data and answer the following questions.",
+          "id": "sec-exp2",
+          "title": "Experiment 2: Constant Acceleration",
+          "description": "Data and Analysis for Constant Acceleration",
           "fields": [
-            { "id": "g_calc", "label": "Calculated value for g", "type": "number", "suffix": "m/s²" },
-            { "id": "g_percent_error", "label": "Percent Discrepancy", "type": "number", "suffix": "%" },
-            { "id": "motion_eq", "label": "Write the equation of motion numerically x(t)", "type": "text", "placeholder": "e.g., x(t) = 0.5t^2 + ..." },
-            { "id": "conclusion", "label": "Conclusion", "type": "textarea", "placeholder": "Summarize your findings..." }
+            { 
+              "id": "exp2_table2", 
+              "label": "Table 2: Position vs Time x(t)", 
+              "type": "table", 
+              "tableConfig": {
+                "columns": ["A ± ΔA", "B ± ΔB", "C ± ΔC"],
+                "rows": ["Towards the Sensor", "Away from Sensor"],
+                "rowHeader": "Direction of Motion"
+              }
+            },
+            { 
+              "id": "exp2_table3", 
+              "label": "Table 3: Velocity vs Time v(t)", 
+              "type": "table",
+              "tableConfig": {
+                 "columns": ["Slope of v(t)", "y-intercept of v(t)"],
+                 "rows": ["Towards the Sensor", "Away from Sensor"],
+                 "rowHeader": "Direction of Motion"
+              }
+            },
+            { "id": "exp2_analysis_A", "label": "Show that the coefficient of fit \"A\" is equal to half the acceleration (a = 2A).", "type": "textarea" }
+          ]
+        },
+        {
+          "id": "sec-exp3",
+          "title": "Experiment 3: Free Fall",
+          "description": "Data and Analysis for Free Fall Motion",
+          "fields": [
+            { 
+              "id": "exp3_table_trials", 
+              "label": "Table 4: Free Fall Trials", 
+              "type": "table",
+              "tableConfig": {
+                 "columns": ["Trial #", "Slope of v(t)"],
+                 "rows": ["1", "2", "3", "4", "5"]
+              }
+            },
+            { "id": "exp3_g_mean", "label": "Mean Value of \"g\"", "type": "number", "suffix": "m/s²" },
+            { "id": "exp3_g_std_dev", "label": "Standard Deviation of \"g\"", "type": "number", "suffix": "m/s²" },
+            { "id": "exp3_eq_motion_freefall", "label": "Write the equation of motion for free fall (algebraically and numerically).", "type": "textarea" },
+            { "id": "exp3_eq_velocity_freefall", "label": "Write the equation for v(t) (algebraically and numerically).", "type": "textarea" },
+            { "id": "exp3_g_uncertainty_calc", "label": "Calculate the uncertainty in your value for \"g\" (Δg).", "type": "textarea" },
+            { "id": "exp3_g_percent_diff", "label": "What is the percent discrepancy between your value for \"g\" and its accepted value?", "type": "number", "suffix": "%" }
+          ]
+        },
+        {
+          "id": "sec-results",
+          "title": "Results",
+          "description": "Summary of findings.",
+          "fields": [
+            { "id": "results_classify", "label": "Classify the types of motion as either constant velocity or constant acceleration.", "type": "textarea" },
+            { 
+              "id": "results_summary_table", 
+              "label": "Report all equations of motion for experiments 1-3", 
+              "type": "table",
+              "tableConfig": {
+                "columns": ["Type of Motion", "x(t)", "v(t)"],
+                "rows": ["Experiment 1", "Experiment 2", "Experiment 3"]
+              }
+            },
+            { 
+              "id": "results_final_g_table", 
+              "label": "Reporting the value of \"g\" and its uncertainty", 
+              "type": "table",
+              "tableConfig": {
+                "columns": ["g ± Δg", "% discrepancy"],
+                "rows": ["Gravitational Acceleration (m/s²)"]
+              }
+            }
           ]
         }
       ]

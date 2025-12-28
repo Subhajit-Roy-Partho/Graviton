@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
+import Link from 'next/link';
+import Footer from '@/components/Footer';
 import styles from './home.module.css';
 
 export default function Home() {
@@ -83,6 +85,8 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      <Footer />
     </div>
   );
 }
