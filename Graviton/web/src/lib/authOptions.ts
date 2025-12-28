@@ -1,4 +1,5 @@
 import { NextAuthOptions } from "next-auth";
+import { getDbPool } from "@/lib/db";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -60,7 +61,73 @@ export const authOptions: NextAuthOptions = {
       },
     },
   ],
+
   callbacks: {
+    async signIn({ user, account, profile }) {
+      // JIT Provisioning: Sync OCI User to Local DB
+      if (account?.provider === "oci" && profile) {
+        try {
+          // OPTIMIZATION: Check for 'graviton_jit_synced_v2' cookie
+          // Wrapped in try/catch to prevent blocking if next/headers fails in this context
+          try {
+            const { cookies } = await import("next/headers");
+            const cookieStore = await cookies();
+            const isSynced = cookieStore.get('graviton_jit_synced_v2');
+
+            if (isSynced) {
+               console.log(`[Auth] User ${user.email} already synced (Cookie Found). Skipping DB call.`);
+               return true; 
+            }
+          } catch (cookieErr) {
+            console.warn("[Auth] Cookie check failed, proceeding with DB sync:", cookieErr);
+          }
+
+          const pool = await getDbPool();
+          if (pool) {
+            const connection = await pool.getConnection();
+            try {
+              // Map OCI Groups to Roles
+              const groups = (profile as any).groups || [];
+              let role = 'student'; // Default
+              if (groups.includes('Graviton-Professors')) role = 'professor';
+              else if (groups.includes('Graviton-TAs')) role = 'ta';
+              else if (groups.includes('Graviton-Students')) role = 'student';
+
+              const ociId = (profile as any).sub;
+              // Generate simple username from email or name if email missing
+              const email = user.email || `user_${Math.floor(Math.random() * 10000)}`;
+              const username = email.length > 50 ? email.substring(0, 50) : email;
+
+              // UPSERT User via Secure Stored Procedure
+              // Must qualify with Schema (ADMIN) since we are graviton_app
+              const schema = process.env.ORACLE_DB_SCHEMA || 'ADMIN'; 
+              await connection.execute(
+                `BEGIN
+                   ${schema}.sync_oci_user(:oci_id, :username, :name, :role);
+                 END;`,
+                {
+                  oci_id: ociId,
+                  username: username,
+                  name: user.name || 'Unknown',
+                  role: role
+                },
+                { autoCommit: true }
+              );
+              console.log(`[Auth] JIT Provisioning success for ${user.email} (${role})`);
+            } catch (dbErr) {
+              console.error("[Auth] JIT Provisioning DB Error:", dbErr);
+              // We don't block sign-in, but warn. 
+              // If DB is down, they can login but maybe not submit.
+            } finally {
+              await connection.close();
+            }
+          }
+        } catch (err) {
+          console.error("[Auth] JIT Provisioning System Error:", err);
+        }
+      }
+      return true;
+    },
     async jwt({ token, account, profile }) {
       if (account && account.id_token) {
         token.id_token = account.id_token;
@@ -74,11 +141,12 @@ export const authOptions: NextAuthOptions = {
           token.role = 'professor';
         } else if (groups.includes('Graviton-TAs')) {
           token.role = 'ta';
-        } else {
-          // Default to student if properly authenticated
+        } else if (groups.includes('Graviton-Students')) {
           token.role = 'student';
-          // You might extract section from OCI attributes if available
-          token.section = 'A'; 
+        } else {
+          // Fallback
+          token.role = 'student';
+          token.section = 'Unassigned'; 
         }
       }
       return token;

@@ -17,10 +17,11 @@ const dbConfig = {
   password: process.env.ORACLE_DB_PASSWORD,
   connectString: process.env.ORACLE_DB_CONNECT_STRING,
   walletLocation: process.env.TNS_ADMIN,
-  walletPassword: process.env.ORACLE_WALLET_PASSWORD, // Password for ewallet.p12/pem
+  walletPassword: process.env.ORACLE_WALLET_PASSWORD,
 };
 
-let pool: oracledb.Pool | null = null;
+const globalForOracle = global as unknown as { oraclePool: oracledb.Pool };
+let pool: oracledb.Pool | null = globalForOracle.oraclePool || null;
 
 export async function getDbPool() {
   if (!pool) {
@@ -31,18 +32,41 @@ export async function getDbPool() {
     }
 
     try {
+      // Force close existing pool if any (fix for HMR/zombie pools)
+      if (globalForOracle.oraclePool) {
+        console.log('[DB] Closing existing/stale pool...');
+        try {
+          await globalForOracle.oraclePool.close(0);
+        } catch (e) {
+          console.warn('[DB] Error closing stale pool (ignoring):', e);
+        }
+        globalForOracle.oraclePool = null as any;
+      }
+
+      console.log(`[DB] Creating new pool for ${dbConfig.user}...`);
+      
       pool = await oracledb.createPool({
         ...dbConfig,
-        poolMin: 1,
-        poolMax: 4,
+        poolMin: 0, // Lazy init: don't open connection immediately
+        poolMax: 10, // Increased from 4
         poolIncrement: 1,
+        poolTimeout: 60, // Wait 60s for a connection
       });
-      console.log('Oracle DB Pool created successfully.');
+      console.log('[DB] Oracle Pool created.');
+      
+      // Save to global in dev
+      if (process.env.NODE_ENV !== 'production') {
+        globalForOracle.oraclePool = pool;
+      }
     } catch (err) {
       console.error('Failed to create Oracle DB Pool:', err);
       throw err;
     }
   }
+  
+  // Debug Stats
+  // console.log(`[DB Stats] Open: ${pool.connectionsOpen}, InUse: ${pool.connectionsInUse}`);
+  
   return pool;
 }
 

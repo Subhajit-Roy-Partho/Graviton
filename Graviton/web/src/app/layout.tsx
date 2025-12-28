@@ -5,6 +5,7 @@ import StoreInitializer from '@/components/StoreInitializer';
 import Navbar from '@/components/Navbar';
 import { AuthProvider } from '@/lib/AuthContext';
 import { ThemeProvider } from '@/lib/ThemeContext';
+import { AuthSyncObserver } from '@/components/AuthSyncObserver';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -24,6 +25,7 @@ export default function RootLayout({
         <StoreInitializer />
         <AuthProvider>
           <ThemeProvider>
+            <AuthSyncObserver />
             <Navbar />
             <main className="container">
               {children}

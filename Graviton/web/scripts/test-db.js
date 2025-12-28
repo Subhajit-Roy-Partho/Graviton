@@ -64,21 +64,37 @@ async function testConnection() {
             password,
             connectString,
             walletLocation: walletPath,
-            walletPassword: process.env.ORACLE_WALLET_PASSWORD
+            walletPassword: process.env.ORACLE_WALLET_PASSWORD,
+            currentSchema: process.env.ORACLE_DB_SCHEMA || process.env.ORACLE_DB_USER
         });
         console.log("✅ Connection Successful!");
 
+        // Verify Current User
+        const userResult = await connection.execute("SELECT USER FROM DUAL");
+        console.log(`   Logged in as: ${userResult.rows[0][0]}`);
+
+        // Verify Access to ADMIN table (via Role/Schema)
+        try {
+            await connection.execute("SELECT count(*) FROM ADMIN.users");
+            console.log("   ✅ Can read ADMIN.users");
+        } catch(e) {
+            console.log("   ❌ Cannot read ADMIN.users: " + e.message);
+        }
+
         console.log("\n3. Verifying Schema (attempt_count check)...");
         // Check if submissions table has the new column
+        // Check if submissions table has the new column in the target schema
+        const targetSchema = process.env.ORACLE_DB_SCHEMA || user;
         try {
             const result = await connection.execute(
-                `SELECT column_name, data_type FROM user_tab_columns WHERE table_name = 'SUBMISSIONS' AND column_name = 'ATTEMPT_COUNT'`
+                `SELECT column_name FROM all_tab_columns WHERE table_name = 'SUBMISSIONS' AND column_name = 'ATTEMPT_COUNT' AND owner = UPPER(:schema)`,
+                [targetSchema]
             );
             
             if (result.rows.length > 0) {
                 console.log("✅ 'attempt_count' column FOUND. Schema is up to date.");
             } else {
-                console.error("❌ 'attempt_count' column NOT FOUND!");
+                console.error("❌ 'attempt_count' column NOT FOUND in schema " + targetSchema);
                 console.error("   ACTION REQUIRED: Run 'ALTER TABLE submissions ADD (attempt_count NUMBER DEFAULT 0);' in OCI SQL Console.");
             }
         } catch (err) {

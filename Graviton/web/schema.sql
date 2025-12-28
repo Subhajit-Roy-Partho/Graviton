@@ -22,7 +22,8 @@ CREATE TABLE users (
     section VARCHAR2(20),
     group_id NUMBER,
     oci_id VARCHAR2(255) UNIQUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- LABS Table (Assignments)

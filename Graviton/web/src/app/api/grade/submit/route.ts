@@ -32,9 +32,26 @@ export async function POST(req: NextRequest) {
         maxAttempts = parseInt(process.env.MAX_ATTEMPT_WORKSHEET);
       }
 
+      const schema = process.env.ORACLE_DB_SCHEMA || 'ADMIN'; 
+      const submissionsTable = `${schema}.submissions`;
+      const usersTable = `${schema}.users`;
+
+      // CRITICAL: Verify user exists before attempting submission
+      // This prevents FK_SUBMISSION_USER constraint violations
+      const userCheckSql = `SELECT id FROM ${usersTable} WHERE id = :studentId`;
+      const userCheckResult = await connection.execute(userCheckSql, [submission.studentId]);
+      
+      if (!userCheckResult.rows || userCheckResult.rows.length === 0) {
+        console.error(`[Submit] User ${submission.studentId} not found in database. JIT sync may have failed.`);
+        return NextResponse.json({ 
+          error: 'User not found in database. Please try logging out and logging back in.',
+          code: 'USER_NOT_FOUND'
+        }, { status: 400 });
+      }
+
       // Check existing attempt count if we are submitting
       if (submission.status === 'submitted') {
-        const checkSql = `SELECT attempt_count FROM submissions WHERE lab_id = :l AND student_id = :s`;
+        const checkSql = `SELECT attempt_count FROM ${submissionsTable} WHERE lab_id = :l AND student_id = :s`;
         const checkResult = await connection.execute(checkSql, [submission.labId, submission.studentId]);
         
         let currentAttempts = 0;
@@ -52,7 +69,7 @@ export async function POST(req: NextRequest) {
       // Use MERGE to UPSERT
       // Logic: If status is becoming 'submitted', increment attempt_count. Else keep it same.
       const sql = `
-        MERGE INTO submissions s
+        MERGE INTO ${submissionsTable} s
         USING (SELECT :labId as l_id, :studentId as s_id FROM dual) t
         ON (s.lab_id = t.l_id AND s.student_id = t.s_id)
         WHEN MATCHED THEN
