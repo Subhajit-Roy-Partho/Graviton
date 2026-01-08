@@ -39,6 +39,12 @@ export default function Home() {
         </p>
       </div>
 
+      <Link href="/how-it-works" className={styles.howItWorksLink}>
+        <span className={styles.linkIcon}>📚</span>
+        Learn How Graviton Works
+        <span className={styles.linkArrow}>→</span>
+      </Link>
+
       <div className={styles.loginCard}>
         {isMockAuth ? (
           /* Mock Authenticaton Form */
