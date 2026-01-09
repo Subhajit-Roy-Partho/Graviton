@@ -110,7 +110,7 @@ export async function POST(
       args: [labId, studentId]
     });
     
-    const existingSubmission = existingResult.rows[0] as { id: string; attempt_count: number } | undefined;
+    const existingSubmission = existingResult.rows[0] as unknown as { id: string; attempt_count: number } | undefined;
 
     // Check if student can still submit
     if (existingSubmission && maxAttempts > 0 && existingSubmission.attempt_count >= maxAttempts) {

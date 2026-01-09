@@ -1,13 +1,12 @@
--- Database Schema for Graviton/Web Project (OCI ATP)
+-- Database Schema for Graviton/Web Project (SQLite/Turso)
 
 -- ===================================================================================
 -- 1. CLEANUP (Optional - for development/reset)
 -- ===================================================================================
--- DROP TABLE submission_sections CASCADE CONSTRAINTS;
--- DROP TABLE submissions CASCADE CONSTRAINTS;
--- DROP TABLE labs CASCADE CONSTRAINTS;
--- DROP TABLE users CASCADE CONSTRAINTS;
--- DROP ROLE student_app_role;
+-- DROP TABLE IF EXISTS submission_sections;
+-- DROP TABLE IF EXISTS submissions;
+-- DROP TABLE IF EXISTS labs;
+-- DROP TABLE IF EXISTS users;
 
 -- ===================================================================================
 -- 2. TABLE DEFINITIONS
@@ -15,13 +14,15 @@
 
 -- USERS Table
 CREATE TABLE users (
-    id VARCHAR2(50) PRIMARY KEY,
-    username VARCHAR2(50) NOT NULL UNIQUE,
-    name VARCHAR2(100) NOT NULL,
-    role VARCHAR2(20) CHECK (role IN ('student', 'ta', 'professor')),
-    section VARCHAR2(20),
-    group_id NUMBER,
-    oci_id VARCHAR2(255) UNIQUE,
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    role TEXT CHECK (
+        role IN ('student', 'ta', 'professor')
+    ),
+    section TEXT,
+    group_id INTEGER,
+    canvas_user_id TEXT UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -29,28 +30,36 @@ CREATE TABLE users (
 -- LABS Table (Assignments)
 -- Stores the structure of labs as a JSON blob for flexibility
 CREATE TABLE labs (
-    id VARCHAR2(50) PRIMARY KEY,
-    title VARCHAR2(200) NOT NULL,
-    structure CLOB CHECK (structure IS JSON),
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    structure TEXT CHECK (json_valid(structure)),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- SUBMISSIONS Table
 -- Captures the student's submission state
 CREATE TABLE submissions (
-    id VARCHAR2(50) DEFAULT SYS_GUID() PRIMARY KEY,
-    lab_id VARCHAR2(50) NOT NULL,
-    student_id VARCHAR2(50) NOT NULL,
-    section VARCHAR2(20),
-    answers CLOB CHECK (answers IS JSON),
-    status VARCHAR2(20) DEFAULT 'draft' CHECK (status IN ('draft', 'submitted', 'graded')),
-    total_score NUMBER,
-    feedback CLOB,
-    attempt_count NUMBER DEFAULT 0,
+    id TEXT PRIMARY KEY,
+    lab_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    section TEXT,
+    answers TEXT CHECK (json_valid(answers)),
+    status TEXT DEFAULT 'draft' CHECK (
+        status IN (
+            'draft',
+            'submitted',
+            'graded'
+        )
+    ),
+    total_score REAL,
+    feedback TEXT,
+    attempt_count INTEGER DEFAULT 0,
+    canvas_file_id TEXT,
+    canvas_folder_id TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_submission_lab FOREIGN KEY (lab_id) REFERENCES labs(id),
-    CONSTRAINT fk_submission_user FOREIGN KEY (student_id) REFERENCES users(id),
+    CONSTRAINT fk_submission_lab FOREIGN KEY (lab_id) REFERENCES labs (id),
+    CONSTRAINT fk_submission_user FOREIGN KEY (student_id) REFERENCES users (id),
     CONSTRAINT uq_submission_student_lab UNIQUE (lab_id, student_id)
 );
 
@@ -58,46 +67,100 @@ CREATE TABLE submissions (
 -- Stores granular grading data for each section of a submission.
 -- This allows LLMs to grade section-by-section and store comments.
 CREATE TABLE submission_sections (
-    id VARCHAR2(50) DEFAULT SYS_GUID() PRIMARY KEY,
-    submission_id VARCHAR2(50) NOT NULL,
-    section_id VARCHAR2(50) NOT NULL,
-    score NUMBER,
-    total_score NUMBER,
-    comment_text CLOB,
-    CONSTRAINT fk_sub_section_submission FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE CASCADE
+    id TEXT PRIMARY KEY,
+    submission_id TEXT NOT NULL,
+    section_id TEXT NOT NULL,
+    score REAL,
+    total_score REAL,
+    comment_text TEXT,
+    CONSTRAINT fk_sub_section_submission FOREIGN KEY (submission_id) REFERENCES submissions (id) ON DELETE CASCADE
 );
 
 -- ===================================================================================
--- 3. PERMISSIONS & ROLES
+-- 3. PERMISSIONS & ROLES (Not needed for SQLite/Turso)
 -- ===================================================================================
-
--- Create a role for the application to allow direct writes
-CREATE ROLE student_app_role;
-
--- Grant permissions to the role
--- Students need to INSERT/UPDATE their own submissions.
--- In a real OCI setup, you'd likely map this role to a database user or use ORDS.
-GRANT SELECT, INSERT, UPDATE ON submissions TO student_app_role;
-GRANT SELECT, INSERT, UPDATE ON submission_sections TO student_app_role;
-GRANT SELECT ON labs TO student_app_role;
-GRANT SELECT ON users TO student_app_role;
+-- SQLite doesn't use the same user/role model as Oracle.
+-- Access is controlled by the application connection.
 
 -- ===================================================================================
 -- 4. SAMPLE DATA
 -- ===================================================================================
 
 -- Mock Users (from store.ts)
-INSERT INTO users (id, username, name, role, section, group_id) VALUES ('s1', 'student1', 'Alice Student', 'student', 'A', 1);
-INSERT INTO users (id, username, name, role, section, group_id) VALUES ('s2', 'student2', 'Bob Peer', 'student', 'A', 1);
-INSERT INTO users (id, username, name, role, section, group_id) VALUES ('s3', 'student3', 'Charlie Other', 'student', 'B', 2);
-INSERT INTO users (id, username, name, role) VALUES ('t1', 'ta1', 'Tom TA', 'ta');
-INSERT INTO users (id, username, name, role) VALUES ('p1', 'prof', 'Dr. Professor', 'professor');
+INSERT INTO
+    users (
+        id,
+        username,
+        name,
+        role,
+        section,
+        group_id
+    )
+VALUES (
+        's1',
+        'student1',
+        'Alice Student',
+        'student',
+        'A',
+        1
+    );
+
+INSERT INTO
+    users (
+        id,
+        username,
+        name,
+        role,
+        section,
+        group_id
+    )
+VALUES (
+        's2',
+        'student2',
+        'Bob Peer',
+        'student',
+        'A',
+        1
+    );
+
+INSERT INTO
+    users (
+        id,
+        username,
+        name,
+        role,
+        section,
+        group_id
+    )
+VALUES (
+        's3',
+        'student3',
+        'Charlie Other',
+        'student',
+        'B',
+        2
+    );
+
+INSERT INTO
+    users (id, username, name, role)
+VALUES ('t1', 'ta1', 'Tom TA', 'ta');
+
+INSERT INTO
+    users (id, username, name, role)
+VALUES (
+        'p1',
+        'prof',
+        'Dr. Professor',
+        'professor'
+    );
 
 -- Sample Lab: Lab 2 Linear Motion (from store.ts)
-INSERT INTO labs (id, title, structure) VALUES (
-    'lab-02',
-    'Lab 2: Linear Motion',
-    '{
+INSERT INTO
+    labs (id, title, structure)
+VALUES (
+        'lab-02',
+        'Lab 2: Linear Motion',
+        '{
       "sections": [
         {
           "id": "sec-objective",
@@ -205,6 +268,6 @@ INSERT INTO labs (id, title, structure) VALUES (
         }
       ]
     }'
-);
+    );
 
 COMMIT;

@@ -15,7 +15,7 @@ interface UserStatus {
     username: string;
     name: string;
     role: string;
-    oci_id: string;
+    canvas_user_id: string;
   } | null;
   status?: string;
   idMatch?: boolean;
@@ -85,7 +85,7 @@ export default function UserDebugPage() {
       
       <div className={styles.section}>
         <p className={styles.description}>
-          If you're experiencing "ORA-02291: integrity constraint violated" errors when submitting labs,
+          If you're experiencing issues when submitting labs,
           use this page to check if your user account is properly synced with the database.
         </p>
       </div>
@@ -144,7 +144,7 @@ export default function UserDebugPage() {
               <tbody>
                 <tr>
                   <td><strong>ID:</strong></td>
-                  <td><code>{userStatus.sessionUser.id}</code></td>
+                  <td><code className={styles.inlineCode}>{userStatus.sessionUser.id}</code></td>
                 </tr>
                 <tr>
                   <td><strong>Email:</strong></td>
@@ -174,11 +174,11 @@ export default function UserDebugPage() {
                 <tbody>
                   <tr>
                     <td><strong>ID:</strong></td>
-                    <td><code>{userStatus.dbUser.id}</code></td>
+                    <td><code className={styles.inlineCode}>{userStatus.dbUser.id}</code></td>
                   </tr>
                   <tr>
-                    <td><strong>OCI ID:</strong></td>
-                    <td><code>{userStatus.dbUser.oci_id}</code></td>
+                    <td><strong>Canvas ID:</strong></td>
+                    <td><code className={styles.inlineCode}>{userStatus.dbUser.canvas_user_id}</code></td>
                   </tr>
                   <tr>
                     <td><strong>Username:</strong></td>

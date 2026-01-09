@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
-import { getDbPool } from '@/lib/db';
+import { db } from '@/lib/db';
 
 /**
  * User Sync Endpoint
  * Manually triggers JIT user provisioning for the current session
- * Useful for debugging FK_SUBMISSION_USER constraint violations
+ * Useful for debugging issues where the user is authenticated but not in the DB
  */
 export async function POST(req: NextRequest) {
   try {
@@ -16,90 +16,70 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
-    const ociId = (session.user as any).id;
-    const username = session.user.email || 'unknown';
+    // Extract user details from session
+    // Note: authOptions populates these fields
+    const sessionUser = session.user as any;
+    const canvasUserId = sessionUser.canvasUserId;
+    const userId = sessionUser.id;
+    const email = session.user.email || 'unknown';
     const name = session.user.name || 'Unknown';
-    const role = (session.user as any).role || 'student';
+    const role = sessionUser.role || 'student';
 
-    const pool = await getDbPool();
-    if (!pool) {
-      return NextResponse.json({ 
-        error: 'Database not configured' 
-      }, { status: 503 });
+    if (!canvasUserId) {
+      return NextResponse.json({ error: 'Canvas User ID not found in session' }, { status: 400 });
     }
 
-    const connection = await pool.getConnection();
-    try {
-      const schema = process.env.ORACLE_DB_SCHEMA || 'ADMIN';
-      
-      // Check if user exists
-      const checkSql = `SELECT id, username, name, role, oci_id FROM ${schema}.users WHERE id = :ociId OR oci_id = :ociId`;
-      const checkResult = await connection.execute(checkSql, { ociId });
-      
-      let existingUser = null;
-      if (checkResult.rows && checkResult.rows.length > 0) {
-        const row = checkResult.rows[0] as any[];
-        existingUser = {
-          id: row[0],
-          username: row[1],
-          name: row[2],
-          role: row[3],
-          oci_id: row[4]
-        };
-      }
+    // Check if user exists
+    const checkResult = await db.execute({
+      sql: 'SELECT * FROM users WHERE canvas_user_id = ?',
+      args: [canvasUserId]
+    });
 
-      // Force sync using stored procedure
-      await connection.execute(
-        `BEGIN
-           ${schema}.sync_oci_user(:oci_id, :username, :name, :role);
-         END;`,
-        {
-          oci_id: ociId,
-          username: username.substring(0, 50), // Respect VARCHAR2(50) limit
-          name: name.substring(0, 100),
-          role: role
-        },
-        { autoCommit: true }
-      );
+    let existingUser = null;
+    let wasExisting = false;
 
-      // Verify sync
-      const verifySql = `SELECT id, username, name, role, oci_id FROM ${schema}.users WHERE id = :ociId`;
-      const verifyResult = await connection.execute(verifySql, { ociId });
+    if (checkResult.rows.length > 0) {
+      existingUser = checkResult.rows[0];
+      wasExisting = true;
+
+      // Update user
+      await db.execute({
+        sql: `UPDATE users 
+              SET name = ?, username = ?, updated_at = CURRENT_TIMESTAMP 
+              WHERE canvas_user_id = ?`,
+        args: [name, email, canvasUserId]
+      });
+    } else {
+      // Insert user
+      // Ensure we treat the user as a new student (default role) if they don't exist
+      await db.execute({
+        sql: `INSERT INTO users (id, username, name, role, canvas_user_id)
+              VALUES (?, ?, ?, ?, ?)`,
+        args: [userId, email, name, role, canvasUserId]
+      });
+    }
+
+    // Verify sync
+    const verifyResult = await db.execute({
+      sql: 'SELECT * FROM users WHERE canvas_user_id = ?',
+      args: [canvasUserId]
+    });
       
-      if (verifyResult.rows && verifyResult.rows.length > 0) {
-        const row = verifyResult.rows[0] as any[];
-        const syncedUser = {
-          id: row[0],
-          username: row[1],
-          name: row[2],
-          role: row[3],
-          oci_id: row[4]
-        };
-        
-        return NextResponse.json({
-          success: true,
-          message: existingUser ? 'User updated successfully' : 'User created successfully',
-          user: syncedUser,
-          wasExisting: !!existingUser,
-          previousData: existingUser
-        });
-      } else {
-        return NextResponse.json({
-          success: false,
-          error: 'Sync completed but user not found in verification'
-        }, { status: 500 });
-      }
-      
-    } catch (dbErr) {
-      console.error('[Sync] Database error:', dbErr);
-      return NextResponse.json({ 
-        error: 'Database error during sync',
-        details: (dbErr as Error).message 
+    if (verifyResult.rows.length > 0) {
+      return NextResponse.json({
+        success: true,
+        message: wasExisting ? 'User updated successfully' : 'User created successfully',
+        user: verifyResult.rows[0],
+        wasExisting,
+        previousData: existingUser
+      });
+    } else {
+      return NextResponse.json({
+        success: false,
+        error: 'Sync completed but user not found in verification'
       }, { status: 500 });
-    } finally {
-      await connection.close();
     }
-
+      
   } catch (error) {
     console.error('[Sync] API Error:', error);
     return NextResponse.json({ 
@@ -118,54 +98,33 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
-    const ociId = (session.user as any).id;
+    const sessionUser = session.user as any;
+    const canvasUserId = sessionUser.canvasUserId;
 
-    const pool = await getDbPool();
-    if (!pool) {
-      return NextResponse.json({ 
-        sessionUser: {
-          id: ociId,
-          email: session.user.email,
-          name: session.user.name,
-          role: (session.user as any).role
-        },
-        dbStatus: 'not_configured'
-      });
+    if (!canvasUserId) {
+        return NextResponse.json({ 
+            sessionUser: sessionUser,
+            dbStatus: 'no_canvas_id'
+        });
     }
 
-    const connection = await pool.getConnection();
     try {
-      const schema = process.env.ORACLE_DB_SCHEMA || 'ADMIN';
-      const checkSql = `SELECT id, username, name, role, oci_id FROM ${schema}.users WHERE id = :ociId OR oci_id = :ociId`;
-      const checkResult = await connection.execute(checkSql, { ociId });
+      const checkResult = await db.execute({
+        sql: 'SELECT * FROM users WHERE canvas_user_id = ?',
+        args: [canvasUserId]
+      });
       
-      if (checkResult.rows && checkResult.rows.length > 0) {
-        const row = checkResult.rows[0] as any[];
+      if (checkResult.rows.length > 0) {
+        const row = checkResult.rows[0];
         return NextResponse.json({
-          sessionUser: {
-            id: ociId,
-            email: session.user.email,
-            name: session.user.name,
-            role: (session.user as any).role
-          },
-          dbUser: {
-            id: row[0],
-            username: row[1],
-            name: row[2],
-            role: row[3],
-            oci_id: row[4]
-          },
+          sessionUser: sessionUser,
+          dbUser: row,
           status: 'synced',
-          idMatch: row[0] === ociId
+          idMatch: row.id === sessionUser.id
         });
       } else {
         return NextResponse.json({
-          sessionUser: {
-            id: ociId,
-            email: session.user.email,
-            name: session.user.name,
-            role: (session.user as any).role
-          },
+          sessionUser: sessionUser,
           dbUser: null,
           status: 'not_found',
           message: 'User exists in session but not in database. Click "Sync User" to fix.'
@@ -178,8 +137,6 @@ export async function GET(req: NextRequest) {
         error: 'Database error',
         details: (dbErr as Error).message 
       }, { status: 500 });
-    } finally {
-      await connection.close();
     }
 
   } catch (error) {
