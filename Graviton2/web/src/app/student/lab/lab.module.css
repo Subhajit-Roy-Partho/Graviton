@@ -1,0 +1,274 @@
+.pageLayout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-bottom: 100px;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.mainContent {
+  min-width: 0;
+}
+
+.sidebar {
+  display: block;
+}
+
+.sidebarContent {
+  position: sticky;
+  top: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+}
+
+.sidebarTitle {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+
+/* Response for smaller screens */
+@media (max-width: 1000px) {
+  .pageLayout {
+    grid-template-columns: 1fr;
+    padding-bottom: 200px; /* Extra space for bottom toolbar if we move it there, or just general breathing room */
+  }
+
+  .sidebar {
+    display: block; /* Show sidebar on mobile */
+    order: -1; /* Show above content, or maybe below? Let's try above for easy access to tools */
+    margin-bottom: 2rem;
+  }
+
+  .sidebarContent {
+    position: static; /* No longer sticky on mobile to avoid taking up screen space */
+  }
+}
+
+.tableWrapper {
+  overflow-x: auto; /* Enable horizontal scroll for wide tables */
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap; /* Prevent wrapping in cells causing weird heights */
+}
+
+.dataTable th {
+  background: var(--surface-highlight);
+  padding: 0.75rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.dataTable td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.rowLabel {
+  color: var(--text-main);
+  font-weight: 500;
+  padding-right: 1rem;
+}
+
+.tableInput {
+  width: 100%;
+  min-width: 120px;
+  padding: 0.5rem;
+  background: var(--surface-highlight); /* Greyish instead of white */
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  font-family: inherit;
+}
+
+.tableInput:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--surface); /* Slightly lighter on focus? or keep same */
+}
+
+
+.backLink {
+  display: inline-block;
+  margin: 2rem 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.title {
+  font-size: 2rem;
+  margin-bottom: 2rem;
+}
+
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  margin-bottom: 2rem;
+}
+
+.sectionHeader {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.sectionTitle {
+  font-size: 1.25rem;
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+
+.sectionDesc {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.fieldGroup {
+  margin-bottom: 1.5rem;
+}
+
+.label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  color: var(--text-main);
+}
+
+.inputWrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.input {
+  flex: 1;
+  padding: 0.75rem;
+  background: var(--surface-highlight);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-main);
+  font-family: inherit;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.suffix {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  min-width: 40px;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+}
+
+.actionBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--surface); /* Use varied surface color */
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+  padding: 1rem;
+  z-index: 50;
+}
+
+.actionContent {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 1rem;
+}
+
+.statusText {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.attemptInfo {
+  color: var(--text-main);
+  margin-left: 0.5rem;
+}
+
+.buttons {
+  display: flex;
+  gap: 1rem;
+}
+
+.btnSave {
+  padding: 0.75rem 1.5rem;
+  background: transparent;
+  border: 1px solid var(--text-muted);
+  color: var(--text-main);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.btnSave:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btnSubmit {
+  padding: 0.75rem 1.5rem;
+  background: var(--primary);
+  border: none;
+  color: white;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btnSubmit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--text-muted);
+}
+
+.sharedBadge {
+  display: inline-block;
+  background: rgba(45, 212, 191, 0.1); /* secondary color low opacity */
+  color: var(--secondary);
+  font-size: 0.75rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 0.5rem;
+  border: 1px solid rgba(45, 212, 191, 0.2);
+}
+
+/* For read-only/graded view */
+.feedback {
+  margin-top: 1rem;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid var(--success);
+  padding: 1rem;
+  border-radius: var(--radius-md);
+}
