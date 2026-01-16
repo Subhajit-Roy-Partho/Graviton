@@ -87,8 +87,9 @@ const LINEAR_MOTION_LAB: Lab = {
           label: 'Table 4: Free Fall Trials', 
           type: 'table',
           tableConfig: {
-             columns: ['Trial #', 'Slope of v(t)'],
-             rows: ['1', '2', '3', '4', '5']
+             columns: ['Slope of v(t)'],
+             rows: ['1', '2', '3', '4', '5'],
+             rowHeader: 'Trial #'
           }
         },
         { id: 'exp3_g_mean', label: 'Mean Value of "g"', type: 'number', suffix: 'm/s²' },
@@ -128,7 +129,109 @@ const LINEAR_MOTION_LAB: Lab = {
   ]
 };
 
-const MOCK_LABS: Lab[] = [LINEAR_MOTION_LAB];
+const MEASUREMENT_LAB: Lab = {
+  id: 'lab-01',
+  title: 'Lab 1: Measurements of a Table',
+  sections: [
+    {
+      id: 'sec-objective',
+      title: 'Objective',
+      description: 'State below: What physics concepts/theory/laws are being investigated in this lab? Answer in two to three sentences.',
+      fields: [
+        { id: 'obj_concepts', label: 'Objective Statement', type: 'textarea', required: true }
+      ]
+    },
+    {
+      id: 'sec-data',
+      title: 'Experimental Data',
+      description: 'Record your measurements.',
+      fields: [
+        { 
+          id: 'data_wooden', 
+          label: 'Wooden Sticks Data', 
+          type: 'table',
+          tableConfig: {
+            columns: ['Mean Value (cm)', 'Standard Deviation (cm)', '# of Measurements (N)'],
+            rows: ['Length', 'Width'],
+            rowHeader: 'Dimension'
+          }
+        },
+        { 
+          id: 'data_meter', 
+          label: 'Meter Stick Data', 
+          type: 'table',
+          tableConfig: {
+            columns: ['Measured Value (cm)'],
+            rows: ['Length', 'Width'],
+            rowHeader: 'Dimension'
+          }
+        },
+        { 
+          id: 'data_std_dist', 
+          label: 'Measurements within Standard Deviations', 
+          type: 'table',
+          tableConfig: {
+            columns: ['% within ±1σ', '% within ±2σ'],
+            rows: ['Length', 'Width'],
+            rowHeader: 'Dimension'
+          }
+        }
+      ]
+    },
+    {
+      id: 'sec-analysis',
+      title: 'Data Analysis',
+      description: 'Calculate uncertainties and areas.',
+      fields: [
+        { 
+            id: 'analysis_uncertainty_wooden', 
+            label: 'Wooden Stick Uncertainty (ΔL, ΔW)', 
+            type: 'table', 
+            tableConfig: {
+                columns: ['Uncertainty/Error (cm)'],
+                rows: ['ΔL', 'ΔW'],
+                rowHeader: 'Variable'
+            }
+        },
+        { 
+            id: 'analysis_uncertainty_meter', 
+            label: 'Meter Stick Uncertainty (ΔL, ΔW)', 
+            type: 'table', 
+            tableConfig: {
+                columns: ['Uncertainty/Error (cm)'],
+                rows: ['ΔL', 'ΔW'],
+                rowHeader: 'Variable'
+            }
+        },
+        { id: 'area_est', label: 'Estimated Area (A_est) from Wooden Sticks', type: 'text', suffix: 'cm²' },
+        { id: 'area_calc', label: 'Calculated Area (A_theor) from Meter Stick', type: 'text', suffix: 'cm²' },
+        { id: 'uncertainty_area_work', label: 'Show your work for finding uncertainty in Area (ΔA_est and ΔA_calc)', type: 'textarea' },
+        { id: 'delta_area_est', label: 'ΔA_est', type: 'text', suffix: 'cm²' },
+        { id: 'delta_area_calc', label: 'ΔA_calc', type: 'text', suffix: 'cm²' }
+      ]
+    },
+    {
+      id: 'sec-results',
+      title: 'Results',
+      description: 'Report final values and conclusion.',
+      fields: [
+        { 
+            id: 'results_table', 
+            label: 'Final Results', 
+            type: 'table', 
+             tableConfig: {
+                columns: ['Area Value', 'Uncertainty (±)'],
+                rows: ['A_est', 'A_calc'],
+                rowHeader: 'Quantity'
+            }
+        },
+        { id: 'conclusion', label: 'Do these two values "agree"? Discuss overlap of uncertainties.', type: 'textarea' }
+      ]
+    }
+  ]
+};
+
+const MOCK_LABS: Lab[] = [MEASUREMENT_LAB, LINEAR_MOTION_LAB];
 
 // Helper to simulate DB delay
 const delay = (ms: number) => new Promise(res => setTimeout(res, ms));

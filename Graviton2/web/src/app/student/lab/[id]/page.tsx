@@ -9,6 +9,7 @@ import { Lab, Submission } from '@/lib/types';
 import { useAcademicIntegrity } from '@/hooks/useAcademicIntegrity';
 import { MathToolbar } from '@/components/MathToolbar';
 import { SubmissionService } from '@/lib/submissionService';
+import { PDFService } from '@/lib/pdfService';
 import styles from '../lab.module.css';
 
 interface PageProps {
@@ -38,6 +39,10 @@ export default function LabPage({ params }: PageProps) {
 
   // Track which field was last focused to insert symbols
   const [focusedField, setFocusedField] = useState<{id: string, isShared: boolean} | null>(null);
+
+
+
+  // const fileInputRef = useRef<HTMLInputElement>(null); // Removed for security
 
   // Load Lab Data
   useEffect(() => {
@@ -118,6 +123,50 @@ export default function LabPage({ params }: PageProps) {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [id, user]);
 
+  // Auto-calculate Mean and Std Dev for Lab 2 Experiment 3
+  useEffect(() => {
+    if (lab?.id !== 'lab-02') return;
+
+    // Collect values from table
+    const values: number[] = [];
+    for (let i = 0; i < 5; i++) {
+        // Table ID is exp3_table_trials, row i, col 0
+        const val = parseFloat(answers[`exp3_table_trials_${i}_0`] || '');
+        if (!isNaN(val)) {
+            values.push(val);
+        }
+    }
+
+    if (values.length > 0) {
+        // Calculate Mean
+        const sum = values.reduce((a, b) => a + b, 0);
+        const mean = sum / values.length;
+
+        // Calculate Std Dev (Sample)
+        let stdDev = 0;
+        if (values.length > 1) {
+            const variance = values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / (values.length - 1);
+            stdDev = Math.sqrt(variance);
+        }
+
+        // Update state if different
+        setAnswers(prev => {
+            const newMean = mean.toFixed(3);
+            const newStd = stdDev.toFixed(3);
+            
+            if (prev.exp3_g_mean === newMean && prev.exp3_g_std_dev === newStd) {
+                return prev;
+            }
+
+            return {
+                ...prev,
+                exp3_g_mean: newMean,
+                exp3_g_std_dev: newStd
+            };
+        });
+    }
+  }, [answers, lab]);
+
   const handleInputChange = (fieldId: string, value: any, isShared: boolean) => {
     if (isShared && user?.section) {
       // Update local state immediately
@@ -150,10 +199,144 @@ export default function LabPage({ params }: PageProps) {
       // FAST MODE: Check for space to trigger expansion
       if (e.key === ' ') {
         const expansions: Record<string, string> = {
-          '\\delta': 'δ', '\\Delta': 'Δ', '\\theta': 'θ', '\\lambda': 'λ', '\\omega': 'ω',
-          '\\pi': 'π', '\\sqrt': '√', '\\approx': '≈', '\\pm': '±',  '\\ne': '≠',
+          // Greek Lowercase
+          '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\delta': 'δ', '\\epsilon': 'ε',
+          '\\zeta': 'ζ', '\\eta': 'η', '\\theta': 'θ', '\\iota': 'ι', '\\kappa': 'κ',
+          '\\lambda': 'λ', '\\mu': 'μ', '\\nu': 'ν', '\\xi': 'ξ', '\\pi': 'π',
+          '\\rho': 'ρ', '\\sigma': 'σ', '\\tau': 'τ', '\\upsilon': 'υ', '\\phi': 'φ',
+          '\\chi': 'χ', '\\psi': 'ψ', '\\omega': 'ω',
+          
+          // Greek Uppercase
+          '\\Gamma': 'Γ', '\\Delta': 'Δ', '\\Theta': 'Θ', '\\Lambda': 'Λ', '\\Xi': 'Ξ',
+          '\\Pi': 'Π', '\\Sigma': 'Σ', '\\Upsilon': 'Υ', '\\Phi': 'Φ', '\\Psi': 'Ψ',
+          '\\Omega': 'Ω',
+
+          // Operators
+          '\\times': '×', '\\div': '÷', '\\cdot': '·', '\\pm': '±', '\\mp': '∓',
+          '\\sqrt': '√', '\\approx': '≈', '\\ne': '≠', '\\le': '≤', '\\ge': '≥',
+          '\\propto': '∝', '\\infty': '∞',
+
+          // Logic / Set Theory
+          '\\forall': '∀', '\\exists': '∃', '\\in': '∈', '\\notin': '∉',
+          '\\subset': '⊂', '\\supset': '⊃', '\\cup': '∪', '\\cap': '∩',
+          '\\empty': '∅',
+
+          // Calculus / Tech
+          '\\partial': '∂</', '\\nabla': '∇', '\\int': '∫', '\\sum': '∑', '\\prod': '∏',
+          '\\deg': '°', '\\angle': '∠', '\\perp': '⊥', '\\parallel': '∥',
+
+          // Arrows
+          '\\to': '→', '\\rightarrow': '→', '\\leftarrow': '←', '\\leftrightarrow': '↔',
+          '\\implies': '⇒', '\\iff': '⇔',
+
+          // Superscripts/Subscripts shortcuts
           '^2': '²', '^3': '³', '_0': '₀', '_1': '₁', '_2': '₂'
         };
+
+        // Dynamic check for other superscripts/subscripts
+        // Check for ^0-9, ^+, ^-
+        const supMap: Record<string, string> = {
+            '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', 
+            '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+            '+': '⁺', '-': '⁻'
+        };
+
+        // Check if ends with ^[char]
+        if (currentVal.length >= 2) {
+            const lastTwo = currentVal.slice(-2);
+            if (lastTwo.startsWith('^') && supMap[lastTwo[1]]) {
+                e.preventDefault();
+                const prefix = currentVal.slice(0, -2);
+                updateFn(prefix + supMap[lastTwo[1]] + ' ');
+                return;
+            }
+        }
+
+        // Fraction Check (1/2 -> ½)
+        const fractions: Record<string, string> = {
+            '1/2': '½', '0/3': '↉', '1/3': '⅓', '2/3': '⅔', 
+            '1/4': '¼', '3/4': '¾', 
+            '1/5': '⅕', '2/5': '⅖', '3/5': '⅗', '4/5': '⅘',
+            '1/6': '⅙', '5/6': '⅚', '1/7': '⅐',
+            '1/8': '⅛', '3/8': '⅜', '5/8': '⅝', '7/8': '⅞',
+            '1/9': '⅑', '1/10': '⅒'
+        };
+
+        for (const [frac, char] of Object.entries(fractions)) {
+            if (currentVal.endsWith(frac)) {
+                // Fix: Ensure it's not preceded by a number (e.g. 23/4 should not become 2¾)
+                const preIndex = currentVal.length - frac.length - 1;
+                if (preIndex >= 0) {
+                    const preChar = currentVal[preIndex];
+                    if (/[0-9]/.test(preChar)) {
+                        continue; // Skip if part of a larger number
+                    }
+                }
+
+                e.preventDefault();
+                const prefix = currentVal.slice(0, -frac.length);
+                updateFn(prefix + char + ' ');
+                return;
+            }
+        }
+
+        // LaTeX MACRO PARSING
+        // match \frac{a}{b} at the end
+        // Pattern: \\frac\{([^}]+)\}\{([^}]+)\}$
+        const fracMatch = currentVal.match(/\\frac\{([^}]+)\}\{([^}]+)\}$/);
+        if (fracMatch) {
+             e.preventDefault();
+             const [fullMatch, num, den] = fracMatch;
+             
+             // Check if we have a fancy unicode fraction for this?
+             // Reconstruct simple fraction string "1/2"
+             const simpleFrac = `${num}/${den}`;
+             if (fractions[simpleFrac]) {
+                 const prefix = currentVal.slice(0, -fullMatch.length);
+                 updateFn(prefix + fractions[simpleFrac] + ' ');
+             } else {
+                 // Fallback to (a)/(b) or just a/b depending on complexity
+                 // Simple approach: (num)/(den) if they are complex, else num/den
+                 // But user probably just wants a visual separator.
+                 // let's do: (num)/(den) to be safe math-wise, or just num/den implies order.
+                 // Given the request "Like \frac", let's replace with `num/den` but maybe use the fraction slash?
+                 // Let's stick to simple slash for now as it's standard text. 
+                 // Or we could try to format it slightly?
+                 const prefix = currentVal.slice(0, -fullMatch.length);
+                 updateFn(prefix + `(${num})/(${den}) `);
+             }
+             return;
+        }
+
+        // match \sqrt{a}
+        const sqrtMatch = currentVal.match(/\\sqrt\{([^}]+)\}$/);
+        if (sqrtMatch) {
+             e.preventDefault();
+             const [fullMatch, arg] = sqrtMatch;
+             const prefix = currentVal.slice(0, -fullMatch.length);
+             updateFn(prefix + `√(${arg}) `);
+             return;
+        }
+
+        // Standard Functions
+        const functions = [
+            'sin', 'cos', 'tan', 'csc', 'sec', 'cot', 
+            'arcsin', 'arccos', 'arctan', 
+            'sinh', 'cosh', 'tanh',
+            'log', 'ln', 'exp', 'det', 'dim', 'lim',
+            'min', 'max', 'deg', 'gcd'
+        ];
+        
+        // Add functions to expansions logic dynamically or check here
+        for (const func of functions) {
+            const key = `\\${func}`;
+            if (currentVal.endsWith(key)) {
+                 e.preventDefault();
+                 const prefix = currentVal.slice(0, -key.length);
+                 updateFn(prefix + func + ' '); 
+                 return;
+            }
+        }
         
         // Check if the text *ends* with a key in expansions
         for (const [key, replacement] of Object.entries(expansions)) {
@@ -172,6 +355,7 @@ export default function LabPage({ params }: PageProps) {
     setIsSaving(true);
     setSyncStatus(''); 
     
+    // Construct submission object
     const sub: Submission = {
       labId: lab.id,
       studentId: user.id,
@@ -212,6 +396,45 @@ export default function LabPage({ params }: PageProps) {
       router.push('/student');
     }
   };
+
+
+  // Autosave Logic
+  useEffect(() => {
+    if (!lab || !user || isReadOnly) return;
+
+    // Don't autosave if empty or initially loading
+    if (Object.keys(answers).length === 0) return;
+
+    const timeoutId = setTimeout(() => {
+        // Only save if status is NOT 'submitted' (don't overwrite final submission with draft accidentally, though logic handles it)
+        // And check if we actually have changes pending? 
+        // For simplicity, we just save draft if answers exist and stable for 2 seconds.
+        // We could optimize by checking dirty state, but current save is cheap enough.
+        
+        console.log('Autosaving...');
+        save('draft');
+    }, 2000); // 2 second debounce
+
+    return () => clearTimeout(timeoutId);
+  }, [answers]); // Re-run when answers change
+
+  const handleDownloadPDF = async () => {
+    if (!lab || !user) return;
+    
+    // Create a temporary submission object even if not saved yet
+    const currentSubmission: Submission = {
+        labId: lab.id,
+        studentId: user.id,
+        studentName: user.name,
+        section: user.section || 'Unassigned',
+        answers: answers,
+        status: submission?.status || 'draft',
+        score: submission?.score
+    };
+
+    await PDFService.generateLabPDF(lab, currentSubmission, user);
+  };
+
 
   if (isLoading || !lab || !user) return null;
 
@@ -376,6 +599,14 @@ export default function LabPage({ params }: PageProps) {
                 }}
               >
                 Download JSON
+              </button>
+
+              <button 
+                className={styles.btnSave} 
+                style={{backgroundColor: '#8b5cf6'}} // Violet
+                onClick={handleDownloadPDF}
+              >
+                Download PDF
               </button>
 
               <button 
