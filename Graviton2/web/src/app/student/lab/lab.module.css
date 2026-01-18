@@ -154,6 +154,18 @@
   color: var(--text-main);
 }
 
+.instructionBox {
+  background: var(--surface-highlight);
+  border-left: 4px solid var(--primary);
+  padding: 1rem 1.5rem;
+  margin: 1.5rem 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  color: var(--text-main);
+  line-height: 1.6;
+  font-size: 0.95rem;
+  white-space: pre-wrap;
+}
+
 .inputWrapper {
   display: flex;
   align-items: center;

@@ -466,74 +466,84 @@ export default function LabPage({ params }: PageProps) {
 
               return (
                 <div key={field.id} className={styles.fieldGroup}>
-                  <label className={styles.label}>{field.label}</label>
+                  {field.type !== 'content' && <label className={styles.label}>{field.label}</label>}
                   
                   <div className={styles.inputWrapper}>
-                    {field.type === 'textarea' ? (
-                      <textarea 
-                        className={`${styles.input} ${styles.textarea}`}
-                        value={value}
-                        onChange={e => updateValue(e.target.value)}
-                        onKeyDown={e => handleKeyDown(e, value, updateValue)}
-                        onFocus={onInputFocus}
-                        disabled={isReadOnly}
-                        placeholder={field.placeholder}
-                      /> 
-                    ) : field.type === 'table' && field.tableConfig ? (
-                      <div className={styles.tableWrapper}>
-                        <table className={styles.dataTable}>
-                          <thead>
-                            <tr>
-                              <th>{field.tableConfig.rowHeader || ''}</th>
-                              {field.tableConfig.columns.map((col, i) => (
-                                <th key={i}>{col}</th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {field.tableConfig.rows.map((rowLabel, rIndex) => (
-                              <tr key={rIndex}>
-                                <td className={styles.rowLabel}>{rowLabel}</td>
-                                {field.tableConfig?.columns.map((col, cIndex) => {
-                                  const cellId = `${field.id}_${rIndex}_${cIndex}`;
-                                  const cellValue = isShared ? (sharedData[cellId] || '') : (answers[cellId] || '');
-                                  const updateCell = (v: string) => handleInputChange(cellId, v, isShared);
-                                  const onCellFocus = () => handleFocus(cellId, isShared);
-
-                                  return (
-                                    <td key={cIndex}>
-                                      <input
-                                        type="text"
-                                        className={styles.tableInput}
-                                        value={cellValue}
-                                        onChange={e => updateCell(e.target.value)}
-                                        onKeyDown={e => handleKeyDown(e, cellValue, updateCell)}
-                                        onFocus={onCellFocus}
-                                        disabled={isReadOnly}
-                                      />
-                                    </td>
-                                  );
-                                })}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                    {/* Content Field (Static Instructions) - NO INPUT */}
+                    {field.type === 'content' ? (
+                      <div className={styles.instructionBox}>
+                        {field.label}
                       </div>
                     ) : (
-                      <div style={{width: '100%'}}> 
-                          <input 
-                          type={field.type === 'number' ? 'number' : 'text'}
-                          className={styles.input}
-                          value={value}
-                          onChange={e => updateValue(e.target.value)}
-                          onKeyDown={e => field.type !== 'number' && handleKeyDown(e, value, updateValue)}
-                          onFocus={onInputFocus}
-                          disabled={isReadOnly}
-                          placeholder={field.placeholder}
-                          />
-                      </div>
+                      <>
+                        {/* Interactive Fields */}
+                        {field.type === 'textarea' ? (
+                          <textarea 
+                            className={`${styles.input} ${styles.textarea}`}
+                            value={value}
+                            onChange={e => updateValue(e.target.value)}
+                            onKeyDown={e => handleKeyDown(e, value, updateValue)}
+                            onFocus={onInputFocus}
+                            disabled={isReadOnly}
+                            placeholder={field.placeholder}
+                          /> 
+                        ) : field.type === 'table' && field.tableConfig ? (
+                          <div className={styles.tableWrapper}>
+                            <table className={styles.dataTable}>
+                              <thead>
+                                <tr>
+                                  <th>{field.tableConfig.rowHeader || ''}</th>
+                                  {field.tableConfig.columns.map((col, i) => (
+                                    <th key={i}>{col}</th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {field.tableConfig.rows.map((rowLabel, rIndex) => (
+                                  <tr key={rIndex}>
+                                    <td className={styles.rowLabel}>{rowLabel}</td>
+                                    {field.tableConfig?.columns.map((col, cIndex) => {
+                                      const cellId = `${field.id}_${rIndex}_${cIndex}`;
+                                      const cellValue = isShared ? (sharedData[cellId] || '') : (answers[cellId] || '');
+                                      const updateCell = (v: string) => handleInputChange(cellId, v, isShared);
+                                      const onCellFocus = () => handleFocus(cellId, isShared);
+
+                                      return (
+                                        <td key={cIndex}>
+                                          <input
+                                            type="text"
+                                            className={styles.tableInput}
+                                            value={cellValue}
+                                            onChange={e => updateCell(e.target.value)}
+                                            onKeyDown={e => handleKeyDown(e, cellValue, updateCell)}
+                                            onFocus={onCellFocus}
+                                            disabled={isReadOnly}
+                                          />
+                                        </td>
+                                      );
+                                    })}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        ) : (
+                          <div style={{width: '100%'}}> 
+                              <input 
+                              type={field.type === 'number' ? 'number' : 'text'}
+                              className={styles.input}
+                              value={value}
+                              onChange={e => updateValue(e.target.value)}
+                              onKeyDown={e => field.type !== 'number' && handleKeyDown(e, value, updateValue)}
+                              onFocus={onInputFocus}
+                              disabled={isReadOnly}
+                              placeholder={field.placeholder}
+                              />
+                          </div>
+                        )}
+                        {field.suffix && <span className={styles.suffix}>{field.suffix}</span>}
+                      </>
                     )}
-                    {field.suffix && <span className={styles.suffix}>{field.suffix}</span>}
                   </div>
                 </div>
               );

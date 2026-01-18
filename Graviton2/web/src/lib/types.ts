@@ -14,7 +14,7 @@ export interface User {
 export interface LabField {
   id: string;
   label: string;
-  type: 'number' | 'text' | 'textarea' | 'equation' | 'table';
+  type: 'number' | 'text' | 'textarea' | 'equation' | 'table' | 'content';
   placeholder?: string;
   suffix?: string;
   required?: boolean;

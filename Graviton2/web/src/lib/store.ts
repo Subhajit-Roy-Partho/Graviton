@@ -136,16 +136,18 @@ const MEASUREMENT_LAB: Lab = {
     {
       id: 'sec-objective',
       title: 'Objective',
-      description: 'State below: What physics concepts/theory/laws are being investigated in this lab? Answer in two to three sentences.',
+      description: '',
       fields: [
+        { id: 'instr_objective', label: 'State below: What physics concepts/theory/laws are being investigated in this lab? Answer in two to three sentences; no detailed explanation on the procedure is needed.', type: 'content' },
         { id: 'obj_concepts', label: 'Objective Statement', type: 'textarea', required: true }
       ]
     },
     {
-      id: 'sec-data',
-      title: 'Experimental Data',
-      description: 'Record your measurements.',
+      id: 'sec-part1',
+      title: 'Experimental Data and Data Analysis: Part 1',
+      description: 'Wooden Stick Method (A_est)',
       fields: [
+        { id: 'instr_p1_table1', label: 'Record the estimated mean values and standard deviations you found in your experiment using the wooden sticks.', type: 'content' },
         { 
           id: 'data_wooden', 
           label: 'Wooden Sticks Data', 
@@ -156,16 +158,7 @@ const MEASUREMENT_LAB: Lab = {
             rowHeader: 'Dimension'
           }
         },
-        { 
-          id: 'data_meter', 
-          label: 'Meter Stick Data', 
-          type: 'table',
-          tableConfig: {
-            columns: ['Measured Value (cm)'],
-            rows: ['Length', 'Width'],
-            rowHeader: 'Dimension'
-          }
-        },
+        { id: 'instr_p1_table2', label: 'Record the number of measurements within 1 and 2 standard deviations from the mean for both length and width.', type: 'content' },
         { 
           id: 'data_std_dist', 
           label: 'Measurements within Standard Deviations', 
@@ -175,39 +168,38 @@ const MEASUREMENT_LAB: Lab = {
             rows: ['Length', 'Width'],
             rowHeader: 'Dimension'
           }
-        }
+        },
+        { id: 'instr_calc_percent', label: 'Calculate the percentage of the experimental data within one standard deviation and within 2 standard deviations from the mean. Show your calculations below:', type: 'content' },
+        { id: 'calc_percent_sigma', label: 'Percentage Calculations', type: 'textarea' },
+        
+        { id: 'instr_calc_uncertainty', label: 'Using the formula for the standard deviation of the mean (σ_x_bar = σ_x / √N), find the uncertainty in the length and width of the table from your wooden stick method data set. Show your calculations below:', type: 'content' },
+        { id: 'calc_uncertainty_wooden', label: 'Uncertainty Calculations', type: 'textarea' },
+        
+        { id: 'instr_area_est', label: 'Multiply the mean values of the length and width from the wooden stick data to find your estimated area for the table:', type: 'content' },
+        { id: 'area_est', label: 'Estimated Area (A_est)', type: 'text', suffix: 'cm²' }
       ]
     },
     {
-      id: 'sec-analysis',
-      title: 'Data Analysis',
-      description: 'Calculate uncertainties and areas.',
+      id: 'sec-part2',
+      title: 'Part 2: More Exact Method (A_theor)',
+      description: 'Meter Stick Method',
       fields: [
+        { id: 'instr_p2_data', label: 'Record the measured mean values you found in your experiment using the meter stick. Record the uncertainty in the length and width for the meter stick measurements. Remember this uncertainty is determined based on the smallest readable increment on your measurement device. Watch out for units.', type: 'content' },
         { 
-            id: 'analysis_uncertainty_wooden', 
-            label: 'Wooden Stick Uncertainty (ΔL, ΔW)', 
-            type: 'table', 
-            tableConfig: {
-                columns: ['Uncertainty/Error (cm)'],
-                rows: ['ΔL', 'ΔW'],
-                rowHeader: 'Variable'
-            }
+          id: 'data_meter', 
+          label: 'Meter Stick Data', 
+          type: 'table',
+          tableConfig: {
+            columns: ['Measured Value (cm)', 'Uncertainty/Error (cm)'],
+            rows: ['Length', 'Width'],
+            rowHeader: 'Dimension'
+          }
         },
-        { 
-            id: 'analysis_uncertainty_meter', 
-            label: 'Meter Stick Uncertainty (ΔL, ΔW)', 
-            type: 'table', 
-            tableConfig: {
-                columns: ['Uncertainty/Error (cm)'],
-                rows: ['ΔL', 'ΔW'],
-                rowHeader: 'Variable'
-            }
-        },
-        { id: 'area_est', label: 'Estimated Area (A_est) from Wooden Sticks', type: 'text', suffix: 'cm²' },
-        { id: 'area_calc', label: 'Calculated Area (A_theor) from Meter Stick', type: 'text', suffix: 'cm²' },
-        { id: 'uncertainty_area_work', label: 'Show your work for finding uncertainty in Area (ΔA_est and ΔA_calc)', type: 'textarea' },
-        { id: 'delta_area_est', label: 'ΔA_est', type: 'text', suffix: 'cm²' },
-        { id: 'delta_area_calc', label: 'ΔA_calc', type: 'text', suffix: 'cm²' }
+        { id: 'instr_area_calc', label: 'Multiply the measured values of the length and width from the meter stick data to find your calculated area for the table:', type: 'content' },
+        { id: 'area_calc', label: 'Calculated Area (A_theor)', type: 'text', suffix: 'cm²' },
+        
+        { id: 'instr_error_prop', label: 'Now, using the rules of error propagation (Δx/x = √((Δl/l)² + (Δw/w)²)), find the uncertainty in both the estimated area and calculated area. Show your work below:', type: 'content' },
+        { id: 'calc_error_prop', label: 'Error Propagation Work', type: 'textarea' }
       ]
     },
     {
@@ -215,17 +207,23 @@ const MEASUREMENT_LAB: Lab = {
       title: 'Results',
       description: 'Report final values and conclusion.',
       fields: [
+        { id: 'instr_results', label: 'Report your values for both the estimated area and calculated area with their uncertainties.', type: 'content' },
         { 
             id: 'results_table', 
             label: 'Final Results', 
             type: 'table', 
              tableConfig: {
-                columns: ['Area Value', 'Uncertainty (±)'],
-                rows: ['A_est', 'A_calc'],
+                columns: ['Value', 'Uncertainty (±)'],
+                rows: ['l_est', 'w_est', 'A_est', 'A_theor'],
                 rowHeader: 'Quantity'
             }
         },
-        { id: 'conclusion', label: 'Do these two values "agree"? Discuss overlap of uncertainties.', type: 'textarea' }
+        { id: 'instr_discrepancy', label: 'Calculate the percent discrepancy between the meterstick area and the wooden stick estimated area of the table.\n%Discrepancy = |A_est - A_theor| / A_theor * 100%', type: 'content' },
+        { id: 'percent_discrepancy', label: 'Percent Discrepancy', type: 'text', suffix: '%' },
+        { id: 'relative_uncertainty', label: 'Relative Uncertainty (ΔA/A * 100%)', type: 'text', suffix: '%' },
+        
+        { id: 'instr_conclusion', label: 'Conclusion: Are the experimental data normally distributed? Do the estimated area agree with the theoretical value? Look at the overlap of their uncertainties if there is any. What does it mean for there to be overlap? Is this sufficient to say they agree? Or is there some amount of confidence with which you can then say they agree based on how much overlap there is? Can you state that the estimated area is an accurate measurement despite not using a precise instrument?', type: 'content' },
+        { id: 'conclusion', label: 'Conclusion Answer', type: 'textarea' }
       ]
     }
   ]
