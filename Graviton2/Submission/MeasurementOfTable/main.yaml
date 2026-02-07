@@ -1,3 +1,111 @@
 course: "Measurement Of Table"
 course_id: 250811
 assignment_id: 7113334
+
+grading:
+  total_points: 24
+  rubric:
+    theory_concepts:
+      title: "Theory and Concepts"
+      points: 2
+      keys: 
+        - obj_concepts
+      description: |
+        - 1 pt: Mentions learning about measurement tools (ruler/meter stick) and significant figures.
+        - 1 pt: Mentions statistical concepts: Mean, Standard Deviation, and Normal Distribution.
+    
+    wooden_measurements:
+      title: "Wooden Stick Measurements"
+      points: 3
+      keys:
+        - data_wooden_0_0
+        - data_wooden_1_0
+        - data_wooden_0_1
+        - data_wooden_1_1
+        - data_wooden_0_2
+        - data_wooden_1_2
+      description: |
+        - 1 pt: All data points (Length and Width) are recorded for all trials.
+        - 1 pt: Values are realistic for a table (e.g., Length > Width, reasonable magnitude in cm).
+        - 1 pt: Units are consistent (implied cm).
+
+    uncertainty_wooden:
+      title: "Uncertainty Calculation (Wooden Stick)"
+      points: 2
+      keys:
+        - calc_uncertainty_wooden
+      description: |
+        - 1 pt: Correct formula for standard deviation of the mean (Standard Error) used: sigma_mean = sigma / sqrt(N).
+        - 1 pt: Calculation logic is shown or values are consistent with data.
+
+    std_dev_distribution:
+      title: "Standard Deviation & Normal Distribution"
+      points: 4
+      keys:
+        - calc_percent_sigma
+        - data_std_dist_0_0
+        - data_std_dist_0_1
+        - data_std_dist_1_0
+        - data_std_dist_1_1
+      description: |
+        - 2 pts: Correctly identifies the number/percentage of data points falling within 1-sigma measurement.
+        - 2 pts: Correctly identifies the number/percentage of data points falling within 2-sigma measurement.
+
+    area_estimation:
+      title: "Area Estimation (Wooden Stick)"
+      points: 1
+      keys:
+        - area_est
+      description: |
+        - 1 pt: Correctly calculates Area = Length * Width using the mean values from wooden stick measurements.
+
+    meter_measurements:
+      title: "Meter Stick Measurements"
+      points: 2
+      keys:
+        - data_meter_0_0  # Length
+        - data_meter_1_0  # Width
+        - data_meter_0_1  # Uncertainty Length
+        - data_meter_1_1  # Uncertainty Width
+      description: |
+        - 1 pt: Records Length and Width with higher precision than wooden stick.
+        - 1 pt: Records reasonable uncertainty (e.g., 0.1 cm or 0.05 cm).
+
+    area_calculation:
+      title: "Area Calculation (Meter Stick)"
+      points: 1
+      keys:
+        - area_calc
+      description: |
+        - 1 pt: Correctly calculates Area = Length * Width using meter stick measurements.
+
+    error_propagation:
+      title: "Error Propagation"
+      points: 3
+      keys:
+        - calc_error_prop
+      description: |
+        - 1 pt: correct formula for relative uncertainty in Area: sqrt((dL/L)^2 + (dW/W)^2).
+        - 1 pt: Correct substitution of values.
+        - 1 pt: Final result is consistent with inputs.
+
+    discrepancy_uncertainty:
+      title: "Discrepancy & Relative Uncertainty"
+      points: 2
+      keys:
+        - percent_discrepancy
+        - relative_uncertainty
+      description: |
+        - 1 pt: Valid calculation of Percent Discrepancy between the two area methods.
+        - 1 pt: Valid calculation of Relative Uncertainty.
+
+    conclusion:
+      title: "Conclusion"
+      points: 4
+      keys:
+        - conclusion
+      description: |
+        - 1 pt: States whether the experimental data is normally distributed.
+        - 1 pt: Compares the two methods (Wooden vs Meter stick) - do they agree?
+        - 1 pt: Discusses overlap of uncertainty ranges.
+        - 1 pt: Mentions accuracy/precision or sources of error correctly.
