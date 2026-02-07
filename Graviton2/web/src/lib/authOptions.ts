@@ -1,125 +1,82 @@
 import { NextAuthOptions } from "next-auth";
+import CredentialsProvider from "next-auth/providers/credentials";
 import { db } from "@/lib/db";
+import bcrypt from "bcryptjs";
 
 export const authOptions: NextAuthOptions = {
   providers: [
-    {
-      id: "canvas",
-      name: "Canvas LMS",
-      type: "oauth",
-      authorization: {
-        url: `${process.env.CANVAS_BASE_URL}/login/oauth2/auth`,
-        params: {
-          scope: "url:GET|/api/v1/users/:user_id url:GET|/api/v1/courses url:POST|/api/v1/courses/:course_id/files",
-        },
+    CredentialsProvider({
+      id: "credentials",
+      name: "Credentials",
+      credentials: {
+        username: { label: "Username", type: "text", placeholder: "Enter your username" },
+        password: { label: "Password", type: "password" }
       },
-      token: `${process.env.CANVAS_BASE_URL}/login/oauth2/token`,
-      userinfo: `${process.env.CANVAS_BASE_URL}/api/v1/users/self`,
-      clientId: process.env.CANVAS_OAUTH_CLIENT_ID,
-      clientSecret: process.env.CANVAS_OAUTH_CLIENT_SECRET,
-      profile(profile) {
-        // Map Canvas user profile to our user structure
-        return {
-          id: profile.id.toString(),
-          name: profile.name || profile.short_name || 'Unknown User',
-          email: profile.primary_email || profile.login_id || `user${profile.id}@canvas.local`,
-          image: profile.avatar_url,
-          canvasUserId: profile.id,
-        };
-      },
-    },
+      async authorize(credentials) {
+        if (!credentials?.username || !credentials?.password) {
+          throw new Error("Username and password are required");
+        }
+
+        // Handle guest login
+        if (credentials.username === 'guest' && credentials.password === 'guest') {
+          return {
+            id: 'guest',
+            name: 'Guest User',
+            email: 'guest',
+            role: 'student',
+            section: 'Guest'
+          };
+        }
+
+        try {
+          // Fetch user from database by username
+          const result = await db.execute({
+            sql: 'SELECT id, username, name, password_hash, role, section FROM users WHERE username = ?',
+            args: [credentials.username]
+          });
+
+          if (result.rows.length === 0) {
+            throw new Error("Invalid username or password");
+          }
+
+          const user = result.rows[0] as any;
+
+          // Verify password
+          if (!user.password_hash) {
+            throw new Error("Password not set for this user. Please contact administrator.");
+          }
+
+          const isValidPassword = await bcrypt.compare(credentials.password, user.password_hash);
+
+          if (!isValidPassword) {
+            throw new Error("Invalid username or password");
+          }
+
+          // Return user object (will be passed to JWT callback)
+          return {
+            id: user.id,
+            name: user.name,
+            email: user.username, // NextAuth requires email, use username
+            role: user.role,
+            section: user.section
+          };
+
+        } catch (error) {
+          console.error("[Auth] Login error:", error);
+          throw error;
+        }
+      }
+    })
   ],
 
   callbacks: {
-    async signIn({ user, account, profile }) {
-      // JIT Provisioning: Sync Canvas User to Local DB
-      if (account?.provider === "canvas" && profile) {
-        try {
-          const canvasUserId = (profile as any).id?.toString();
-          // REDACTED: Do not store PII in database as per user request
-          // const userName = user.name || 'Unknown';
-          // const userEmail = user.email || `user${canvasUserId}@canvas.local`;
-          
-          const userName = `Student ${canvasUserId}`;
-          const userEmail = `${canvasUserId}@anon.graviton`;
-          
-          // Determine role from Canvas enrollments
-          // Default to 'student', but this should be enhanced to check actual Canvas enrollments
-          let role = 'student';
-          
-          // Check if user already exists
-          const existingUserResult = await db.execute({
-            sql: 'SELECT * FROM users WHERE canvas_user_id = ?',
-            args: [canvasUserId]
-          });
-          
-          if (existingUserResult.rows.length > 0) {
-            // Update existing user (ensure PII is redacted if it wasn't before)
-            await db.execute({
-              sql: `
-                UPDATE users 
-                SET name = ?, username = ?, updated_at = CURRENT_TIMESTAMP
-                WHERE canvas_user_id = ?
-              `,
-              args: [userName, userEmail, canvasUserId]
-            });
-            
-            console.log(`[Auth] User synced (PII Redacted): ${canvasUserId}`);
-          } else {
-            // Create new user (PII Redacted)
-            const userId = `canvas_${canvasUserId}`;
-            await db.execute({
-              sql: `
-                INSERT INTO users (id, username, name, role, canvas_user_id)
-                VALUES (?, ?, ?, ?, ?)
-              `,
-              args: [userId, userEmail, userName, role, canvasUserId]
-            });
-            
-            console.log(`[Auth] Created new user (PII Redacted): ${canvasUserId} (${role})`);
-          }
-        } catch (err) {
-          console.error("[Auth] JIT Provisioning Error:", err);
-          // Don't block sign-in on DB errors
-        }
-      }
-      return true;
-    },
-    
-    async jwt({ token, account, profile, user }) {
-      if (account) {
-        token.accessToken = account.access_token;
-        token.refreshToken = account.refresh_token;
-      }
-      
-      if (profile) {
-        token.canvasUserId = (profile as any).id;
-        
-        // Fetch role from database
-        try {
-          // TODO: This might need to be optimized or cached
-          // but for now we follow the existing pattern
-          const dbUserResult = await db.execute({
-            sql: 'SELECT role, section FROM users WHERE canvas_user_id = ?',
-            args: [(profile as any).id?.toString()]
-          });
-          
-          if (dbUserResult.rows.length > 0) {
-            const dbUser = dbUserResult.rows[0] as any;
-            token.role = dbUser.role;
-            token.section = dbUser.section;
-          } else {
-            token.role = 'student';
-            token.section = null;
-          }
-        } catch (err) {
-          console.error('[Auth] Error fetching user role:', err);
-          token.role = 'student';
-        }
-      }
-      
+    async jwt({ token, user }) {
+      // On initial sign in, user object is available
       if (user) {
         token.id = user.id;
+        token.role = (user as any).role;
+        token.section = (user as any).section;
+        token.username = user.email; // We stored username in email field
       }
       
       return token;
@@ -127,14 +84,23 @@ export const authOptions: NextAuthOptions = {
     
     async session({ session, token }) {
       if (session.user) {
+        (session.user as any).id = token.id;
         (session.user as any).role = token.role;
         (session.user as any).section = token.section;
-        (session.user as any).id = token.id || `canvas_${token.canvasUserId}`;
-        (session.user as any).canvasUserId = token.canvasUserId;
-        (session as any).accessToken = token.accessToken;
+        (session.user as any).username = token.username;
       }
       return session;
     },
+  },
+  
+  session: {
+    strategy: "jwt",
+    maxAge: 24 * 60 * 60, // 24 hours
+  },
+  
+  pages: {
+    signIn: '/', // Redirect to home page for login
+    error: '/', // Redirect errors to home page
   },
   
   theme: {
@@ -142,21 +108,4 @@ export const authOptions: NextAuthOptions = {
   },
   
   debug: process.env.NODE_ENV === 'development',
-  
-  cookies: {
-    sessionToken: {
-      name: `next-auth.session-token`,
-      options: {
-        httpOnly: true,
-        sameSite: 'lax',
-        path: '/',
-        secure: process.env.NODE_ENV === 'production',
-      },
-    },
-  },
-  
-  pages: {
-    signIn: '/auth/signin',
-    error: '/auth/error',
-  },
 };

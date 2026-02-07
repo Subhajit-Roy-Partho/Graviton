@@ -40,3 +40,4 @@ wallet/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+passwords.csv

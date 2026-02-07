@@ -9,30 +9,13 @@ import styles from './home.module.css';
 
 export default function Home() {
   const [username, setUsername] = useState('');
-  const [showGuestForm, setShowGuestForm] = useState(false);
-  const [guestName, setGuestName] = useState('');
-  const [guestId, setGuestId] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Destructure all needed values from useAuth at the top level
-  const { login, guestLogin, user, isLoading, isMockAuth } = useAuth();
+  const { login, user, isLoading, isMockAuth } = useAuth();
   const router = useRouter();
-
-  // Load saved guest credentials on mount if "Remember Me" was checked
-  useEffect(() => {
-    const savedCredentials = localStorage.getItem('graviton_guest_credentials');
-    if (savedCredentials) {
-      try {
-        const { name, id } = JSON.parse(savedCredentials);
-        setGuestName(name);
-        setGuestId(id);
-        setRememberMe(true);
-      } catch (e) {
-        console.error('Failed to parse saved credentials', e);
-        localStorage.removeItem('graviton_guest_credentials');
-      }
-    }
-  }, []);
 
   useEffect(() => {
     if (user) {
@@ -44,28 +27,38 @@ export default function Home() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim()) return;
-    await login(username);
-  };
-
-  const handleGuestSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!guestName.trim() || !guestId.trim()) return;
+    setError('');
     
-    // Save credentials if Remember Me is checked
-    if (rememberMe) {
-      localStorage.setItem('graviton_guest_credentials', JSON.stringify({
-        name: guestName,
-        id: guestId
-      }));
-    } else {
-      localStorage.removeItem('graviton_guest_credentials');
+    if (!username.trim() || (!isMockAuth && !password.trim())) {
+      setError('Please enter both username and password');
+      return;
     }
+
+    setIsSubmitting(true);
     
-    guestLogin(guestName, guestId);
+    try {
+      await login(username, password);
+    } catch (err: any) {
+      setError(err.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  if (isLoading) return null; 
+  const handleGuestLogin = async () => {
+    setError('');
+    setIsSubmitting(true);
+    
+    try {
+      await login('guest', '');
+    } catch (err: any) {
+      setError(err.message || 'Guest login failed.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (isLoading) return null;
 
   return (
     <div className={styles.main}>
@@ -85,7 +78,7 @@ export default function Home() {
 
       <div className={styles.loginCard}>
         {isMockAuth ? (
-          /* Mock Authenticaton Form */
+          /* Mock Authentication Form */
           <>
             <form onSubmit={handleSubmit}>
               <div className={styles.inputGroup}>
@@ -113,85 +106,103 @@ export default function Home() {
             </div>
           </>
         ) : (
-          /* Canvas OIDC / Guest Login */
-          <div style={{ textAlign: 'center' }}>
-            {showGuestForm ? (
-              <form onSubmit={handleGuestSubmit}>
-                 <p className={styles.label} style={{ marginBottom: '1.5rem' }}>
-                  Guest Access
-                </p>
-                <div className={styles.inputGroup} style={{textAlign: 'left'}}>
-                  <label className={styles.label}>Full Name</label>
-                  <input 
-                    className={styles.input} 
-                    type="text" 
-                    placeholder="e.g. John Doe" 
-                    value={guestName} 
-                    onChange={e => setGuestName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className={styles.inputGroup} style={{textAlign: 'left', marginTop: '1rem'}}>
-                  <label className={styles.label}>Student ID / Email</label>
-                  <input 
-                    className={styles.input} 
-                    type="text" 
-                    placeholder="e.g. 123456789" 
-                    value={guestId} 
-                    onChange={e => setGuestId(e.target.value)}
-                    required
-                  />
-                </div>
-                <div style={{textAlign: 'left', marginTop: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
-                  <input 
-                    type="checkbox" 
-                    id="rememberMe"
-                    checked={rememberMe}
-                    onChange={e => setRememberMe(e.target.checked)}
-                    style={{width: 'auto', cursor: 'pointer'}}
-                  />
-                  <label htmlFor="rememberMe" style={{fontSize: '0.9rem', color: '#888', cursor: 'pointer'}}>
-                    Remember me
-                  </label>
-                </div>
-                <button type="submit" className={styles.button} style={{marginTop: '1.5rem'}}>
-                  Start Session
-                </button>
-                <button 
-                  type="button" 
-                  className={styles.backButton} 
-                  onClick={() => setShowGuestForm(false)}
-                  style={{marginTop: '1rem', background: 'none', border: 'none', color: '#888', cursor: 'pointer'}}
-                >
-                  Cancel
-                </button>
-              </form>
-            ) : (
-              <>
-                <p className={styles.label} style={{ marginBottom: '1.5rem' }}>
-                  Please sign in with your Canvas credentials
-                </p>
-                
-                <button onClick={() => login('')} className={styles.button}>
-                  Login with Canvas
-                </button>
+          /* Password Authentication Form */
+          <form onSubmit={handleSubmit}>
+            <p className={styles.label} style={{ marginBottom: '1.5rem', textAlign: 'center' }}>
+              Sign in to Graviton
+            </p>
 
-                <div className={styles.divider} style={{ margin: '1.5rem 0', borderTop: '1px solid #333' }}></div>
-
-                <button 
-                  onClick={() => setShowGuestForm(true)} 
-                  className={styles.button}
-                  style={{ backgroundColor: 'transparent', border: '1px solid #444' }}
-                >
-                  Continue as Guest
-                </button>
-                
-                <div className={styles.helperText} style={{ marginTop: '2rem' }}>
-                  <p>Protected by Canvas LMS</p>
-                </div>
-              </>
+            {error && (
+              <div style={{ 
+                marginBottom: '1rem', 
+                padding: '0.75rem', 
+                background: '#ff000020', 
+                border: '1px solid #ff000040',
+                borderRadius: '4px',
+                color: '#ff6b6b',
+                fontSize: '0.9rem'
+              }}>
+                {error}
+              </div>
             )}
-          </div>
+
+            <div className={styles.inputGroup}>
+              <label htmlFor="username" className={styles.label}>
+                Username
+              </label>
+              <input
+                id="username"
+                type="text"
+                className={styles.input}
+                placeholder="Enter your username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                disabled={isSubmitting}
+              />
+            </div>
+
+            <div className={styles.inputGroup} style={{ marginTop: '1rem' }}>
+              <label htmlFor="password" className={styles.label}>
+                Password
+              </label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  className={styles.input}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  disabled={isSubmitting}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: '10px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    color: '#888',
+                    cursor: 'pointer',
+                    fontSize: '0.9rem',
+                    padding: '5px'
+                  }}
+                  tabIndex={-1}
+                >
+                  {showPassword ? '🙈' : '👁️'}
+                </button>
+              </div>
+            </div>
+
+            <button 
+              type="submit" 
+              className={styles.button} 
+              style={{ marginTop: '1.5rem' }}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Signing in...' : 'Sign In'}
+            </button>
+
+            <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
+              <button 
+                type="button" 
+                onClick={() => handleGuestLogin()} 
+                className={styles.button}
+                style={{ 
+                  background: 'transparent', 
+                  border: '1px solid rgba(255,255,255,0.2)',
+                  marginTop: '0.5rem'
+                }}
+              >
+                Continue as Guest
+              </button>
+            </div>
+          </form>
         )}
       </div>
 

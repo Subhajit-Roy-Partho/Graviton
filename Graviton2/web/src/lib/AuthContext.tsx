@@ -8,8 +8,7 @@ import { SessionProvider } from "next-auth/react";
 
 interface AuthContextType {
   user: User | null;
-  login: (username: string) => Promise<void>;
-  guestLogin: (name: string, id: string) => void;
+  login: (username: string, password?: string) => Promise<void>;
   logout: () => void;
   isLoading: boolean;
   isMockAuth: boolean;
@@ -18,7 +17,6 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType>({
   user: null,
   login: async () => {},
-  guestLogin: () => {},
   logout: () => {},
   isLoading: true,
   isMockAuth: false,
@@ -32,7 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
   return (
     <SessionProvider>
-      <OIDCAuthContent>{children}</OIDCAuthContent>
+      <PasswordAuthContent>{children}</PasswordAuthContent>
     </SessionProvider>
   );
 }
@@ -62,18 +60,6 @@ function MockAuthContent({ children }: { children: React.ReactNode }) {
     setIsLoading(false);
   };
 
-  const guestLogin = (name: string, id: string) => {
-    const guest: User = {
-      id,
-      username: id,
-      name,
-      role: 'student',
-      section: 'Guest'
-    };
-    Store.login(id).catch(() => {}); // Attempt to sync if store supports it
-    setUser(guest);
-  };
-
   const logout = () => {
     Store.logout();
     setUser(null);
@@ -81,109 +67,79 @@ function MockAuthContent({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, guestLogin, logout, isLoading, isMockAuth: true }}>
+    <AuthContext.Provider value={{ user, login, logout, isLoading, isMockAuth: true }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
 // ----------------------------------------------------------------------
-// OIDC Authentication Implementation (NextAuth) -> Adjusted for Guest Support
+// Password Authentication Implementation (NextAuth with Credentials)
 // ----------------------------------------------------------------------
-function OIDCAuthContent({ children }: { children: React.ReactNode }) {
+function PasswordAuthContent({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
-  const [guestUser, setGuestUser] = useState<User | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const router = useRouter();
   
-  // Loading if session is loading AND we don't have a guest user
-  const isLoading = status === "loading" && !guestUser;
+  const isLoading = status === "loading";
 
-  // Restore guest user from localStorage on mount
-  useEffect(() => {
-    const storedGuest = localStorage.getItem('graviton_guest_user');
-    if (storedGuest) {
-      try {
-        const parsedGuest = JSON.parse(storedGuest);
-        setGuestUser(parsedGuest);
-      } catch (e) {
-        console.error('Failed to parse guest user from localStorage', e);
-        localStorage.removeItem('graviton_guest_user');
-      }
-    }
-  }, []);
-
-  // Memoize the user object to prevent effect loops in consumers
+  // Memoize the user object from session
   const memoizedUser = React.useMemo(() => {
     if (session?.user) {
       const appUser: User = {
         id: (session.user as any).id || session.user.email || 'unknown',
-        username: session.user.email || 'unknown',
-        name: session.user.name || (session.user as any).given_name || (session.user as any).preferred_username || session.user.email || 'User',
+        username: (session.user as any).username || session.user.email || 'unknown',
+        name: session.user.name || 'User',
         role: (session.user as any).role || 'student', 
         section: (session.user as any).section,
       };
-      // Side effect in render is generally bad, but keeping for now as per original logic
-      // Ideally this should be in a separate useEffect, but we'll leave it to minimize changes
-      Store.login(appUser.username).catch(() => {});
       return appUser;
-    } else if (guestUser) {
-      return guestUser;
     }
     return null;
-  }, [session, guestUser]);
+  }, [session]);
 
   useEffect(() => {
-    // Sync local state with memoized result
     setUser(memoizedUser);
-    
-    if (session?.user) {
-       setGuestUser(null); // Clear guest if real login occurs
-       localStorage.removeItem('graviton_guest_user');
-    }
-  }, [memoizedUser, session]);
+  }, [memoizedUser]);
 
-  const login = async () => {
-    await signIn('oci'); // Actually 'canvas' now in authOptions but the ID might still be 'oci' or changed
-  };
+  const login = async (username: string, password?: string) => {
+    // Handle guest login via NextAuth with special guest credential
+    if (username === 'guest') {
+      const result = await signIn('credentials', {
+        username: 'guest',
+        password: 'guest', // Special guest password
+        redirect: false,
+      });
 
-  const guestLogin = (name: string, id: string) => {
-    const guest: User = {
-      id,
-      username: id,
-      name,
-      role: 'student',
-      section: 'Guest'
-    };
-    // Persist guest to localStorage for refresh endurance
-    localStorage.setItem('graviton_guest_user', JSON.stringify(guest));
-    setGuestUser(guest);
-  };
-
-  const logout = async () => {
-    if (guestUser) {
-      setGuestUser(null);
-      localStorage.removeItem('graviton_guest_user'); // Clear from storage
-      router.push('/');
+      if (result?.error) {
+        throw new Error(result.error);
+      }
       return;
     }
 
-    // 1. Get ID Token from session (if available) before it's cleared
-    const idToken = (session as any)?.id_token;
-    
-    // 2. Clear local session tokens
-    await signOut({ redirect: false });
-    
-    // 3. Redirect to Server-Side Route for OCI Logout, passing the token
-    let logoutUrl = '/api/auth/federated-logout';
-    if (idToken) {
-      logoutUrl += `?id_token_hint=${encodeURIComponent(idToken)}`;
+    // Regular password authentication
+    if (!password) {
+      throw new Error("Password is required");
     }
-    window.location.href = logoutUrl;
+
+    const result = await signIn('credentials', {
+      username,
+      password,
+      redirect: false,
+    });
+
+    if (result?.error) {
+      throw new Error(result.error);
+    }
+  };
+
+  const logout = async () => {
+    await signOut({ redirect: false });
+    router.push('/');
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, guestLogin, logout, isLoading, isMockAuth: false }}>
+    <AuthContext.Provider value={{ user, login, logout, isLoading, isMockAuth: false }}>
       {children}
     </AuthContext.Provider>
   );

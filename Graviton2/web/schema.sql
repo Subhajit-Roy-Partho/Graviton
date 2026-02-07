@@ -17,6 +17,7 @@ CREATE TABLE users (
     id TEXT PRIMARY KEY,
     username TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL,
+    password_hash TEXT,
     role TEXT CHECK (
         role IN ('student', 'ta', 'professor')
     ),

@@ -12,7 +12,9 @@
   },
   "dependencies": {
     "@libsql/client": "^0.17.0",
+    "@types/bcryptjs": "^2.4.6",
     "axios": "^1.7.9",
+    "bcryptjs": "^3.0.3",
     "better-sqlite3": "^11.8.1",
     "dotenv": "^17.2.3",
     "jspdf": "^4.0.0",

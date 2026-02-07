@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/authOptions';
 import { db, generateUUID } from '@/lib/db';
 import { uploadSubmissionFile } from '@/lib/canvasApi';
 import { recordSubmissionAttempt } from '@/lib/dataApi';
@@ -21,6 +23,26 @@ export async function GET(
 ) {
   try {
     const { labId, studentId } = await params;
+
+    // Verify session and access control
+    const session = await getServerSession(authOptions);
+    if (!session?.user) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+
+    const userId = (session.user as any).id;
+    const userRole = (session.user as any).role;
+
+    // Students can only access their own data
+    if (userRole === 'student' && userId !== studentId) {
+      return NextResponse.json(
+        { error: 'Forbidden: You can only access your own submissions' },
+        { status: 403 }
+      );
+    }
 
     // Get max attempts from env
     const maxAttempts = parseInt(process.env.MAX_ATTEMPTS_PER_LAB || '0');
@@ -101,6 +123,26 @@ export async function POST(
     const { labId, studentId } = await params;
     const body = await req.json();
     const { answers, section, timeSpent = 0 } = body;
+
+    // Verify session and access control
+    const session = await getServerSession(authOptions);
+    if (!session?.user) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+
+    const userId = (session.user as any).id;
+    const userRole = (session.user as any).role;
+
+    // Students can only submit their own data
+    if (userRole === 'student' && userId !== studentId) {
+      return NextResponse.json(
+        { error: 'Forbidden: You can only submit your own work' },
+        { status: 403 }
+      );
+    }
 
     const maxAttempts = parseInt(process.env.MAX_ATTEMPTS_PER_LAB || '0');
 
