@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { Store } from '@/lib/store';
-import { Lab, Submission } from '@/lib/types';
+import { Lab } from '@/lib/types';
 import styles from '@/app/dashboard.module.css';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
@@ -15,14 +15,21 @@ interface LabAttemptInfo {
   maxAttempts: number;
   canResubmit: boolean;
   hasSubmission: boolean;
+  status?: 'draft' | 'submitted' | 'graded';
+  totalScore?: number | null;
+  maxScore?: number | null;
+  feedback?: string | null;
 }
 
 export default function StudentDashboard() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
-  const [labs, setLabs] = useState<Lab[]>([]);
-  const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [attemptInfo, setAttemptInfo] = useState<Record<string, LabAttemptInfo>>({});
+  const labs: Lab[] = useMemo(() => Store.getLabs(), []);
+  const localSubmissions = useMemo(() => {
+    if (!user) return [];
+    return Store.getSubmissions(user.id);
+  }, [user]);
 
   useEffect(() => {
     if (!isLoading && (!user || user.role !== 'student')) {
@@ -30,13 +37,6 @@ export default function StudentDashboard() {
       return;
     }
   }, [user, isLoading, router]);
-
-  useEffect(() => {
-    if (user) {
-      setLabs(Store.getLabs());
-      setSubmissions(Store.getSubmissions(user.id));
-    }
-  }, [user]);
 
   // Fetch attempt info for all labs
   useEffect(() => {
@@ -53,10 +53,14 @@ export default function StudentDashboard() {
               const data = await res.json();
               infos[lab.id] = {
                 labId: lab.id,
-                attemptCount: data.submission?.attempt_count || 0,
+                attemptCount: data.submission?.attemptCount ?? data.submission?.attempt_count ?? 0,
                 maxAttempts: data.maxAttempts || 2,
                 canResubmit: data.canResubmit !== false,
-                hasSubmission: !!data.submission
+                hasSubmission: !!data.submission,
+                status: data.submission?.status,
+                totalScore: data.submission?.totalScore ?? null,
+                maxScore: data.submission?.maxScore ?? null,
+                feedback: data.submission?.feedback ?? null
               };
             }
           } catch (err) {
@@ -84,15 +88,16 @@ export default function StudentDashboard() {
 
       <div className={styles.grid}>
         {labs.map(lab => {
-          const sub = submissions.find(s => s.labId === lab.id);
-          const status = sub ? sub.status : 'new';
+          const sub = localSubmissions.find(s => s.labId === lab.id);
           const attempts = attemptInfo[lab.id];
+          const status = attempts?.status || (sub ? sub.status : 'new');
           
           return (
             <div key={lab.id} className={styles.card}>
               <div className={styles.cardHeader}>
                 <span className={styles.labTitle}>{lab.title}</span>
                 <span className={`${styles.status} ${
+                  status === 'graded' ? styles.statusGraded :
                   status === 'submitted' ? styles.statusSubmitted : 
                   status === 'draft' ? styles.statusDraft : styles.statusNew
                 }`}>
@@ -101,9 +106,14 @@ export default function StudentDashboard() {
               </div>
               <div className={styles.cardBody}>
                 Some description about the lab could go here.
-                {sub?.score !== undefined && (
+                {attempts?.totalScore !== undefined && attempts?.totalScore !== null && (
                   <div style={{ marginTop: '1rem', color: 'var(--text-main)' }}>
-                    Score: <strong>{sub.score} / 100</strong>
+                    Total Score: <strong>{attempts.totalScore}{attempts.maxScore ? ` / ${attempts.maxScore}` : ''}</strong>
+                  </div>
+                )}
+                {attempts?.feedback && attempts.feedback.trim() !== '' && (
+                  <div className={styles.commentBox}>
+                    <strong>Comments:</strong> {attempts.feedback}
                   </div>
                 )}
                 {attempts && attempts.hasSubmission && (
@@ -121,7 +131,7 @@ export default function StudentDashboard() {
               </div>
               <div className={styles.cardFooter}>
                 <Link href={`/student/lab/${lab.id}`} className={styles.actionBtn}>
-                   {status === 'submitted' ? 'View Submission' : 'Start / Continue'} →
+                   {status === 'submitted' || status === 'graded' ? 'View Submission' : 'Start / Continue'} →
                 </Link>
                 {attempts?.hasSubmission && (
                   <Link href={`/student/lab/${lab.id}`} className={styles.secondaryBtn}>

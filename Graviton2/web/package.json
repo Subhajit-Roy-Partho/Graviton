@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "init-db": "node scripts/init-db.js",
-    "db:deploy": "node scripts/deploy-db.js"
+    "db:deploy": "node scripts/deploy-db.js",
+    "grade:lab1": "node scripts/grade-lab1.js --first",
+    "grade:lab1:all": "node scripts/grade-lab1.js --all-lab1",
+    "canvas:post-grades": "node scripts/post-grades-to-canvas.js"
   },
   "dependencies": {
     "@libsql/client": "^0.17.0",
@@ -23,7 +26,8 @@
     "next-auth": "^4.24.13",
     "pdf-parse": "^1.1.1",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "yaml": "^2.8.2"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.12",

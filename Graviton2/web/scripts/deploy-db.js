@@ -86,6 +86,25 @@ async function main() {
       )
     `);
     console.log('  ✓ Verified/Created submission_sections table');
+
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS grading_runs (
+        id TEXT PRIMARY KEY,
+        submission_id TEXT NOT NULL,
+        lab_id TEXT NOT NULL,
+        student_id TEXT NOT NULL,
+        rubric_version TEXT,
+        llm_model TEXT,
+        llm_base_url TEXT,
+        status TEXT CHECK (status IN ('success', 'partial', 'failed')),
+        total_score REAL,
+        max_score REAL,
+        error_text TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE CASCADE
+      )
+    `);
+    console.log('  ✓ Verified/Created grading_runs table');
     
     // Create student_analytics table
     await db.execute(`
@@ -121,6 +140,9 @@ async function main() {
     
     await db.execute('CREATE INDEX IF NOT EXISTS idx_submissions_student ON submissions(student_id)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_submissions_lab ON submissions(lab_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sub_sections_submission ON submission_sections(submission_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_grading_runs_submission ON grading_runs(submission_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_grading_runs_lab ON grading_runs(lab_id)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_analytics_student ON student_analytics(student_id)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_analytics_lab ON student_analytics(lab_id)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_attendance_student ON attendance(student_id)');

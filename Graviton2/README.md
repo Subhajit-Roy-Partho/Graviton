@@ -223,3 +223,17 @@ Same as original Graviton project.
 ## Support
 
 For issues or questions, please contact the development team or file an issue in the repository.
+
+
+<!-- The current codebase is an web app which is made to accept submission for students and now I want to process the
+  submission by students and grade it through LLM. The LLM will be running locally at http://localhost:4141/ and use gpt-5
+  mini model to evaluate the responses. You have to get the responses from the TURSO cloud evaluate it and provide score
+  for each section. If needed create a new table in the Turso to record your marks distribution and if it is not full
+  score provide comments. Can you try it out with the first lab. The worksheet is at Graviton2/Worksheet/
+  Lab_1_Measurements of a Table - Worksheet.docx and manual is Graviton2/Worksheet/Lab Manual Measurements of a Table.pdf.
+  I created a rubrics at Graviton2/Submission/MeasurementOfTable/main.yaml, if needed you may change it. Now divide each
+  section generate a prompt with question and student's response something like
+ 
+  [Pasted Content 2191 chars]
+ 
+  Get the grade and comment from grader and store it and post everything to the TURSO database. -->

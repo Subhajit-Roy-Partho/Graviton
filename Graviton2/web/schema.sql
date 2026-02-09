@@ -77,6 +77,24 @@ CREATE TABLE submission_sections (
     CONSTRAINT fk_sub_section_submission FOREIGN KEY (submission_id) REFERENCES submissions (id) ON DELETE CASCADE
 );
 
+-- GRADING_RUNS Table
+-- Stores metadata for each automated grading execution.
+CREATE TABLE grading_runs (
+    id TEXT PRIMARY KEY,
+    submission_id TEXT NOT NULL,
+    lab_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    rubric_version TEXT,
+    llm_model TEXT,
+    llm_base_url TEXT,
+    status TEXT CHECK (status IN ('success', 'partial', 'failed')),
+    total_score REAL,
+    max_score REAL,
+    error_text TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_grading_run_submission FOREIGN KEY (submission_id) REFERENCES submissions (id) ON DELETE CASCADE
+);
+
 -- ===================================================================================
 -- 3. PERMISSIONS & ROLES (Not needed for SQLite/Turso)
 -- ===================================================================================

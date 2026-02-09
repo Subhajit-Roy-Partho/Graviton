@@ -11,8 +11,10 @@ grading:
       keys: 
         - obj_concepts
       description: |
-        - 1 pt: Mentions learning about measurement tools (ruler/meter stick) and significant figures.
-        - 1 pt: Mentions statistical concepts: Mean, Standard Deviation, and Normal Distribution.
+        Student-friendly grading:
+        - Award up to 1 pt for mentioning the lab goal around measurements/uncertainty/significant figures/precision vs accuracy (any close wording is acceptable).
+        - Award up to 1 pt for mentioning at least one relevant statistical idea (mean, standard deviation, normal distribution, spread, repeated trials).
+        - Give partial credit when the response is conceptually correct but incomplete.
     
     wooden_measurements:
       title: "Wooden Stick Measurements"
@@ -25,9 +27,11 @@ grading:
         - data_wooden_0_2
         - data_wooden_1_2
       description: |
-        - 1 pt: All data points (Length and Width) are recorded for all trials.
-        - 1 pt: Values are realistic for a table (e.g., Length > Width, reasonable magnitude in cm).
-        - 1 pt: Units are consistent (implied cm).
+        Student-friendly grading:
+        - Up to 1 pt for completion: most required entries are present (minor missing cell(s) can still earn partial credit).
+        - Up to 1 pt for reasonableness: values are generally plausible for table dimensions; small inconsistencies should not zero this criterion.
+        - Up to 1 pt for units/format consistency: accept implied cm and minor formatting issues.
+        - Prefer partial deductions over all-or-nothing.
 
     uncertainty_wooden:
       title: "Uncertainty Calculation (Wooden Stick)"
@@ -35,8 +39,10 @@ grading:
       keys:
         - calc_uncertainty_wooden
       description: |
-        - 1 pt: Correct formula for standard deviation of the mean (Standard Error) used: sigma_mean = sigma / sqrt(N).
-        - 1 pt: Calculation logic is shown or values are consistent with data.
+        Student-friendly grading:
+        - Up to 1 pt if the student attempts the correct uncertainty idea for standard error (sigma_mean = sigma/sqrt(N)) or a clearly equivalent expression.
+        - Up to 1 pt for showing calculation logic and mostly consistent numbers.
+        - If method is correct but arithmetic is slightly off, award substantial partial credit.
 
     std_dev_distribution:
       title: "Standard Deviation & Normal Distribution"
@@ -48,8 +54,11 @@ grading:
         - data_std_dist_1_0
         - data_std_dist_1_1
       description: |
-        - 2 pts: Correctly identifies the number/percentage of data points falling within 1-sigma measurement.
-        - 2 pts: Correctly identifies the number/percentage of data points falling within 2-sigma measurement.
+        Student-friendly grading:
+        - Up to 2 pts for 1-sigma interpretation/calculation (counts or percentages accepted).
+        - Up to 2 pts for 2-sigma interpretation/calculation.
+        - Accept rounding differences and small counting mismatches.
+        - Give partial credit if either width or length is correctly handled even when the other is incomplete.
 
     area_estimation:
       title: "Area Estimation (Wooden Stick)"
@@ -57,7 +66,9 @@ grading:
       keys:
         - area_est
       description: |
-        - 1 pt: Correctly calculates Area = Length * Width using the mean values from wooden stick measurements.
+        Student-friendly grading:
+        - Award 1 pt when student clearly applies Area = Length * Width using wooden-stick mean values.
+        - Award partial credit if setup is correct but minor arithmetic or formatting error appears.
 
     meter_measurements:
       title: "Meter Stick Measurements"
@@ -68,8 +79,10 @@ grading:
         - data_meter_0_1  # Uncertainty Length
         - data_meter_1_1  # Uncertainty Width
       description: |
-        - 1 pt: Records Length and Width with higher precision than wooden stick.
-        - 1 pt: Records reasonable uncertainty (e.g., 0.1 cm or 0.05 cm).
+        Student-friendly grading:
+        - Up to 1 pt for recording measured length/width with reasonably higher precision than wooden-stick estimates.
+        - Up to 1 pt for including plausible instrument uncertainty (close values acceptable, e.g., around mm-scale).
+        - Do not heavily penalize minor notation/decimal formatting differences.
 
     area_calculation:
       title: "Area Calculation (Meter Stick)"
@@ -77,7 +90,9 @@ grading:
       keys:
         - area_calc
       description: |
-        - 1 pt: Correctly calculates Area = Length * Width using meter stick measurements.
+        Student-friendly grading:
+        - Award 1 pt if the student uses correct method Area = Length * Width for meter-stick values.
+        - If method is correct but final number has small arithmetic/rounding slip, award substantial partial credit.
 
     error_propagation:
       title: "Error Propagation"
@@ -85,9 +100,11 @@ grading:
       keys:
         - calc_error_prop
       description: |
-        - 1 pt: correct formula for relative uncertainty in Area: sqrt((dL/L)^2 + (dW/W)^2).
-        - 1 pt: Correct substitution of values.
-        - 1 pt: Final result is consistent with inputs.
+        Student-friendly grading:
+        - Up to 1 pt for correct propagation formula idea: sqrt((dL/L)^2 + (dW/W)^2) (or equivalent).
+        - Up to 1 pt for mostly correct substitution/setup.
+        - Up to 1 pt for a reasonable final result.
+        - If formula and setup are right, keep deductions light for arithmetic slips.
 
     discrepancy_uncertainty:
       title: "Discrepancy & Relative Uncertainty"
@@ -96,8 +113,10 @@ grading:
         - percent_discrepancy
         - relative_uncertainty
       description: |
-        - 1 pt: Valid calculation of Percent Discrepancy between the two area methods.
-        - 1 pt: Valid calculation of Relative Uncertainty.
+        Student-friendly grading:
+        - Up to 1 pt for a valid percent discrepancy attempt between A_est and A_theor (equivalent forms accepted).
+        - Up to 1 pt for a valid relative uncertainty attempt.
+        - Allow minor numeric/rounding variation.
 
     conclusion:
       title: "Conclusion"
@@ -105,7 +124,9 @@ grading:
       keys:
         - conclusion
       description: |
-        - 1 pt: States whether the experimental data is normally distributed.
-        - 1 pt: Compares the two methods (Wooden vs Meter stick) - do they agree?
-        - 1 pt: Discusses overlap of uncertainty ranges.
-        - 1 pt: Mentions accuracy/precision or sources of error correctly.
+        Student-friendly grading:
+        - Up to 1 pt: states whether data appears normally distributed.
+        - Up to 1 pt: compares wooden-stick and meter-stick methods/results.
+        - Up to 1 pt: discusses uncertainty overlap or agreement confidence.
+        - Up to 1 pt: mentions accuracy/precision and/or plausible error sources.
+        - Award partial credit for clear conceptual discussion even if terminology is imperfect.

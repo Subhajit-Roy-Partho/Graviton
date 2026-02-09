@@ -12,6 +12,27 @@ interface RouteParams {
   }>;
 }
 
+interface SessionUser {
+  id: string;
+  role: 'student' | 'ta' | 'professor';
+}
+
+interface SubmissionRow {
+  id: string;
+  labId: string;
+  studentId: string;
+  section: string | null;
+  answers: string | null;
+  status: 'draft' | 'submitted' | 'graded';
+  attemptCount: number;
+  totalScore: number | null;
+  feedback: string | null;
+  canvasFileId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  maxScore?: number | null;
+}
+
 /**
  * GET /api/grade/submission/[labId]/[studentId]
  * Fetches submission status including attempt count
@@ -33,8 +54,9 @@ export async function GET(
       );
     }
 
-    const userId = (session.user as any).id;
-    const userRole = (session.user as any).role;
+    const sessionUser = session.user as unknown as SessionUser;
+    const userId = sessionUser.id;
+    const userRole = sessionUser.role;
 
     // Students can only access their own data
     if (userRole === 'student' && userId !== studentId) {
@@ -52,6 +74,7 @@ export async function GET(
       const result = await db.execute({
         sql: `
           SELECT 
+            id,
             lab_id as labId,
             student_id as studentId,
             section,
@@ -69,7 +92,7 @@ export async function GET(
         args: [labId, studentId]
       });
       
-      const submission = result.rows[0] as any;
+      const submission = result.rows[0] as unknown as SubmissionRow | undefined;
 
       if (!submission) {
         // No submission yet
@@ -83,6 +106,23 @@ export async function GET(
 
       // Parse JSON answers
       submission.answers = submission.answers ? JSON.parse(submission.answers) : {};
+      submission.maxScore = null;
+
+      // Fetch max score from section-level grading if present
+      const maxScoreResult = await db.execute({
+        sql: `
+          SELECT COALESCE(SUM(total_score), 0) as maxScore
+          FROM submission_sections
+          WHERE submission_id = ?
+        `,
+        args: [submission.id]
+      });
+
+      const maxScoreRow = maxScoreResult.rows[0] as { maxScore: number | string } | undefined;
+      const maxScore = Number(maxScoreRow?.maxScore || 0);
+      if (maxScore > 0) {
+        submission.maxScore = maxScore;
+      }
 
       const canResubmit = maxAttempts === 0 || submission.attemptCount < maxAttempts;
 
@@ -133,8 +173,9 @@ export async function POST(
       );
     }
 
-    const userId = (session.user as any).id;
-    const userRole = (session.user as any).role;
+    const sessionUser = session.user as unknown as SessionUser;
+    const userId = sessionUser.id;
+    const userRole = sessionUser.role;
 
     // Students can only submit their own data
     if (userRole === 'student' && userId !== studentId) {
