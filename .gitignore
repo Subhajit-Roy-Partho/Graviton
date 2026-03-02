@@ -1,24 +1,57 @@
-# submissions/
+# =============================================================================
+# Environment & Secrets
+# =============================================================================
 .env
-*.db
-*.csv
+.env.local
+.env.*.local
+
+# =============================================================================
+# Python
+# =============================================================================
 .venv
-*.log
-*.png
-*.ppm
-submissions
-models.txt
+venv/
+.Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
-# *.yaml
-# *.yml
-.Python
-reports
-!reports/physics_lab_grading.db
-!Course/NewtonLaws/PostLab _Newton's Laws_ Quiz Student Analysis Report.csv
-report.html
+*.egg-info/
+dist/
+build/
+
+# =============================================================================
+# Node.js / Next.js
+# =============================================================================
+node_modules/
+.next/
+out/
+.turbo/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# =============================================================================
+# macOS
+# =============================================================================
 .DS_Store
-downloads
-json_output
+
+# =============================================================================
+# Project output & generated files
+# =============================================================================
+*.db
+*.log
+*.png
+*.ppm
+models.txt
+report.html
+reports/
+!reports/physics_lab_grading.db
+downloads/
+json_output/
+
+# =============================================================================
+# Submissions & data
+# =============================================================================
+submissions/
+*.csv
+!Course/NewtonLaws/PostLab _Newton's Laws_ Quiz Student Analysis Report.csv

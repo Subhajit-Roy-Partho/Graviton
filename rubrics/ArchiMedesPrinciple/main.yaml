@@ -1,0 +1,149 @@
+course: "Archimedes' Principle"
+course_id: 250811
+assignment_id: ~
+
+grading:
+  total_points: 30
+
+  rubric:
+    objective:
+      title: "Objective"
+      points: 3
+      keys:
+        - obj_concepts
+      description: |
+        Student-friendly grading:
+        - 1 pt for mentioning Archimedes' Principle or buoyant force.
+        - 1 pt for mentioning measurement of density or volume by water displacement.
+        - 1 pt for mentioning comparison of buoyant force calculation methods.
+        - Accept paraphrased language; partial credit for partially complete objectives.
+
+    data_part1:
+      title: "Part 1: Archimedes' Principle Data"
+      points: 5
+      keys:
+        - catch_can_mass
+        - data_part1_0_0
+        - data_part1_0_1
+        - data_part1_0_2
+        - data_part1_0_3
+        - data_part1_1_0
+        - data_part1_1_1
+        - data_part1_1_2
+        - data_part1_1_3
+      description: |
+        Student-friendly grading:
+        - 1 pt for recording the catch can mass.
+        - 2 pts for rubber stopper data (all 4 columns filled with plausible values).
+        - 2 pts for wood cube data (all 4 columns filled with plausible values).
+        - Weight in air should be positive; apparent weight should be less than weight in air.
+        - Minor rounding or unit issues should get partial credit.
+
+    data_part2:
+      title: "Part 2: Golf Ball Data"
+      points: 2
+      keys:
+        - data_part2_0_0
+        - data_part2_0_1
+        - data_part2_0_2
+      description: |
+        Student-friendly grading:
+        - 1 pt for recording mass and weight in air.
+        - 1 pt for recording apparent weight (should be less than weight in air).
+        - Values should be physically plausible for a golf ball (~46 g).
+
+    data_part3:
+      title: "Part 3: Mass Prediction Data"
+      points: 3
+      keys:
+        - data_part3_0_0
+        - data_part3_0_1
+        - data_part3_0_2
+        - data_part3_0_3
+      description: |
+        Student-friendly grading:
+        - 1 pt for mass of golf ball and mass of beaker + water.
+        - 1 pt for a prediction that is the sum of golf ball mass + beaker/water mass.
+        - 1 pt for recording the experimental mass (should be close to the prediction).
+        - Accept minor deviations.
+
+    analysis_buoyancy:
+      title: "Buoyancy Calculations"
+      points: 4
+      keys:
+        - analysis_buoyancy
+      description: |
+        Student-friendly grading:
+        - 1 pt for calculating Fb using Eq(5): Fb = W_air - W_apparent.
+        - 1 pt for calculating Fb using Eq(8): Fb = ρ_water × V_displaced × g.
+        - 1 pt for calculating Fb using Eq(9): Fb = weight of displaced water.
+        - 1 pt for calculating percent discrepancies between the methods.
+        - Award partial credit for correct formulas with arithmetic errors.
+
+    analysis_density:
+      title: "Density Calculation"
+      points: 3
+      keys:
+        - analysis_density
+      description: |
+        Student-friendly grading:
+        - 1 pt for using buoyancy to find the volume of the golf ball.
+        - 1 pt for calculating density = mass / volume.
+        - 1 pt for finding percent discrepancy with the theoretical density.
+        - Accept reasonable experimental variation (~1000–1200 kg/m³ for a golf ball).
+
+    analysis_balance:
+      title: "Balance Reading Explanation"
+      points: 2
+      keys:
+        - analysis_balance
+      description: |
+        Student-friendly grading:
+        - 1 pt for explaining that the balance reads the total weight of water + beaker + buoyant reaction force.
+        - 1 pt for showing the calculation: reading = (mass of beaker + water + golf ball) × g or equivalent.
+        - Award partial credit for partially correct reasoning.
+
+    results_buoyancy:
+      title: "Buoyancy Results Table"
+      points: 3
+      keys:
+        - results_buoyancy_0_0
+        - results_buoyancy_0_1
+        - results_buoyancy_0_2
+        - results_buoyancy_0_3
+        - results_buoyancy_0_4
+        - results_buoyancy_1_0
+        - results_buoyancy_1_1
+        - results_buoyancy_1_2
+        - results_buoyancy_1_3
+        - results_buoyancy_1_4
+      description: |
+        Student-friendly grading:
+        - 1 pt for rubber stopper row completely filled.
+        - 1 pt for wood cube row completely filled.
+        - 1 pt for values consistent with the analysis section.
+        - Minor arithmetic differences from analysis are acceptable.
+
+    results_density:
+      title: "Density Results Table"
+      points: 2
+      keys:
+        - results_density_0_0
+        - results_density_0_1
+        - results_density_0_2
+      description: |
+        Student-friendly grading:
+        - 1 pt for reporting experimental and theoretical densities.
+        - 1 pt for percent discrepancy consistent with analysis.
+
+    conclusion:
+      title: "Discussion and Conclusion"
+      points: 3
+      keys:
+        - conclusion
+      description: |
+        Student-friendly grading:
+        - 1 pt for discussing whether the three buoyant force methods agree.
+        - 1 pt for discussing sources of error (surface tension, air bubbles, measurement precision).
+        - 1 pt for concluding whether the objective was achieved.
+        - Award partial credit for any substantive reflection.

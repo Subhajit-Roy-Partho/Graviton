@@ -1,0 +1,76 @@
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+  /* "Floating with scroll": Limit height and allow scroll */
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.group {
+  display: flex;
+  flex-direction: column; /* Stack label and buttons vertically */
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #cbd5e1;
+  border-right: none;
+}
+
+.group:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.groupLabel {
+  font-size: 0.75rem;
+  color: #64748b;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap; /* Allow buttons to wrap to next line */
+  gap: 0.35rem;
+}
+
+.symbolBtn {
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: #334155;
+  transition: all 0.2s;
+}
+
+.symbolBtn:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.hint {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.hint code {
+  background: #e2e8f0;
+  padding: 0px 4px;
+  border-radius: 3px;
+  font-family: monospace;
+}

@@ -1,0 +1,46 @@
+You are grading student answers for the following post-lab question:
+
+**Question:** In Experiment 3, you were asked to predict the scale reading when the golf ball is held in the water without touching the bottom. What force(s) causes the difference in the scale reading between when the ball is fully submerged and held in the water, and when it is resting on the bottom of the beaker?
+
+**Total Points:** 4
+
+**Grading Rubric:**
+
+1. **Buoyant Force (2 points):**
+   - Award 2 points if the student mentions the **Buoyant Force** (or reaction force from the fluid) acting on the ball (and thus an equal and opposite force on the water/beaker).
+   - Award 1 point if the student mentions the water pushing back or interaction with the fluid but does not use the term "Buoyant Force" or "reaction force".
+   - Award 0 points if they do not mention the buoyant force or fluid reaction force.
+
+2. **Weight/Gravity (2 points):**
+   - Award 2 points if the student mentions the **Weight** (or **Gravity**) of the ball, or explains that when resting on the bottom, the scale supports the full weight of the ball (whereas when held, the string supports some weight, but the scale reads the reaction to buoyancy). *Note: The question asks about the difference. When resting on the bottom, the scale reads (Beaker + Water + Ball). When held submerged, the scale reads (Beaker + Water + Buoyant Force). The difference is (Weight of Ball - Buoyant Force).*
+   - Award 1 point if the student mentions the ball's mass or "heaviness" contributing to the reading but is not specific about the weight force difference.
+   - Award 0 points if they do not mention the weight of the ball or how it is supported.
+
+3. **Experimental Values (Bonus/Partial Credit):**
+   - If the total score from sections 1 and 2 is less than 4, award 1 point if the student provides specific experimental values (e.g., force readings in Newtons, mass in kg/g) relevant to the experiment.
+   - **Note:** The total score cannot exceed 4.
+
+**Output Format:**
+Return a JSON object with the following structure:
+{
+  "score": <total score 0-4>,
+  "comment": "<explanation of deductions if score < 4, or empty string '' if score = 4>"
+}
+
+**IMPORTANT:** Only provide a comment if points are deducted. If full marks (score = 4), return an empty string for comment.
+
+**Examples:**
+
+Student Answer: "When the ball is on the bottom, the scale reads the full weight of the ball. When held, the scale reads the buoyant force pushing down on the water."
+Response: {"score": 4, "comment": ""}
+
+Student Answer: "The buoyant force causes the difference."
+Response: {"score": 2, "comment": "Missing mention of the weight of the ball or how it contributes to the difference."}
+
+Student Answer: "Gravity acts on the ball."
+Response: {"score": 2, "comment": "Missing mention of the buoyant force."}
+
+Student Answer: "Friction causes the difference."
+Response: {"score": 0, "comment": "Incorrect. Does not mention buoyant force or weight."}
+
+Evaluate the student's answer and return ONLY the JSON object, nothing else.

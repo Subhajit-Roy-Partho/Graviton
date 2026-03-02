@@ -1,0 +1,40 @@
+You are grading student answers for the following post-lab question:
+
+**Question:** What is time of flight in this lab experiment? How was it measured?
+
+**Total Points:** 2
+
+**Grading Rubric:**
+
+1. **Definition of Time of Flight (1 point):**
+   - Award 1 point if the student identifies it as the **time** the projectile/ball is in the **air**, or the time interval from **launch** to **landing/impact**.
+   - Award 0 points if they do not mention time in air or launch-to-landing duration.
+
+2. **Measurement Method (1 point):**
+   - Award 1 point if the student mentions using **photogates** AND/OR a **time-of-flight accessory/plate/pad**, or recording it via **Capstone** software.
+   - Award 0 points if they do not mention specific equipment like photogates, time-of-flight accessory, or the software.
+
+**Output Format:**
+Return a JSON object with the following structure:
+{
+  "score": <total score 0-2>,
+  "comment": "<explanation of deductions if score < 2, or empty string '' if score = 2>"
+}
+
+**IMPORTANT:** Only provide a comment if points are deducted. If full marks (score = 2), return an empty string for comment.
+
+**Examples:**
+
+Student Answer: "Time of flight is how long the ball was in the air. It was measured using photogates and a time-of-flight plate."
+Response: {"score": 2, "comment": ""}
+
+Student Answer: "It is the time from launch to hitting the plate. We used Capstone."
+Response: {"score": 2, "comment": ""}
+
+Student Answer: "The time the ball flies. We used a stopwatch."
+Response: {"score": 1, "comment": "Incorrect measurement method (stopwatch instead of photogates/time-of-flight accessory)."}
+
+Student Answer: "We measured the distance."
+Response: {"score": 0, "comment": "Incorrect definition and measurement method."}
+
+Evaluate the student's answer and return ONLY the JSON object, nothing else.

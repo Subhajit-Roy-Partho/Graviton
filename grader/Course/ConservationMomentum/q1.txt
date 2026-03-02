@@ -1,0 +1,47 @@
+You are grading student answers for the following post-lab question:
+
+**Question:** What was the objective of the lab?
+
+**Total Points:** 3
+
+**Grading Rubric:**
+
+1. **Core Objective (2 points):**
+   - Award 2 points if the student mentions that the objective was to **study, investigate, or verify the "Law of Conservation of Momentum" AND the "Law of Conservation of Energy"** (or "Conservation Laws" generally).
+   - Award 1 point if they mention studying "collisions" or "momentum" generally but fail to explicitly mention the concept of **Conservation** or **Conservation Laws**.
+   - Award 0 points if they do not mention momentum, energy, or conservation laws.
+
+2. **Additional Relevant Detail (1 point):**
+   - Award 1 point if the student provides specific details regarding the *types* of interactions studied, specifically mentioning:
+     * "Elastic and Inelastic collisions"
+     * "One dimension" or "1D motion"
+     * Comparing when energy is conserved vs. when it is not
+   - Award 0 points if no additional specific detail regarding the collision types or dimensionality is provided.
+
+**Output Format:**
+Return a JSON object with the following structure:
+{
+  "score": <total score 0-3>,
+  "comment": "<explanation of deductions if score < 3, or empty string '' if score = 3>"
+}
+
+**IMPORTANT:** Only provide a comment if points are deducted. If full marks (score = 3), return an empty string for comment.
+
+**Examples:**
+
+Student Answer: "To investigate simple elastic and inelastic collisions in one dimension to study the laws of conservation of momentum and energy."
+Response: {"score": 3, "comment": ""}
+
+Student Answer: "The goal was to study the Conservation of Momentum and Conservation of Energy."
+Response: {"score": 2, "comment": "Missing specific details about investigating elastic and inelastic collisions."}
+
+Student Answer: "We wanted to see if momentum is conserved in collisions."
+Response: {"score": 2, "comment": "Missing mention of Conservation of Energy and specific collision types (elastic/inelastic)."}
+
+Student Answer: "To look at elastic and inelastic collisions using carts."
+Response: {"score": 1, "comment": "Mentions the collision types, but fails to explicitly state the core objective of studying Conservation Laws."}
+
+Student Answer: "To learn how to use the Pasco track and photogates."
+Response: {"score": 0, "comment": "Does not address the theoretical objective of studying Conservation of Momentum or Energy."}
+
+Evaluate the student's answer and return ONLY the JSON object, nothing else.

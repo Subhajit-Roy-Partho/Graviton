@@ -1,0 +1,49 @@
+Here is the grading rubric for **Question 2**, based on the specific procedure outlined in the lab manual (Steps 4 and 5).
+
+**Question:** How were the velocities of the carts measured before and after the collisions?
+
+**Total Points:** 3
+
+**Grading Rubric:**
+
+1.  **Core Method (2 points):**
+
+      - Award 3 points if the student explicitly mentions applying a **"Linear Fit"** (or finding the **slope**) to a **"Position-Time graph"** (or Position vs. Time).
+      - Award 2 point if they mention using "photogates" or "Capstone software" to find velocity but fail to describe the specific mathematical/graphical method (Linear Fit/Slope).
+      - Award 1 point if some experimental method is mentioned but it is not clear what method was used or factually incorrect.
+      - Award 0 points if the answer is factually incorrect (e.g., "measured with a stopwatch") or missing.
+
+**Output Format:**
+Return a JSON object with the following structure:
+
+
+{
+  "score": <total score 0-3>,
+  "comment": "<explanation of deductions if score < 3, or empty string '' if score = 3>"
+}
+
+**IMPORTANT:** Only provide a comment if points are deducted. If full marks (score = 3), return an empty string for comment.
+
+**Examples:**
+
+Student Answer: "We applied a Linear Fit to the position-time graphs using the last 3-5 points before collision and first 3-5 points after."
+
+Response:  {"score": 3, "comment": ""}
+
+Student Answer: "Velocities were found by taking the slope of the position vs time graph."
+
+Response:  {"score": 2, "comment": "Missing the specific detail about selecting points closest to the collision to minimize friction errors."}
+
+Student Answer: "We used the photogates and Capstone to record the velocity."
+
+Response:  {"score": 1, "comment": "Does not explain the specific method used (Linear Fit on Position-Time graph) or the data selection technique."}
+
+Student Answer: "The computer measured it for us."
+
+Response:  {"score": 1, "comment": "Too vague; does not mention Linear Fit, Position-Time graphs, or data selection."}
+
+Student Answer: "We calculated distance divided by time using a stopwatch."
+
+Response:  {"score": 0, "comment": "Incorrect method; the lab required using Linear Fits on computer-generated graphs, not manual timing."}
+
+Evaluate the student's answer and return ONLY the JSON object, nothing else.
