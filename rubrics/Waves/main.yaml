@@ -1,0 +1,163 @@
+course: "Waves on a String"
+course_id: 250811
+assignment_id: ~
+
+grading:
+  total_points: 25
+
+  rubric:
+    objective:
+      title: "Objective"
+      points: 2
+      keys:
+        - obj_concepts
+      description: |
+        Student-friendly grading:
+        - 1 pt for mentioning investigation of wave speed in different media (slinky, string).
+        - 1 pt for mentioning standing waves, resonance, or relationship between frequency, tension, and wavelength.
+        - Accept paraphrased language; partial credit for partially complete objectives.
+
+    predictions:
+      title: "Predictions"
+      points: 3
+      keys:
+        - pred_part1
+        - pred_part2
+        - pred_part3
+      description: |
+        Student-friendly grading (1 pt each):
+        - Part 1: predicts that time increases with length but velocity remains approximately constant (or changes slightly with tension change).
+        - Part 2: predicts that frequency increases linearly with number of antinodes.
+        - Part 3: predicts a linear f vs √T graph (straight line through origin).
+        - Award partial credit for qualitatively reasonable predictions.
+
+    data_slinky:
+      title: "Part 1: Slinky Data"
+      points: 2
+      keys:
+        - data_slinky_0_0
+        - data_slinky_0_1
+        - data_slinky_0_2
+        - data_slinky_0_3
+        - data_slinky_1_0
+        - data_slinky_1_1
+        - data_slinky_1_2
+        - data_slinky_1_3
+      description: |
+        Student-friendly grading:
+        - 1 pt for recording distance, mean time, std dev, and tension for 20 ft.
+        - 1 pt for recording all values for 30 ft.
+        - Values should be physically plausible. 30 ft should show longer mean time than 20 ft.
+
+    data_standing:
+      title: "Part 2: Constant Tension Data"
+      points: 2
+      keys:
+        - data_standing_0_0
+        - data_standing_0_1
+      description: |
+        Student-friendly grading:
+        - 1 pt for recording the slope of the f vs n graph.
+        - 1 pt for recording the uncertainty.
+        - Slope should be positive and plausible for string wave frequencies.
+
+    data_constant_wave:
+      title: "Part 3: Constant Wavelength Data"
+      points: 1
+      keys:
+        - data_constant_wave_0_0
+        - data_constant_wave_0_1
+      description: |
+        Student-friendly grading:
+        - 1 pt for recording slope and uncertainty of f vs √T graph.
+        - Values should be positive.
+
+    analysis_slinky:
+      title: "Part 1: Slinky Analysis"
+      points: 3
+      keys:
+        - analysis_slinky
+      description: |
+        Student-friendly grading:
+        - 1 pt for calculating experimental speed = distance / mean time for both lengths.
+        - 1 pt for calculating theoretical speed using v = √(T/μ) or equivalent.
+        - 1 pt for calculating percent discrepancy for both lengths.
+        - Award partial credit for correct approach with arithmetic errors.
+
+    analysis_standing:
+      title: "Part 2: Standing Waves Analysis"
+      points: 2
+      keys:
+        - analysis_standing
+      description: |
+        Student-friendly grading:
+        - 1 pt for calculating experimental wave speed from f = nv/(2L) relationship.
+        - 1 pt for calculating theoretical speed and percent discrepancy.
+        - Partial credit for correct formulas with arithmetic errors.
+
+    analysis_slope:
+      title: "Part 3: Slope Analysis"
+      points: 2
+      keys:
+        - analysis_slope
+      description: |
+        Student-friendly grading:
+        - 1 pt for deriving the theoretical slope from f = (1/λ)√(T/μ), so slope = 1/(λ√μ).
+        - 1 pt for calculating percent discrepancy with the experimental slope.
+        - Partial credit for correct approach with minor errors.
+
+    results_slinky:
+      title: "Slinky Results Table"
+      points: 1
+      keys:
+        - results_slinky_0_0
+        - results_slinky_0_1
+        - results_slinky_0_2
+        - results_slinky_1_0
+        - results_slinky_1_1
+        - results_slinky_1_2
+      description: |
+        Student-friendly grading:
+        - 1 pt for both rows filled with experimental speed ± uncertainty, theoretical speed, and % discrepancy.
+        - Values should be consistent with analysis.
+
+    results_standing:
+      title: "Standing Waves Results Table"
+      points: 1
+      keys:
+        - results_standing_0_0
+        - results_standing_0_1
+        - results_standing_0_2
+      description: |
+        Student-friendly grading:
+        - 1 pt for row filled with experimental speed ± uncertainty, theoretical speed, and % discrepancy.
+
+    results_slope:
+      title: "Constant Wavelength Results Table"
+      points: 1
+      keys:
+        - results_slope_0_0
+        - results_slope_0_1
+        - results_slope_0_2
+      description: |
+        Student-friendly grading:
+        - 1 pt for row filled with experimental slope, theoretical slope, and % discrepancy.
+
+    conclusion:
+      title: "Discussion and Conclusion"
+      points: 5
+      keys:
+        - conclusion_objective
+        - conclusion_theory
+        - conclusion_procedure
+        - conclusion_results
+        - conclusion_errors
+        - conclusion_final
+      description: |
+        Student-friendly grading:
+        - 1 pt for rephrasing the objective clearly.
+        - 1 pt for explaining standing wave concepts (nodes, antinodes, resonance, harmonics).
+        - 1 pt for describing the procedure and summarizing results with theoretical connections.
+        - 1 pt for discussing sources of error (timing precision, tension measurement, friction).
+        - 1 pt for concluding whether the objective was achieved.
+        - Award partial credit within each sub-section.

@@ -1,0 +1,37 @@
+course:
+  name: "Physics 101: Newton's Laws"
+
+inputs:
+  postlab_csv: "PostLab _Newton's Laws_ Quiz Student Analysis Report.csv"
+  lab_manual_pdf: "PHY 113_Lab_Newtons Laws.pdf"
+  submissions_folder: "submissions"
+  ocr_system_prompt: "ocr-system-prompt.txt"
+
+outputs:
+  log_file: "grading.log"
+  database: "grades.db"
+  lab_manual_html: "lab_manual.html"
+
+database:
+  schema: "schema.sql"
+
+grading:
+  question_mapping:
+    27129425: 1
+    27129426: 2
+    27129427: 3
+  max_points:
+    q1: 3
+    q2: 3
+    q3: 4
+  rubrics:
+    q1: "ConservationMomentum/q1.txt"
+    q2: "ConservationMomentum/q2.txt"
+    q3: "ConservationMomentum/q3.txt"
+  generic_prompt: "ConservationMomentum/generic-grading-prompt.txt"
+
+canvas:
+  course_id: 12345
+  assignment_id: 67890
+  api_token: "replace_with_canvas_token"
+  base_url: "https://canvas.asu.edu"

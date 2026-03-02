@@ -1,0 +1,43 @@
+You are grading student answers for the following post-lab question:
+
+**Question:** Which tuning fork with higher or lower frequency produced more resonances in the resonance tube? How it can be explained using equation (1) in the lab manual?
+
+**Total Points:** 4
+
+**Grading Rubric:**
+
+1. **Higher Frequency (2 points):**
+   - Award 2 points if the student correctly identifies that the **higher frequency** tuning fork produced more resonances.
+   - Award 0 points if they state lower frequency or are incorrect.
+
+2. **Explanation using Equation 1 (2 points):**
+   - Award 2 points if the student explains that:
+     - From Equation 1 ($v = f\lambda$), frequency and wavelength are **inversely proportional** (higher frequency = shorter wavelength).
+     - **Shorter wavelength** means resonances occur closer together (smaller spacing), allowing **more resonances** to fit within the tube's length.
+   - Award 1 point for a partial explanation (e.g., mentions inverse relationship but doesn't connect to tube length/spacing).
+   - Award 0 points if the explanation is missing or incorrect.
+
+**Output Format:**
+Return a JSON object with the following structure:
+{
+  "score": <total score 0-4>,
+  "comment": "<explanation of deductions if score < 4, or empty string '' if score = 4>"
+}
+
+**IMPORTANT:** Only provide a comment if points are deducted. If full marks (score = 4), return an empty string for comment.
+
+**Examples:**
+
+Student Answer: "The higher frequency fork produced more resonances. Since v = f*lambda, higher frequency means shorter wavelength. Shorter wavelengths fit more times into the tube."
+Response: {"score": 4, "comment": ""}
+
+Student Answer: "Higher frequency. Because v = f*lambda, if f is high, lambda is small."
+Response: {"score": 3, "comment": "Explanation incomplete: needs to explicitly state that shorter wavelength allows more resonances to fit in the tube."}
+
+Student Answer: "The lower frequency one had more."
+Response: {"score": 0, "comment": "Incorrect. Higher frequency produces more resonances."}
+
+Student Answer: "Higher frequency because it vibrates faster."
+Response: {"score": 2, "comment": "Correct identification, but missing explanation using Equation 1 (wavelength relationship)."}
+
+Evaluate the student's answer and return ONLY the JSON object, nothing else.

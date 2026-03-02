@@ -1,0 +1,109 @@
+course: "Speed of Sound"
+course_id: 250811
+assignment_id: ~
+
+grading:
+  total_points: 20
+
+  rubric:
+    objective:
+      title: "Objective"
+      points: 2
+      keys:
+        - obj_concepts
+      description: |
+        Student-friendly grading:
+        - 1 pt for mentioning measurement of the speed of sound.
+        - 1 pt for mentioning the method (resonance tube, standing waves, wavelength/frequency relationship).
+        - Accept paraphrased language; partial credit for partially complete objectives.
+
+    experimental_data:
+      title: "Experimental Data"
+      points: 3
+      keys:
+        - room_temp
+        - freq_a
+        - freq_b
+        - data_lengths_0_0
+        - data_lengths_0_1
+        - data_lengths_1_0
+        - data_lengths_1_1
+        - data_lengths_2_0
+        - data_lengths_2_1
+        - data_lengths_3_0
+        - data_lengths_3_1
+      description: |
+        Student-friendly grading:
+        - 1 pt for recording room temperature and both tuning fork frequencies.
+        - 1 pt for recording all 4 length measurements for Fork A (L₀ through L₄).
+        - 1 pt for recording all 4 length measurements for Fork B.
+        - Lengths should increase progressively (each subsequent length > previous).
+        - Minor formatting issues should not cause deductions.
+
+    analysis_wavelength:
+      title: "Wavelength Calculations"
+      points: 2
+      keys:
+        - analysis_wavelength
+        - analysis_wavelength_unc
+      description: |
+        Student-friendly grading:
+        - 1 pt for calculating λA and λB from the peak-to-peak distances (λ = 2 × average distance between peaks or equivalent).
+        - 1 pt for calculating Δλ using the given formula Δλ = 2(ΔL₀ + ΔL₁).
+        - Award partial credit for correct approach with minor arithmetic errors.
+
+    analysis_speed:
+      title: "Speed of Sound Calculations"
+      points: 3
+      keys:
+        - analysis_speed
+        - analysis_speed_unc
+      description: |
+        Student-friendly grading:
+        - 1 pt for calculating vA = fA × λA and vB = fB × λB.
+        - 1 pt for propagating uncertainty: Δv/v = Δλ/λ (or equivalent).
+        - 1 pt for showing numerical work for both frequencies.
+        - Speeds should be approximately 340-350 m/s at room temperature.
+
+    analysis_average:
+      title: "Average Speed and Discrepancy"
+      points: 3
+      keys:
+        - analysis_avg_speed
+        - analysis_discrepancy
+      description: |
+        Student-friendly grading:
+        - 1 pt for calculating v_avg = (vA + vB) / 2.
+        - 1 pt for calculating Δv_avg = (ΔvA + ΔvB) / 2.
+        - 1 pt for calculating percent discrepancy from the reference value (v = 331.4 + 0.6T m/s or ~343 m/s at 20°C).
+        - Award partial credit for correct formulas with minor arithmetic errors.
+
+    results:
+      title: "Results Table"
+      points: 2
+      keys:
+        - results_table_0_0
+        - results_table_0_1
+        - results_table_0_2
+      description: |
+        Student-friendly grading:
+        - 1 pt for reporting experimental speed of sound.
+        - 1 pt for reporting reference speed and percent discrepancy.
+        - Values should be consistent with the analysis section.
+
+    conclusion:
+      title: "Discussion and Conclusion"
+      points: 5
+      keys:
+        - conclusion_purpose
+        - conclusion_results
+        - conclusion_errors
+        - conclusion_final
+      description: |
+        Student-friendly grading:
+        - 1 pt for stating the purpose and briefly explaining the theory (resonance, standing waves in air column).
+        - 1 pt for stating the final experimental result and explaining how it supports the theory.
+        - 1 pt for discussing the relationship between measurements and results (how lengths → wavelength → speed).
+        - 1 pt for identifying major sources of error (end correction, temperature variation, peak identification).
+        - 1 pt for concluding whether the objective was achieved.
+        - Award partial credit within each section.

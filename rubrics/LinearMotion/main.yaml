@@ -1,0 +1,148 @@
+course: "Linear Motion"
+course_id: 250811
+assignment_id: ~
+
+grading:
+  total_points: 24
+
+  rubric:
+    objective:
+      title: "Objective"
+      points: 2
+      keys:
+        - obj_concepts
+      description: |
+        Student-friendly grading:
+        - 1 pt for mentioning the investigation of constant velocity and constant acceleration motion.
+        - 1 pt for mentioning key measured quantities (position, velocity, acceleration, time, or the value of g).
+        - Accept paraphrased language and partial answers with partial credit.
+
+    exp1_data:
+      title: "Experiment 1: Constant Velocity Data"
+      points: 3
+      keys:
+        - exp1_table1_0_0
+        - exp1_table1_0_1
+        - exp1_table1_0_2
+        - exp1_table1_1_0
+        - exp1_table1_1_1
+        - exp1_table1_1_2
+      description: |
+        Student-friendly grading:
+        - 1 pt for completing all table cells.
+        - 1 pt for plausible slope values (should be comparable to mean velocity).
+        - 1 pt for mean velocity values consistent with slope values and reasonable for lab cart motion (~0.1–1.0 m/s).
+        - Minor rounding or unit issues should not cause full deductions.
+
+    exp1_analysis:
+      title: "Experiment 1: Analysis"
+      points: 3
+      keys:
+        - exp1_analysis_slope
+        - exp1_eq_motion_towards
+        - exp1_eq_motion_away
+      description: |
+        Student-friendly grading:
+        - 1 pt for showing that slope ≈ mean velocity (comparison or argument).
+        - 1 pt for writing x(t) = v·t + x₀ algebraically and numerically for towards sensor.
+        - 1 pt for writing x(t) = v·t + x₀ algebraically and numerically for away from sensor.
+        - Award partial credit if the form is correct but numerical values have minor errors.
+
+    exp2_data:
+      title: "Experiment 2: Constant Acceleration Data"
+      points: 3
+      keys:
+        - exp2_table2_0_0
+        - exp2_table2_0_1
+        - exp2_table2_0_2
+        - exp2_table2_1_0
+        - exp2_table2_1_1
+        - exp2_table2_1_2
+        - exp2_table3_0_0
+        - exp2_table3_0_1
+        - exp2_table3_1_0
+        - exp2_table3_1_1
+      description: |
+        Student-friendly grading:
+        - 1 pt for completing Table 2 (fit coefficients A, B, C with uncertainties).
+        - 1 pt for completing Table 3 (slope and y-intercept of v(t) graph).
+        - 1 pt for plausible values consistent with constant acceleration motion.
+        - Minor rounding or empty uncertainty cells with otherwise complete data still earn substantial credit.
+
+    exp2_analysis:
+      title: "Experiment 2: Analysis (a = 2A)"
+      points: 2
+      keys:
+        - exp2_analysis_A
+      description: |
+        Student-friendly grading:
+        - 1 pt for stating x(t) = At² + Bt + C and recognizing x(t) = ½at² + v₀t + x₀.
+        - 1 pt for showing A = ½a, therefore a = 2A, and substituting their data.
+        - Partial credit if the idea is correct but notation or arithmetic has minor issues.
+
+    exp3_data:
+      title: "Experiment 3: Free Fall Data"
+      points: 3
+      keys:
+        - exp3_table_trials_0_0
+        - exp3_table_trials_1_0
+        - exp3_table_trials_2_0
+        - exp3_table_trials_3_0
+        - exp3_table_trials_4_0
+        - exp3_g_mean
+        - exp3_g_std_dev
+      description: |
+        Student-friendly grading:
+        - 1 pt for 5 trial slopes recorded (all should be near ±9.81 m/s²).
+        - 1 pt for a plausible mean value of g (between ~9.0 and ~10.5 m/s²).
+        - 1 pt for a plausible standard deviation (should be small relative to mean).
+        - Accept any reasonable experimental variation.
+
+    exp3_analysis:
+      title: "Experiment 3: Analysis"
+      points: 3
+      keys:
+        - exp3_eq_motion_freefall
+        - exp3_eq_velocity_freefall
+        - exp3_g_uncertainty_calc
+        - exp3_g_percent_diff
+      description: |
+        Student-friendly grading:
+        - 1 pt for writing equations of motion for free fall (x(t) and v(t)) algebraically and numerically.
+        - 1 pt for calculating Δg (uncertainty) using std dev or σ/√N method.
+        - 1 pt for calculating percent discrepancy from accepted g = 9.81 m/s².
+        - Partial credit for correct setup with minor arithmetic errors.
+
+    results:
+      title: "Results Summary"
+      points: 3
+      keys:
+        - results_classify
+        - results_summary_table_0_0
+        - results_summary_table_0_1
+        - results_summary_table_0_2
+        - results_summary_table_1_0
+        - results_summary_table_1_1
+        - results_summary_table_1_2
+        - results_summary_table_2_0
+        - results_summary_table_2_1
+        - results_summary_table_2_2
+        - results_final_g_table_0_0
+        - results_final_g_table_0_1
+      description: |
+        Student-friendly grading:
+        - 1 pt for correctly classifying motion types (constant velocity vs constant acceleration).
+        - 1 pt for completing the equations of motion summary table consistently with prior work.
+        - 1 pt for reporting g ± Δg and percent discrepancy.
+        - Minor inconsistencies with earlier analysis should not be penalized if values are close.
+
+    conclusion:
+      title: "Conclusion"
+      points: 2
+      keys:
+        - results_classify
+      description: |
+        Student-friendly grading:
+        - 1 pt for summarizing the three experiments and their motion classifications.
+        - 1 pt for commenting on accuracy of g measurement and/or sources of error.
+        - Award partial credit for any thoughtful reflection.

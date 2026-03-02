@@ -1,0 +1,115 @@
+course: "Pendulum"
+course_id: 250811
+assignment_id: ~
+
+grading:
+  total_points: 20
+
+  rubric:
+    objective:
+      title: "Objective"
+      points: 2
+      keys:
+        - obj_concepts
+      description: |
+        Student-friendly grading:
+        - 1 pt for mentioning investigation of the relationship between period and physical variables (mass, amplitude, length).
+        - 1 pt for mentioning determination of gravitational acceleration or mass of the Earth.
+        - Accept paraphrased language; partial credit for partially complete objectives.
+
+    predictions:
+      title: "Predictions"
+      points: 4
+      keys:
+        - pred_t_vs_mass
+        - pred_t_vs_amplitude
+        - pred_t_vs_length
+        - pred_t2_vs_l
+      description: |
+        Student-friendly grading (1 pt per prediction):
+        - T vs Mass: should predict no change / constant (horizontal line).
+        - T vs Amplitude: should predict no change / approximately constant for small angles.
+        - T vs Length: should predict increasing period with length (curved upward).
+        - T² vs L: should predict a linear relationship (straight line through origin).
+        - Award partial credit for qualitatively correct descriptions even if axis labels are imprecise.
+
+    constants:
+      title: "Physical Constants"
+      points: 1
+      keys:
+        - const_radius_earth
+        - const_mass_earth
+        - const_G
+      description: |
+        Student-friendly grading:
+        - Award 1 pt if all three constants are present with 3 significant figures and correct order of magnitude.
+        - R_Earth ≈ 6.37 × 10⁶ m, M_Earth ≈ 5.97 × 10²⁴ kg, G ≈ 6.67 × 10⁻¹¹ N·m²/kg².
+        - Minor rounding is acceptable. Deduct only if values are clearly wrong or missing.
+
+    experimental_data:
+      title: "Experimental Data"
+      points: 2
+      keys:
+        - data_exp1_0_0
+        - data_exp1_0_1
+        - data_exp3_0_0
+        - data_exp3_0_1
+      description: |
+        Student-friendly grading:
+        - 1 pt for recording Experiment 1 slope and uncertainty (Period vs Mass).
+        - 1 pt for recording Experiment 3 slope and uncertainty (T² vs L).
+        - Values should be present and plausible. Slope of T² vs L should be approximately 4π²/g ≈ 4.03 s²/m.
+        - Accept reasonable experimental variation.
+
+    analysis_g:
+      title: "Gravitational Acceleration Calculation"
+      points: 3
+      keys:
+        - analysis_g
+        - analysis_g_discrepancy
+      description: |
+        Student-friendly grading:
+        - 1 pt for using T² = (4π²/g)L and deriving g = 4π²/slope.
+        - 1 pt for propagating uncertainty in g from the slope uncertainty.
+        - 1 pt for calculating percent discrepancy from 9.81 m/s² correctly.
+        - Partial credit if formula is correct but arithmetic has minor errors.
+
+    analysis_mass_earth:
+      title: "Mass of the Earth Calculation"
+      points: 3
+      keys:
+        - analysis_mass_earth
+      description: |
+        Student-friendly grading:
+        - 1 pt for stating and applying the correct equation linking g, G, M, and R.
+        - 1 pt for substituting reasonable values and computing M_Earth.
+        - 1 pt for finding percent discrepancy with the accepted value (5.97 × 10²⁴ kg).
+        - Award partial credit for correct setup with arithmetic errors.
+
+    results:
+      title: "Results Table"
+      points: 2
+      keys:
+        - results_table_0_0
+        - results_table_0_1
+        - results_table_0_2
+        - results_table_1_0
+        - results_table_1_1
+        - results_table_1_2
+      description: |
+        Student-friendly grading:
+        - 1 pt for reporting g with uncertainty and percent discrepancy.
+        - 1 pt for reporting M_Earth with uncertainty and percent discrepancy.
+        - Values should be consistent with the analysis section.
+
+    conclusion:
+      title: "Conclusion"
+      points: 3
+      keys:
+        - conclusion
+      description: |
+        Student-friendly grading:
+        - 1 pt for stating whether the objective was achieved.
+        - 1 pt for referencing agreement between experimental and accepted values.
+        - 1 pt for mentioning sources of error or limitations.
+        - Award partial credit for any substantive reflection on the results.

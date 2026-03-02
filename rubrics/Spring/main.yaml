@@ -1,0 +1,121 @@
+course: "Spring (Hooke's Law)"
+course_id: 250811
+assignment_id: ~
+
+grading:
+  total_points: 22
+
+  rubric:
+    objective:
+      title: "Objective"
+      points: 2
+      keys:
+        - obj_concepts
+      description: |
+        Student-friendly grading:
+        - 1 pt for mentioning Hooke's Law or the linear relationship between force and displacement.
+        - 1 pt for mentioning determination of spring constants or comparing series/parallel configurations.
+        - Accept paraphrased language.
+
+    predictions:
+      title: "Predictions"
+      points: 3
+      keys:
+        - pred_exp1
+        - pred_exp2
+        - pred_exp3
+      description: |
+        Student-friendly grading (1 pt each):
+        - Exp 1: Predicts a linear F vs x graph; identifies slope as spring constant k.
+        - Exp 2: Predicts different slopes for series (softer/lower k) and parallel (stiffer/higher k).
+        - Exp 3: Predicts a non-linear or hysteresis curve for the rubber band.
+        - Award partial credit for qualitatively correct predictions.
+
+    exp1_data:
+      title: "Experiment 1: Individual Spring Data"
+      points: 2
+      keys:
+        - data_exp1_0_0
+        - data_exp1_0_1
+        - data_exp1_1_0
+        - data_exp1_1_1
+      description: |
+        Student-friendly grading:
+        - 1 pt for recording slopes and uncertainties for both methods.
+        - 1 pt for plausible spring constant values (typical range ~5–50 N/m for lab springs).
+        - Minor formatting issues should not cause deductions.
+
+    exp2_data:
+      title: "Experiment 2: Series & Parallel Data"
+      points: 2
+      keys:
+        - data_exp2_0_0
+        - data_exp2_0_1
+        - data_exp2_1_0
+        - data_exp2_1_1
+      description: |
+        Student-friendly grading:
+        - 1 pt for recording slopes and uncertainties for both configurations.
+        - 1 pt for series k being lower and parallel k being higher than individual spring k.
+        - Accept reasonable experimental variation.
+
+    analysis_slope:
+      title: "Analysis: Slope = Spring Constant"
+      points: 2
+      keys:
+        - analysis_slope
+      description: |
+        Student-friendly grading:
+        - 1 pt for starting from F = kx (Hooke's Law) and showing it matches y = mx form.
+        - 1 pt for explicitly concluding slope = k with reference to their data.
+        - Partial credit for correct idea with incomplete derivation.
+
+    analysis_series_parallel:
+      title: "Analysis: Series & Parallel Derivation"
+      points: 3
+      keys:
+        - analysis_series_parallel
+      description: |
+        Student-friendly grading:
+        - 1 pt for deriving series formula: 1/k_eff = 1/k₁ + 1/k₂.
+        - 1 pt for deriving parallel formula: k_eff = k₁ + k₂.
+        - 1 pt for comparing derived values with experimental values (at least mentioning agreement).
+        - Partial credit for each derivation if approach is correct.
+
+    results:
+      title: "Results Table"
+      points: 2
+      keys:
+        - results_table_0_0
+        - results_table_0_1
+        - results_table_1_0
+        - results_table_1_1
+        - results_table_2_0
+        - results_table_2_1
+        - results_table_3_0
+        - results_table_3_1
+      description: |
+        Student-friendly grading:
+        - 1 pt for all 4 rows filled with stiffness and uncertainty values.
+        - 1 pt for values consistent with analysis (series < individual < parallel).
+        - Minor rounding differences from analysis are acceptable.
+
+    conclusion:
+      title: "Discussion and Conclusion"
+      points: 6
+      keys:
+        - conclusion_objective
+        - conclusion_theory
+        - conclusion_procedure
+        - conclusion_results
+        - conclusion_errors
+        - conclusion_final
+      description: |
+        Student-friendly grading (1 pt each):
+        - 1 pt for rephrasing the objective clearly.
+        - 1 pt for explaining elastic force, displacement, and Hooke's Law concepts.
+        - 1 pt for describing the experimental procedure.
+        - 1 pt for summarizing results and discussing the rubber band (non-Hookean behavior).
+        - 1 pt for identifying sources of error (friction, measurement precision, etc.).
+        - 1 pt for concluding whether the objective was achieved.
+        - Award partial credit within each sub-section.

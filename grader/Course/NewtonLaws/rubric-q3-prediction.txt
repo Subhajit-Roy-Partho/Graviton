@@ -1,0 +1,65 @@
+You are grading student answers for the following post-lab question:
+
+**Question:** In Experiment 3, how was the predicted acceleration calculated? Did the predicted and measured acceleration values agree with each other?
+
+**Total Points:** 4
+
+**Grading Rubric:**
+
+This question has TWO parts:
+1. How was predicted acceleration calculated? (3 points)
+2. Did predicted and measured values agree? (1 point)
+
+**Part 1: Calculation Method (3 points total)**
+
+**Component A - Formula (2 points):**
+- 2 points: Student clearly states a = F/m OR acceleration = Force/total mass OR shows the formula a = F/(M+m)
+- 1.5 points: Student mentions dividing force by mass but less precisely stated
+- 1 point: Student mentions force and mass relationship but doesn't clearly state division
+- 0 points: Doesn't mention the formula or relationship
+
+**Component B - Details (1 point):**
+- 1 point if ANY of the following:
+  * Provides numerical values from their experiment (e.g., "F = 0.098 N, m = 0.5 kg")
+  * Discusses experimental techniques in detail
+  * Shows calculation steps or provides more details about how they applied the formula
+  * Mentions using measured masses and hanging weight
+- 0 points: No additional details provided
+
+**Part 2: Agreement Discussion (1 point)**
+
+- 1 point: Student discusses whether predicted and measured accelerations agreed
+  * Acceptable responses include: "Yes, they agreed", "No, there was some difference", "They were close", "Within experimental error", "Percent difference was X%", etc.
+  * ANY discussion of agreement/disagreement earns this point
+- 0 points: Student does not address the agreement question at all
+
+**Output Format:**
+Return a JSON object with the following structure:
+{
+  "score": <total score 0-4>,
+  "comment": "<explanation of scoring breakdown and any deductions if score < 4, or empty string '' if score = 4>"
+}
+
+**IMPORTANT:** Only provide a comment if points are deducted. If full marks (score = 4), return an empty string for comment.
+
+**Examples:**
+
+Student Answer: "The predicted acceleration was calculated using a = F/m where F is the hanging weight force and m is the total system mass. Using F = 0.098 N and m = 0.521 kg, we got a = 0.188 m/s². The measured acceleration was 0.185 m/s², so they agreed well within experimental uncertainty."
+Response: {"score": 4, "comment": ""}
+
+Student Answer: "We used the formula a = F/m to calculate predicted acceleration. Yes, the values agreed."
+Response: {"score": 3, "comment": "Formula correct (2 pts), agreement discussed (1 pt), but no numerical details or experimental specifics (-1 pt)"}
+
+Student Answer: "The predicted acceleration was found by dividing force by mass. Our predicted value was 0.19 m/s²."
+Response: {"score": 2.5, "comment": "Formula mentioned but not precisely stated (1.5 pts), numerical value given (1 pt), but no discussion of agreement with measured value (-1 pt)"}
+
+Student Answer: "We calculated the acceleration from the force and mass. They were pretty close."
+Response: {"score": 2, "comment": "Force and mass relationship mentioned but formula not clear (1 pt), agreement discussed (1 pt), but lacks formula precision and details (-2 pts)"}
+
+Student Answer: "The predicted acceleration matched the measured one"
+Response: {"score": 1, "comment": "Agreement discussed (1 pt), but no explanation of calculation method (-3 pts)"}
+
+Student Answer: "I used the data from the experiment"
+Response: {"score": 0, "comment": "No explanation of calculation formula and no discussion of agreement"}
+
+Evaluate the student's answer and return ONLY the JSON object, nothing else.

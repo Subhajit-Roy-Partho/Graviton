@@ -1,0 +1,149 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/AuthContext';
+import { Store } from '@/lib/store';
+import { Lab } from '@/lib/types';
+import styles from '@/app/dashboard.module.css';
+import Link from 'next/link';
+import Footer from '@/components/Footer';
+
+interface LabAttemptInfo {
+  labId: string;
+  attemptCount: number;
+  maxAttempts: number;
+  canResubmit: boolean;
+  hasSubmission: boolean;
+  status?: 'draft' | 'submitted' | 'graded';
+  totalScore?: number | null;
+  maxScore?: number | null;
+  feedback?: string | null;
+}
+
+export default function StudentDashboard() {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+  const [attemptInfo, setAttemptInfo] = useState<Record<string, LabAttemptInfo>>({});
+  const labs: Lab[] = useMemo(() => Store.getLabs(), []);
+  const localSubmissions = useMemo(() => {
+    if (!user) return [];
+    return Store.getSubmissions(user.id);
+  }, [user]);
+
+  useEffect(() => {
+    if (!isLoading && (!user || user.role !== 'student')) {
+      router.push('/');
+      return;
+    }
+  }, [user, isLoading, router]);
+
+  // Fetch attempt info for all labs
+  useEffect(() => {
+    if (!user || labs.length === 0) return;
+
+    const fetchAllAttempts = async () => {
+      const infos: Record<string, LabAttemptInfo> = {};
+      
+      await Promise.all(
+        labs.map(async (lab) => {
+          try {
+            const res = await fetch(`/api/grade/submission/${lab.id}/${user.id}`);
+            if (res.ok) {
+              const data = await res.json();
+              infos[lab.id] = {
+                labId: lab.id,
+                attemptCount: data.submission?.attemptCount ?? data.submission?.attempt_count ?? 0,
+                maxAttempts: data.maxAttempts || 2,
+                canResubmit: data.canResubmit !== false,
+                hasSubmission: !!data.submission,
+                status: data.submission?.status,
+                totalScore: data.submission?.totalScore ?? null,
+                maxScore: data.submission?.maxScore ?? null,
+                feedback: data.submission?.feedback ?? null
+              };
+            }
+          } catch (err) {
+            console.warn(`Failed to fetch attempt info for ${lab.id}:`, err);
+          }
+        })
+      );
+      
+      setAttemptInfo(infos);
+    };
+
+    fetchAllAttempts();
+  }, [user, labs]);
+
+  if (isLoading || !user) return null;
+
+  return (
+    <div>
+      <header className={styles.header}>
+        <div>
+          <h1 className={styles.title}>Student Dashboard</h1>
+          <p style={{ color: 'var(--text-muted)' }}>Section {user.section}</p>
+        </div>
+      </header>
+
+      <div className={styles.grid}>
+        {labs.map(lab => {
+          const sub = localSubmissions.find(s => s.labId === lab.id);
+          const attempts = attemptInfo[lab.id];
+          const status = attempts?.status || (sub ? sub.status : 'new');
+          
+          return (
+            <div key={lab.id} className={styles.card}>
+              <div className={styles.cardHeader}>
+                <span className={styles.labTitle}>{lab.title}</span>
+                <span className={`${styles.status} ${
+                  status === 'graded' ? styles.statusGraded :
+                  status === 'submitted' ? styles.statusSubmitted : 
+                  status === 'draft' ? styles.statusDraft : styles.statusNew
+                }`}>
+                  {status}
+                </span>
+              </div>
+              <div className={styles.cardBody}>
+                Some description about the lab could go here.
+                {attempts?.totalScore !== undefined && attempts?.totalScore !== null && (
+                  <div style={{ marginTop: '1rem', color: 'var(--text-main)' }}>
+                    Total Score: <strong>{attempts.totalScore}{attempts.maxScore ? ` / ${attempts.maxScore}` : ''}</strong>
+                  </div>
+                )}
+                {attempts?.feedback && attempts.feedback.trim() !== '' && (
+                  <div className={styles.commentBox}>
+                    <strong>Comments:</strong> {attempts.feedback}
+                  </div>
+                )}
+                {attempts && attempts.hasSubmission && (
+                  <div className={styles.attemptBadge}>
+                    <strong>Attempts:</strong> {attempts.attemptCount} of {attempts.maxAttempts}
+                    {attempts.canResubmit ? (
+                      <span className={styles.attemptsRemaining}>
+                        ({attempts.maxAttempts - attempts.attemptCount} left)
+                      </span>
+                    ) : (
+                      <span className={styles.attemptsExhausted}>(Max reached)</span>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className={styles.cardFooter}>
+                <Link href={`/student/lab/${lab.id}`} className={styles.actionBtn}>
+                   {status === 'submitted' || status === 'graded' ? 'View Submission' : 'Start / Continue'} →
+                </Link>
+                {attempts?.hasSubmission && (
+                  <Link href={`/student/lab/${lab.id}`} className={styles.secondaryBtn}>
+                    Load Last Attempt
+                  </Link>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <Footer />
+    </div>
+  );
+}

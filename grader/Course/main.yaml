@@ -1,0 +1,56 @@
+course:
+  name: "Physics 101: Newton's Laws"
+
+inputs:
+  postlab_csv: "postlab_grades.csv"
+  lab_manual_pdf: "lab_manual.pdf"
+  submissions_folder: "submissions"
+  ocr_system_prompt: "ocr-system-prompt.txt"
+
+outputs:
+  log_file: "grading.log"
+  database: "grades.db"
+  lab_manual_html: "lab_manual.html"
+
+database:
+  schema: "schema.sql"
+
+environment:
+  grader:
+    endpoint: "https://nano-gpt.com/api/v1"
+    api_key: "replace_with_grader_api_key"
+    model: "openai/gpt-oss-120b"
+    max_tokens: 128000
+  ocr:
+    endpoint: "http://localhost:1212/v1"
+    api_key: ""
+    model: "/home/nav/.cache/llama.cpp/unsloth_Qwen3-VL-2B-Instruct-GGUF_Qwen3-VL-2B-Instruct-UD-Q5_K_XL.gguf"
+    max_tokens: 2048
+    batch_size: 1
+  aggregator:
+    enabled: false
+    limit: 0.8
+  parallel:
+    enabled: false
+    workers: 4
+
+grading:
+  question_mapping:
+    27129425: 1
+    27129426: 2
+    27129427: 3
+  max_points:
+    q1: 3
+    q2: 3
+    q3: 4
+  rubrics:
+    q1: "ConservationMomentum/q1.txt"
+    q2: "ConservationMomentum/q2.txt"
+    q3: "ConservationMomentum/q3.txt"
+  generic_prompt: "ConservationMomentum/generic-grading-prompt.txt"
+
+canvas:
+  course_id: 12345
+  assignment_id: 67890
+  api_token: "replace_with_canvas_token"
+  base_url: "https://canvas.asu.edu"
