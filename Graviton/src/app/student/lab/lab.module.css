@@ -15,15 +15,20 @@
 
 .sidebar {
   display: block;
+  position: sticky;
+  top: 2rem;
+  align-self: start;
+  height: fit-content;
 }
 
 .sidebarContent {
-  position: sticky;
-  top: 2rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 1rem;
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.15),
+    0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 .sidebarTitle {
@@ -48,8 +53,12 @@
     margin-bottom: 2rem;
   }
 
-  .sidebarContent {
+  .sidebar {
     position: static; /* No longer sticky on mobile to avoid taking up screen space */
+  }
+
+  .sidebarContent {
+    box-shadow: none;
   }
 }
 
@@ -103,7 +112,6 @@
   border-color: var(--primary);
   background: var(--surface); /* Slightly lighter on focus? or keep same */
 }
-
 
 .backLink {
   display: inline-block;

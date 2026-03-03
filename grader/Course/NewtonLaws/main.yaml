@@ -13,7 +13,7 @@ outputs:
   lab_manual_html: "lab_manual.html"
 
 database:
-  schema: "schema.sql"
+  schema: "database/schema.sql"
 
 grading:
   question_mapping:
@@ -25,10 +25,10 @@ grading:
     q2: 3
     q3: 4
   rubrics:
-    q1: "ConservationMomentum/q1.txt"
-    q2: "ConservationMomentum/q2.txt"
-    q3: "ConservationMomentum/q3.txt"
-  generic_prompt: "ConservationMomentum/generic-grading-prompt.txt"
+    q1: "rubric-q1-objective.txt"
+    q2: "rubric-q2-mass-transfer.txt"
+    q3: "rubric-q3-prediction.txt"
+  generic_prompt: "grading-system-prompt.txt"
 
 canvas:
   course_id: 12345

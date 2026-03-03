@@ -118,7 +118,7 @@ export async function GET(
         args: [submission.id]
       });
 
-      const maxScoreRow = maxScoreResult.rows[0] as { maxScore: number | string } | undefined;
+      const maxScoreRow = maxScoreResult.rows[0] as unknown as { maxScore: number | string } | undefined;
       const maxScore = Number(maxScoreRow?.maxScore || 0);
       if (maxScore > 0) {
         submission.maxScore = maxScore;

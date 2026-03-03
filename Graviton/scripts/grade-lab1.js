@@ -17,6 +17,10 @@ function generateUUID() {
 function normalizeBaseUrl(baseUrl) {
   if (!baseUrl) return 'http://localhost:4141/v1';
   const trimmed = baseUrl.replace(/\/+$/, '');
+  // Only append /v1 for bare host/host+port URLs (e.g. http://localhost:4141)
+  // URLs that already have a path (e.g. Gemini's /v1beta/openai) are used as-is
+  const hasPath = new URL(trimmed).pathname !== '/';
+  if (hasPath) return trimmed;
   return trimmed.endsWith('/v1') ? trimmed : `${trimmed}/v1`;
 }
 
@@ -24,6 +28,7 @@ function parseArgs(argv) {
   const args = {
     mode: 'first',
     submissionId: null,
+    dryRun: false,
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -36,6 +41,8 @@ function parseArgs(argv) {
       args.mode = 'single';
       args.submissionId = argv[i + 1] || null;
       i++;
+    } else if (token === '--dry-run') {
+      args.dryRun = true;
     }
   }
 
@@ -183,7 +190,7 @@ async function callGrader({ baseUrl, apiKey, model, temperature, timeoutMs, prom
   }
 }
 
-async function gradeOneSubmission(db, submissionRow, rubric, llmConfig) {
+async function gradeOneSubmission(db, submissionRow, rubric, llmConfig, dryRun = false) {
   const answersRaw = submissionRow.answers;
   const answers = typeof answersRaw === 'string' ? JSON.parse(answersRaw || '{}') : (answersRaw || {});
 
@@ -237,57 +244,60 @@ async function gradeOneSubmission(db, submissionRow, rubric, llmConfig) {
 
   const overallFeedback = feedbackLines.join('\n');
   const runId = generateUUID();
-
-  await db.execute({
-    sql: 'DELETE FROM submission_sections WHERE submission_id = ?',
-    args: [submissionRow.id],
-  });
-
-  for (const s of sectionResults) {
-    await db.execute({
-      sql: `
-        INSERT INTO submission_sections (id, submission_id, section_id, score, total_score, comment_text)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `,
-      args: [generateUUID(), submissionRow.id, s.sectionId, s.score, s.maxPoints, s.comment],
-    });
-  }
-
-  await db.execute({
-    sql: `
-      UPDATE submissions
-      SET total_score = ?,
-          feedback = ?,
-          status = 'graded',
-          updated_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `,
-    args: [totalScore, overallFeedback, submissionRow.id],
-  });
-
   const runStatus = errorLog.length === 0 ? 'success' : (errorLog.length < sectionResults.length ? 'partial' : 'failed');
 
-  await db.execute({
-    sql: `
-      INSERT INTO grading_runs (
-        id, submission_id, lab_id, student_id, rubric_version, llm_model, llm_base_url,
-        status, total_score, max_score, error_text
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `,
-    args: [
-      runId,
-      submissionRow.id,
-      submissionRow.lab_id,
-      submissionRow.student_id,
-      'Submission/MeasurementOfTable/main.yaml',
-      llmConfig.model,
-      llmConfig.baseUrl,
-      runStatus,
-      totalScore,
-      maxScore,
-      errorLog.join('\n') || null,
-    ],
-  });
+  if (dryRun) {
+    console.log(`  [DRY RUN] Would write to DB: total_score=${totalScore}/${maxScore} status=${runStatus}`);
+  } else {
+    await db.execute({
+      sql: 'DELETE FROM submission_sections WHERE submission_id = ?',
+      args: [submissionRow.id],
+    });
+
+    for (const s of sectionResults) {
+      await db.execute({
+        sql: `
+          INSERT INTO submission_sections (id, submission_id, section_id, score, total_score, comment_text)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `,
+        args: [generateUUID(), submissionRow.id, s.sectionId, s.score, s.maxPoints, s.comment],
+      });
+    }
+
+    await db.execute({
+      sql: `
+        UPDATE submissions
+        SET total_score = ?,
+            feedback = ?,
+            status = 'graded',
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `,
+      args: [totalScore, overallFeedback, submissionRow.id],
+    });
+
+    await db.execute({
+      sql: `
+        INSERT INTO grading_runs (
+          id, submission_id, lab_id, student_id, rubric_version, llm_model, llm_base_url,
+          status, total_score, max_score, error_text
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `,
+      args: [
+        runId,
+        submissionRow.id,
+        submissionRow.lab_id,
+        submissionRow.student_id,
+        'Submission/MeasurementOfTable/main.yaml',
+        llmConfig.model,
+        llmConfig.baseUrl,
+        runStatus,
+        totalScore,
+        maxScore,
+        errorLog.join('\n') || null,
+      ],
+    });
+  }
 
   return {
     runId,
@@ -303,9 +313,16 @@ async function gradeOneSubmission(db, submissionRow, rubric, llmConfig) {
 }
 
 async function getTargetSubmissions(db, args) {
+  const baseSelect = `
+    SELECT s.id, s.lab_id, s.student_id, s.answers,
+           u.name AS student_name, u.section AS student_section
+    FROM submissions s
+    LEFT JOIN users u ON s.student_id = u.id
+  `;
+
   if (args.mode === 'single') {
     const result = await db.execute({
-      sql: 'SELECT id, lab_id, student_id, answers FROM submissions WHERE id = ?',
+      sql: `${baseSelect} WHERE s.id = ?`,
       args: [args.submissionId],
     });
     return result.rows;
@@ -313,23 +330,14 @@ async function getTargetSubmissions(db, args) {
 
   if (args.mode === 'all') {
     const result = await db.execute({
-      sql: `
-        SELECT id, lab_id, student_id, answers
-        FROM submissions
-        WHERE lab_id = 'lab-01'
-        ORDER BY created_at ASC, id ASC
-      `,
+      sql: `${baseSelect} WHERE s.lab_id = 'lab-01' ORDER BY s.created_at ASC, s.id ASC`,
     });
     return result.rows;
   }
 
-  const result = await db.execute(`
-    SELECT id, lab_id, student_id, answers
-    FROM submissions
-    WHERE lab_id = 'lab-01'
-    ORDER BY created_at ASC, id ASC
-    LIMIT 1
-  `);
+  const result = await db.execute(
+    `${baseSelect} WHERE s.lab_id = 'lab-01' ORDER BY s.created_at ASC, s.id ASC LIMIT 1`
+  );
   return result.rows;
 }
 
@@ -362,13 +370,20 @@ async function main() {
       throw new Error('No matching submissions found to grade');
     }
 
+    if (args.dryRun) {
+      console.log('*** DRY RUN MODE — LLM will be called but nothing will be written to the database ***');
+    }
     console.log(`Found ${targets.length} submission(s) to grade.`);
-    console.log(`Using LLM: ${llmConfig.model} @ ${llmConfig.baseUrl}`);
+    console.log(`Using LLM: ${llmConfig.model} @${llmConfig.baseUrl} `);
 
     const reports = [];
     for (const row of targets) {
-      console.log(`\nGrading submission: ${row.id} (student=${row.student_id})`);
-      const report = await gradeOneSubmission(db, row, rubric, llmConfig);
+      const studentLabel = row.student_name
+        ? `${row.student_name} (id = ${row.student_id}, section = ${row.student_section || 'N/A'})`
+        : `id = ${row.student_id} `;
+      console.log(`\nGrading submission: ${row.id} `);
+      console.log(`  Student: ${studentLabel} `);
+      const report = await gradeOneSubmission(db, row, rubric, llmConfig, args.dryRun);
       reports.push(report);
       console.log(`  Total: ${report.totalScore}/${report.maxScore} status=${report.runStatus} runId=${report.runId}`);
     }

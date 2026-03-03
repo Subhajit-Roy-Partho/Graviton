@@ -719,7 +719,8 @@ def grade_lab_submissions(
     config: dict,
     env_config: dict,
     sections: Optional[List[int]] = None,
-    override_scores: bool = False
+    override_scores: bool = False,
+    student_id: Optional[int] = None
 ) -> None:
     """Grade lab submissions and store results in lab_grades table."""
     # Check if lab manual exists
@@ -746,37 +747,40 @@ def grade_lab_submissions(
     cur = conn.cursor()
 
     # Fetch submissions
-    if override_scores:
-        if sections:
-            placeholders = ",".join("?" * len(sections))
-            query = f"""
-                SELECT s.id, s.student_id, s.html_content
-                FROM submissions s
-                JOIN students st ON s.student_id = st.id
-                WHERE st.section IN ({placeholders})
-            """
-            cur.execute(query, sections)
-        else:
-            cur.execute("SELECT s.id, s.student_id, s.html_content FROM submissions s")
-    else:
-        if sections:
-            placeholders = ",".join("?" * len(sections))
-            query = f"""
-                SELECT s.id, s.student_id, s.html_content
-                FROM submissions s
-                JOIN students st ON s.student_id = st.id
-                LEFT JOIN lab_grades g ON s.student_id = g.student_id
-                WHERE g.id IS NULL AND st.section IN ({placeholders})
-            """
-            cur.execute(query, sections)
-        else:
-            cur.execute("""
-                SELECT s.id, s.student_id, s.html_content
-                FROM submissions s
-                LEFT JOIN lab_grades g ON s.student_id = g.student_id
-                WHERE g.id IS NULL
-            """)
+    conditions = []
+    params = []
 
+    if not override_scores:
+        conditions.append("g.id IS NULL")
+
+    if sections:
+        placeholders = ",".join("?" * len(sections))
+        conditions.append(f"st.section IN ({placeholders})")
+        params.extend(sections)
+
+    if student_id is not None:
+        conditions.append("st.id = ?")
+        params.append(student_id)
+
+    where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+
+    if override_scores:
+        query = f"""
+            SELECT s.id, s.student_id, s.html_content
+            FROM submissions s
+            JOIN students st ON s.student_id = st.id
+            {where_clause}
+        """
+    else:
+        query = f"""
+            SELECT s.id, s.student_id, s.html_content
+            FROM submissions s
+            JOIN students st ON s.student_id = st.id
+            LEFT JOIN lab_grades g ON s.student_id = g.student_id
+            {where_clause}
+        """
+
+    cur.execute(query, params)
     rows = cur.fetchall()
     logging.info(f"Grading {len(rows)} lab submissions")
 
@@ -1209,7 +1213,8 @@ def grade_postlab_answers(
     config: dict,
     env_config: dict,
     sections: Optional[List[int]] = None,
-    override_scores: bool = False
+    override_scores: bool = False,
+    student_id: Optional[int] = None
 ) -> None:
     """Grade post-lab quiz answers using detailed rubrics."""
     project_root = Path(__file__).resolve().parent
@@ -1250,62 +1255,46 @@ def grade_postlab_answers(
         return None
 
     # Fetch answers
-    if override_scores:
-        if sections:
-            placeholders = ",".join("?" * len(sections))
-            query = f"""
-                SELECT a.id, a.student_id, a.question_id, q.question_text, a.answer_text
-                FROM postlab_answers a
-                JOIN postlab_questions q ON a.question_id = q.id
-                JOIN students st ON a.student_id = st.id
-                WHERE st.section IN ({placeholders})
-            """
-            cur.execute(query, sections)
-        else:
-            cur.execute("""
-                SELECT a.id, a.student_id, a.question_id, q.question_text, a.answer_text
-                FROM postlab_answers a
-                JOIN postlab_questions q ON a.question_id = q.id
-            """)
-    else:
+    base_select = """
+        SELECT a.id, a.student_id, a.question_id, q.question_text, a.answer_text
+        FROM postlab_answers a
+        JOIN postlab_questions q ON a.question_id = q.id
+        JOIN students st ON a.student_id = st.id
+    """
+
+    conditions = []
+    params = []
+
+    if not override_scores:
         # Build dynamic exclusion clause based on available questions
         exclusion_clauses = []
         for q_id, q_num in question_mapping.items():
-            # Only include if this question is in max_points (i.e., we intend to grade it)
             q_key = f"q{q_num}"
             if q_key in max_points:
                 q_col = f"q{q_num}_score"
                 exclusion_clauses.append(f"(a.question_id = {q_id} AND g.{q_col} IS NOT NULL)")
-        
-        exclusion_sql = " OR ".join(exclusion_clauses) if exclusion_clauses else "0"
 
-        if sections:
-            placeholders = ",".join("?" * len(sections))
-            query = f"""
-                SELECT a.id, a.student_id, a.question_id, q.question_text, a.answer_text
-                FROM postlab_answers a
-                JOIN postlab_questions q ON a.question_id = q.id
-                JOIN students st ON a.student_id = st.id
-                WHERE NOT EXISTS (
+        exclusion_sql = " OR ".join(exclusion_clauses) if exclusion_clauses else "0"
+        conditions.append(
+            f"""NOT EXISTS (
                     SELECT 1 FROM postlab_grades g
                     WHERE g.student_id = a.student_id
                     AND ({exclusion_sql})
-                )
-                AND st.section IN ({placeholders})
-            """
-            cur.execute(query, sections)
-        else:
-            query = f"""
-                SELECT a.id, a.student_id, a.question_id, q.question_text, a.answer_text
-                FROM postlab_answers a
-                JOIN postlab_questions q ON a.question_id = q.id
-                WHERE NOT EXISTS (
-                    SELECT 1 FROM postlab_grades g
-                    WHERE g.student_id = a.student_id
-                    AND ({exclusion_sql})
-                )
-            """
-            cur.execute(query)
+                )"""
+        )
+
+    if sections:
+        placeholders = ",".join("?" * len(sections))
+        conditions.append(f"st.section IN ({placeholders})")
+        params.extend(sections)
+
+    if student_id is not None:
+        conditions.append("st.id = ?")
+        params.append(student_id)
+
+    where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    query = f"{base_select} {where_clause}"
+    cur.execute(query, params)
 
     rows = cur.fetchall()
     logging.info(f"Grading {len(rows)} post-lab answers")
@@ -1385,6 +1374,12 @@ Examples:
         help="Re-grade already graded submissions"
     )
     parser.add_argument(
+        "--student-id",
+        type=int,
+        default=None,
+        help="Grade only a specific student by their Canvas student ID (students.id)"
+    )
+    parser.add_argument(
         "--process-lab-manual",
         action="store_true",
         help="Process lab manual PDF with OCR before grading"
@@ -1442,6 +1437,8 @@ Examples:
         logging.info(f"Course folder: {course_folder}")
         if sections:
             logging.info(f"Sections: {sections}")
+        if args.student_id:
+            logging.info(f"Student ID filter: {args.student_id}")
         if args.override_scores:
             logging.info("Mode: Override (re-grading)")
         logging.info("="*60)
@@ -1464,14 +1461,14 @@ Examples:
 
         if grade_labs:
             logging.info("Starting lab grading...")
-            grade_lab_submissions(course_folder, config, env_config, sections, args.override_scores)
+            grade_lab_submissions(course_folder, config, env_config, sections, args.override_scores, args.student_id)
             logging.info("Lab grading completed.\n")
         else:
             logging.info("Skipping lab grading (--only-postlabs specified).\n")
 
         if grade_postlabs:
             logging.info("Starting post-lab grading...")
-            grade_postlab_answers(course_folder, config, env_config, sections, args.override_scores)
+            grade_postlab_answers(course_folder, config, env_config, sections, args.override_scores, args.student_id)
             logging.info("Post-lab grading completed.")
         else:
             logging.info("Skipping post-lab grading (--only-labs specified).")
