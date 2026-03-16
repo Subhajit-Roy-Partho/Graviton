@@ -105,7 +105,25 @@ async function ensureTables(db) {
 function buildSectionPrompt(section, sectionAnswers) {
   const studentResponseLines = section.keys.map((key) => {
     const raw = sectionAnswers[key];
-    const value = raw === undefined || raw === null || String(raw).trim() === '' ? '[MISSING]' : String(raw);
+    let value = '[MISSING]';
+
+    if (raw !== undefined && raw !== null) {
+      if (typeof raw === 'object') {
+        const explanation = typeof raw.explanation === 'string' ? raw.explanation.trim() : '';
+        const hasScene = Array.isArray(raw.scene?.elements) && raw.scene.elements.length > 0;
+
+        if (explanation && hasScene) {
+          value = `${explanation} [Diagram included]`;
+        } else if (explanation) {
+          value = explanation;
+        } else if (hasScene) {
+          value = '[Diagram included without written explanation]';
+        }
+      } else if (String(raw).trim() !== '') {
+        value = String(raw);
+      }
+    }
+
     return `- ${key}: ${value}`;
   });
 

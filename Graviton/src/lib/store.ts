@@ -246,10 +246,46 @@ const CONSERVATION_MOMENTUM_LAB: Lab = {
       title: 'Predictions for Collisions',
       description: 'For each of the 4 collisions, describe the diagram pre and post collision. Show the directions of the initial and final velocities of both carts and identify the masses m1 and m2.',
       fields: [
-        { id: 'pred_case1', label: 'Case 1: Inelastic Collision (m1 = m2) — Describe/sketch directions and magnitudes of velocities before and after collision', type: 'textarea', required: true },
-        { id: 'pred_case2', label: 'Case 2: Inelastic Collision (m1 ≠ m2) — Describe/sketch directions and magnitudes of velocities before and after collision', type: 'textarea', required: true },
-        { id: 'pred_case3', label: 'Case 3: Elastic Collision (m1 = m2) — Describe/sketch directions and magnitudes of velocities before and after collision', type: 'textarea', required: true },
-        { id: 'pred_case4', label: 'Case 4: Elastic Collision (m1 ≠ m2) — Describe/sketch directions and magnitudes of velocities before and after collision', type: 'textarea', required: true }
+        {
+          id: 'pred_case1',
+          label: 'Case 1: Inelastic Collision (m1 = m2) — Describe/sketch directions and magnitudes of velocities before and after collision',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Draw your predicted collision diagram with carts, arrows, directions, masses, and velocity changes. Then explain your thought process below.',
+          explanationLabel: 'Explain your reasoning for Case 1',
+          explanationPlaceholder: 'Explain how you expect the carts to move before and after the collision, and why.',
+          whiteboardHeight: 340
+        },
+        {
+          id: 'pred_case2',
+          label: 'Case 2: Inelastic Collision (m1 ≠ m2) — Describe/sketch directions and magnitudes of velocities before and after collision',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Draw your predicted collision diagram with carts, arrows, directions, masses, and velocity changes. Then explain your thought process below.',
+          explanationLabel: 'Explain your reasoning for Case 2',
+          explanationPlaceholder: 'Explain how the mass difference affects your predicted motion before and after the collision.',
+          whiteboardHeight: 340
+        },
+        {
+          id: 'pred_case3',
+          label: 'Case 3: Elastic Collision (m1 = m2) — Describe/sketch directions and magnitudes of velocities before and after collision',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Draw your predicted collision diagram with carts, arrows, directions, masses, and velocity changes. Then explain your thought process below.',
+          explanationLabel: 'Explain your reasoning for Case 3',
+          explanationPlaceholder: 'Explain how you expect an elastic collision between equal masses to behave.',
+          whiteboardHeight: 340
+        },
+        {
+          id: 'pred_case4',
+          label: 'Case 4: Elastic Collision (m1 ≠ m2) — Describe/sketch directions and magnitudes of velocities before and after collision',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Draw your predicted collision diagram with carts, arrows, directions, masses, and velocity changes. Then explain your thought process below.',
+          explanationLabel: 'Explain your reasoning for Case 4',
+          explanationPlaceholder: 'Explain how the different masses affect your elastic-collision prediction.',
+          whiteboardHeight: 340
+        }
       ]
     },
     {
@@ -316,10 +352,46 @@ const PENDULUM_LAB: Lab = {
       title: 'Predictions',
       description: 'Describe the behavior you expect from each graph. Label your axes.',
       fields: [
-        { id: 'pred_t_vs_mass', label: 'Predicted behavior of Period (T) vs Mass graph — Describe the expected shape and trend.', type: 'textarea', required: true },
-        { id: 'pred_t_vs_amplitude', label: 'Predicted behavior of Period (T) vs Amplitude graph — Describe the expected shape and trend.', type: 'textarea', required: true },
-        { id: 'pred_t_vs_length', label: 'Predicted behavior of Period (T) vs Length graph — Describe the expected shape and trend.', type: 'textarea', required: true },
-        { id: 'pred_t2_vs_l', label: 'Predicted behavior of T² vs L graph — Describe the expected shape and trend.', type: 'textarea', required: true }
+        {
+          id: 'pred_t_vs_mass',
+          label: 'Predicted behavior of Period (T) vs Mass graph — Describe the expected shape and trend.',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Sketch the graph, label the axes, and show the trend you expect. Then explain the reasoning behind your prediction.',
+          explanationLabel: 'Explain your reasoning for T vs Mass',
+          explanationPlaceholder: 'Explain what trend you expect and why the period should or should not depend on mass.',
+          whiteboardHeight: 320
+        },
+        {
+          id: 'pred_t_vs_amplitude',
+          label: 'Predicted behavior of Period (T) vs Amplitude graph — Describe the expected shape and trend.',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Sketch the graph, label the axes, and show the trend you expect. Then explain the reasoning behind your prediction.',
+          explanationLabel: 'Explain your reasoning for T vs Amplitude',
+          explanationPlaceholder: 'Explain how changing amplitude should affect the period and why.',
+          whiteboardHeight: 320
+        },
+        {
+          id: 'pred_t_vs_length',
+          label: 'Predicted behavior of Period (T) vs Length graph — Describe the expected shape and trend.',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Sketch the graph, label the axes, and show the trend you expect. Then explain the reasoning behind your prediction.',
+          explanationLabel: 'Explain your reasoning for T vs Length',
+          explanationPlaceholder: 'Explain how changing pendulum length should affect the period and why.',
+          whiteboardHeight: 320
+        },
+        {
+          id: 'pred_t2_vs_l',
+          label: 'Predicted behavior of T² vs L graph — Describe the expected shape and trend.',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Sketch the graph, label the axes, and show the trend you expect. Then explain the reasoning behind your prediction.',
+          explanationLabel: 'Explain your reasoning for T² vs L',
+          explanationPlaceholder: 'Explain what overall shape you expect for T² vs L and why.',
+          whiteboardHeight: 320
+        }
       ]
     },
     {
@@ -417,9 +489,36 @@ const SPRINGS_LAB: Lab = {
       title: 'Predictions',
       description: 'Describe the predicted force-displacement graphs for each experiment.',
       fields: [
-        { id: 'pred_exp1', label: 'Experiment 1 (Individual Spring): Describe what you predict the force-displacement graph looks like. What does the slope represent?', type: 'textarea', required: true },
-        { id: 'pred_exp2', label: 'Experiment 2 (Series & Parallel): Describe the predicted force-displacement graphs. How do the slopes differ from each other and from Experiment 1?', type: 'textarea', required: true },
-        { id: 'pred_exp3', label: 'Experiment 3 (Rubber Band): Describe your prediction of the force-displacement curve for a rubber band.', type: 'textarea', required: true }
+        {
+          id: 'pred_exp1',
+          label: 'Experiment 1 (Individual Spring): Describe what you predict the force-displacement graph looks like. What does the slope represent?',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Sketch the expected force-displacement graph, label the axes, and annotate what the slope means. Then explain your reasoning below.',
+          explanationLabel: 'Explain your reasoning for Experiment 1',
+          explanationPlaceholder: 'Explain the shape you expect and what physical quantity the slope represents.',
+          whiteboardHeight: 320
+        },
+        {
+          id: 'pred_exp2',
+          label: 'Experiment 2 (Series & Parallel): Describe the predicted force-displacement graphs. How do the slopes differ from each other and from Experiment 1?',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Sketch the expected series and parallel force-displacement graphs, label the axes, and compare the slopes. Then explain your reasoning below.',
+          explanationLabel: 'Explain your reasoning for Experiment 2',
+          explanationPlaceholder: 'Explain how the slopes should compare for series, parallel, and the individual spring.',
+          whiteboardHeight: 320
+        },
+        {
+          id: 'pred_exp3',
+          label: 'Experiment 3 (Rubber Band): Describe your prediction of the force-displacement curve for a rubber band.',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Sketch the expected rubber-band force-displacement curve, label the axes, and annotate any nonlinear regions. Then explain your reasoning below.',
+          explanationLabel: 'Explain your reasoning for Experiment 3',
+          explanationPlaceholder: 'Explain whether you expect the rubber band to behave linearly and why.',
+          whiteboardHeight: 320
+        }
       ]
     },
     {
@@ -620,9 +719,36 @@ const WAVES_LAB: Lab = {
       title: 'Predictions',
       description: 'Write down your predictions for each part of the lab.',
       fields: [
-        { id: 'pred_part1', label: 'Part 1 (Traveling Waves on Slinky): A transverse pulse will be launched at 20 ft and 30 ft. How do you think time and velocity will change as the slinky length increases?', type: 'textarea', required: true },
-        { id: 'pred_part2', label: 'Part 2 (Standing Waves on a String): How would you expect the frequency to change as the number of antinodes increases?', type: 'textarea', required: true },
-        { id: 'pred_part3', label: 'Part 3 (Constant Wavelength): Describe the expected shape of the frequency vs √tension graph.', type: 'textarea', required: true }
+        {
+          id: 'pred_part1',
+          label: 'Part 1 (Traveling Waves on Slinky): A transverse pulse will be launched at 20 ft and 30 ft. How do you think time and velocity will change as the slinky length increases?',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Use the whiteboard to sketch the pulse motion or a comparison diagram for the two slinky lengths, then explain how time and velocity should change.',
+          explanationLabel: 'Explain your reasoning for Part 1',
+          explanationPlaceholder: 'Explain how changing the slinky length should affect pulse travel time and speed.',
+          whiteboardHeight: 320
+        },
+        {
+          id: 'pred_part2',
+          label: 'Part 2 (Standing Waves on a String): How would you expect the frequency to change as the number of antinodes increases?',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Sketch the standing-wave pattern or the frequency relationship you expect, then explain how frequency changes as antinodes increase.',
+          explanationLabel: 'Explain your reasoning for Part 2',
+          explanationPlaceholder: 'Explain the relationship you expect between frequency and the number of antinodes.',
+          whiteboardHeight: 320
+        },
+        {
+          id: 'pred_part3',
+          label: 'Part 3 (Constant Wavelength): Describe the expected shape of the frequency vs √tension graph.',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'Sketch the expected frequency vs square-root-of-tension graph, label the axes, and annotate the trend. Then explain your reasoning below.',
+          explanationLabel: 'Explain your reasoning for Part 3',
+          explanationPlaceholder: 'Explain what graph shape you expect for frequency vs square root of tension and why.',
+          whiteboardHeight: 320
+        }
       ]
     },
     {
@@ -903,7 +1029,7 @@ export class Store {
     return all[labId]?.[section] || {};
   }
 
-  static async updateSharedData(labId: string, section: string, data: any) {
+  static async updateSharedData(labId: string, section: string, data: Record<string, unknown>) {
     // await delay(200); // Intentionally fast
     const all = JSON.parse(localStorage.getItem(STORAGE_KEYS.SHARED_DATA) || '{}');
     

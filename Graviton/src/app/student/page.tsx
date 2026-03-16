@@ -21,6 +21,21 @@ interface LabAttemptInfo {
   feedback?: string | null;
 }
 
+const LAB_CARD_DESCRIPTIONS: Record<string, string> = {
+  'lab-01': 'Estimate and measure a table\'s dimensions, analyze uncertainty, and compare experimental area results using statistical tools and error propagation.',
+  'lab-02': 'Study constant velocity, constant acceleration, and free-fall motion by interpreting position and velocity graphs and relating them to equations of motion.',
+  'lab-05': 'Investigate collisions to test conservation of momentum, compare elastic and inelastic interactions, and explain changes in kinetic energy.',
+  'lab-06': 'Explore how pendulum period depends on mass, amplitude, and length, then use your data to calculate gravitational acceleration and estimate Earth\'s mass.',
+  'lab-07': 'Examine Hooke\'s Law by measuring force-displacement behavior for springs in different configurations and comparing linear spring behavior with a rubber band.',
+  'lab-08': 'Apply Archimedes\' principle to calculate buoyant force, determine density from displaced fluid, and compare predicted and measured submerged-mass results.',
+  'lab-09': 'Analyze traveling and standing waves on a string by measuring wave speed, resonance patterns, and how frequency changes with tension and wavelength.',
+  'lab-10': 'Measure wavelengths and use resonance data from tuning forks to calculate the speed of sound, estimate uncertainty, and compare with the reference value.'
+};
+
+function getLabDescription(lab: Lab) {
+  return LAB_CARD_DESCRIPTIONS[lab.id] ?? `Complete ${lab.title} and review your results, feedback, and submission status from this dashboard.`;
+}
+
 export default function StudentDashboard() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
@@ -105,7 +120,7 @@ export default function StudentDashboard() {
                 </span>
               </div>
               <div className={styles.cardBody}>
-                Some description about the lab could go here.
+                {getLabDescription(lab)}
                 {attempts?.totalScore !== undefined && attempts?.totalScore !== null && (
                   <div style={{ marginTop: '1rem', color: 'var(--text-main)' }}>
                     Total Score: <strong>{attempts.totalScore}{attempts.maxScore ? ` / ${attempts.maxScore}` : ''}</strong>

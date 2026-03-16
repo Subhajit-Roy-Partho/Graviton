@@ -207,6 +207,48 @@
   resize: vertical;
 }
 
+.helperText {
+  margin: 0 0 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.whiteboardField {
+  width: 100%;
+}
+
+.whiteboardCanvasShell {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-highlight);
+}
+
+.whiteboardCanvasShellReadonly {
+  opacity: 0.92;
+}
+
+.whiteboardExplanation {
+  margin-top: 1rem;
+}
+
+.whiteboardSubLabel {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  color: var(--text-main);
+}
+
+.whiteboardLoading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
 .actionBar {
   position: fixed;
   bottom: 0;

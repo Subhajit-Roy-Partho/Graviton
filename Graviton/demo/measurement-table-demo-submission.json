@@ -1,0 +1,31 @@
+{
+  "labId": "lab-01",
+  "studentId": "s1",
+  "section": "A",
+  "timeSpent": 1842,
+  "answers": {
+    "obj_concepts": "This lab investigates how measurement uncertainty and significant figures affect reported values. We compare repeated measurements, use the mean and standard deviation, and evaluate how precision and accuracy influence the final area measurement of a table.",
+    "data_wooden_0_0": "72.5",
+    "data_wooden_1_0": "48.2",
+    "data_wooden_0_1": "73.0",
+    "data_wooden_1_1": "47.9",
+    "data_wooden_0_2": "72.8",
+    "data_wooden_1_2": "48.4",
+    "calc_percent_sigma": "For the length, 2 of the 3 values are within 1 sigma, so 2/3 = 66.7%. For the width, all 3 of the 3 values are within 2 sigma, so 100%.",
+    "data_std_dist_0_0": "66.7%",
+    "data_std_dist_0_1": "100%",
+    "data_std_dist_1_0": "66.7%",
+    "data_std_dist_1_1": "100%",
+    "calc_uncertainty_wooden": "Using sigma_mean = sigma / sqrt(N), and N = 3, I found the uncertainty in the mean by dividing each standard deviation by sqrt(3).",
+    "area_est": "72.77 cm x 48.17 cm = 3505 cm^2",
+    "data_meter_0_0": "72.65",
+    "data_meter_1_0": "48.10",
+    "data_meter_0_1": "0.05",
+    "data_meter_1_1": "0.05",
+    "area_calc": "72.65 x 48.10 = 3494.5 cm^2",
+    "calc_error_prop": "I used deltaA/A = sqrt((deltaL/L)^2 + (deltaW/W)^2). Substituting the values gives about 0.00119, so the area uncertainty is about 4.16 cm^2 after multiplying by the measured area.",
+    "percent_discrepancy": "|3505 - 3494.5| / 3494.5 x 100 = 0.30%",
+    "relative_uncertainty": "4.16 / 3494.5 x 100 = 0.12%",
+    "conclusion": "The data looks approximately normally distributed because most measurements fall within one and two standard deviations of the mean. The wooden stick estimate and the meter stick value are very close, so the methods agree reasonably well. The meter stick is more precise, while the wooden stick method is less precise because of reading and alignment errors."
+  }
+}

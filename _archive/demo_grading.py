@@ -81,7 +81,8 @@ def load_rubric():
         total = parsed["grading"]["total_points"]
         return total, rubric_dict
     else:
-        # Fallback: hardcoded subset so the demo works without PyYAML
+        # Fallback: hardcoded full rubric so the demo still matches the
+        # Measurement of Table grading flow when PyYAML is unavailable.
         return 24, {
             "theory_concepts": {
                 "title": "Theory and Concepts",
@@ -101,6 +102,43 @@ def load_rubric():
                 "points": 2,
                 "keys": ["calc_uncertainty_wooden"],
                 "description": "1 pt correct formula, 1 pt calculation logic.",
+            },
+            "std_dev_distribution": {
+                "title": "Standard Deviation & Normal Distribution",
+                "points": 4,
+                "keys": ["calc_percent_sigma", "data_std_dist_0_0", "data_std_dist_0_1",
+                         "data_std_dist_1_0", "data_std_dist_1_1"],
+                "description": "2 pts for 1-sigma, 2 pts for 2-sigma interpretation/calculation.",
+            },
+            "area_estimation": {
+                "title": "Area Estimation (Wooden Stick)",
+                "points": 1,
+                "keys": ["area_est"],
+                "description": "1 pt for applying Area = Length * Width using wooden-stick mean values.",
+            },
+            "meter_measurements": {
+                "title": "Meter Stick Measurements",
+                "points": 2,
+                "keys": ["data_meter_0_0", "data_meter_1_0", "data_meter_0_1", "data_meter_1_1"],
+                "description": "1 pt for measured dimensions, 1 pt for plausible instrument uncertainty.",
+            },
+            "area_calculation": {
+                "title": "Area Calculation (Meter Stick)",
+                "points": 1,
+                "keys": ["area_calc"],
+                "description": "1 pt for correct Area = Length * Width method with meter-stick values.",
+            },
+            "error_propagation": {
+                "title": "Error Propagation",
+                "points": 3,
+                "keys": ["calc_error_prop"],
+                "description": "1 pt formula, 1 pt substitution/setup, 1 pt reasonable final result.",
+            },
+            "discrepancy_uncertainty": {
+                "title": "Discrepancy & Relative Uncertainty",
+                "points": 2,
+                "keys": ["percent_discrepancy", "relative_uncertainty"],
+                "description": "1 pt for percent discrepancy, 1 pt for relative uncertainty.",
             },
             "conclusion": {
                 "title": "Conclusion",

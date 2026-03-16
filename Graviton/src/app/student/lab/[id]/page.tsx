@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, use } from 'react';
+import { useEffect, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
@@ -8,8 +8,10 @@ import { Store } from '@/lib/store';
 import { Lab, Submission } from '@/lib/types';
 import { useAcademicIntegrity } from '@/hooks/useAcademicIntegrity';
 import { MathToolbar } from '@/components/MathToolbar';
+import { WhiteboardField } from '@/components/WhiteboardField';
 import { SubmissionService } from '@/lib/submissionService';
 import { PDFService } from '@/lib/pdfService';
+import { normalizeWhiteboardAnswer } from '@/lib/whiteboard';
 import styles from '../lab.module.css';
 
 interface PageProps {
@@ -27,8 +29,8 @@ export default function LabPage({ params }: PageProps) {
   
   const [lab, setLab] = useState<Lab | null>(null);
   const [submission, setSubmission] = useState<Submission | null>(null);
-  const [answers, setAnswers] = useState<Record<string, any>>({});
-  const [sharedData, setSharedData] = useState<Record<string, any>>({});
+  const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [sharedData, setSharedData] = useState<Record<string, unknown>>({});
   const [isSaving, setIsSaving] = useState(false);
   
   // Resubmission tracking
@@ -131,7 +133,7 @@ export default function LabPage({ params }: PageProps) {
     const values: number[] = [];
     for (let i = 0; i < 5; i++) {
         // Table ID is exp3_table_trials, row i, col 0
-        const val = parseFloat(answers[`exp3_table_trials_${i}_0`] || '');
+        const val = parseFloat(String(answers[`exp3_table_trials_${i}_0`] || ''));
         if (!isNaN(val)) {
             values.push(val);
         }
@@ -167,7 +169,7 @@ export default function LabPage({ params }: PageProps) {
     }
   }, [answers, lab]);
 
-  const handleInputChange = (fieldId: string, value: any, isShared: boolean) => {
+  const handleInputChange = (fieldId: string, value: unknown, isShared: boolean) => {
     if (isShared && user?.section) {
       // Update local state immediately
       const newShared = { ...sharedData, [fieldId]: value };
@@ -350,6 +352,14 @@ export default function LabPage({ params }: PageProps) {
       }
   };
 
+  const getTextInputValue = (value: unknown): string | number => {
+    if (typeof value === 'string' || typeof value === 'number') {
+      return value;
+    }
+
+    return '';
+  };
+
   const save = async (status: 'draft' | 'submitted' = 'draft') => {
     if (!user || !lab) return;
     setIsSaving(true);
@@ -461,7 +471,9 @@ export default function LabPage({ params }: PageProps) {
             {section.fields.map(field => {
               const isShared = !!section.isSharedData;
               const value = isShared ? (sharedData[field.id] || '') : (answers[field.id] || '');
-              const updateValue = (newVal: string) => handleInputChange(field.id, newVal, isShared);
+              const whiteboardValue = field.type === 'whiteboard' ? normalizeWhiteboardAnswer(value) : null;
+              const inputValue = getTextInputValue(value);
+              const updateValue = (newVal: unknown) => handleInputChange(field.id, newVal, isShared);
               const onInputFocus = () => handleFocus(field.id, isShared);
 
               return (
@@ -480,13 +492,36 @@ export default function LabPage({ params }: PageProps) {
                         {field.type === 'textarea' ? (
                           <textarea 
                             className={`${styles.input} ${styles.textarea}`}
-                            value={value}
+                            value={inputValue}
                             onChange={e => updateValue(e.target.value)}
-                            onKeyDown={e => handleKeyDown(e, value, updateValue)}
+                            onKeyDown={e => handleKeyDown(e, String(inputValue), updateValue)}
                             onFocus={onInputFocus}
                             disabled={isReadOnly}
                             placeholder={field.placeholder}
                           /> 
+                        ) : field.type === 'whiteboard' ? (
+                          <WhiteboardField
+                            value={value}
+                            onChange={updateValue}
+                            readOnly={isReadOnly}
+                            helperText={field.helperText}
+                            explanationLabel={field.explanationLabel}
+                            explanationPlaceholder={field.explanationPlaceholder}
+                            height={field.whiteboardHeight}
+                            onExplanationFocus={onInputFocus}
+                            onExplanationKeyDown={(event) =>
+                              handleKeyDown(
+                                event,
+                                whiteboardValue?.explanation || '',
+                                (nextExplanation) => {
+                                  updateValue({
+                                    scene: whiteboardValue?.scene || null,
+                                    explanation: nextExplanation,
+                                  });
+                                },
+                              )
+                            }
+                          />
                         ) : field.type === 'table' && field.tableConfig ? (
                           <div className={styles.tableWrapper}>
                             <table className={styles.dataTable}>
@@ -505,6 +540,7 @@ export default function LabPage({ params }: PageProps) {
                                     {field.tableConfig?.columns.map((col, cIndex) => {
                                       const cellId = `${field.id}_${rIndex}_${cIndex}`;
                                       const cellValue = isShared ? (sharedData[cellId] || '') : (answers[cellId] || '');
+                                      const cellInputValue = getTextInputValue(cellValue);
                                       const updateCell = (v: string) => handleInputChange(cellId, v, isShared);
                                       const onCellFocus = () => handleFocus(cellId, isShared);
 
@@ -513,9 +549,9 @@ export default function LabPage({ params }: PageProps) {
                                           <input
                                             type="text"
                                             className={styles.tableInput}
-                                            value={cellValue}
+                                            value={cellInputValue}
                                             onChange={e => updateCell(e.target.value)}
-                                            onKeyDown={e => handleKeyDown(e, cellValue, updateCell)}
+                                            onKeyDown={e => handleKeyDown(e, String(cellInputValue), updateCell)}
                                             onFocus={onCellFocus}
                                             disabled={isReadOnly}
                                           />
@@ -532,9 +568,9 @@ export default function LabPage({ params }: PageProps) {
                               <input 
                               type={field.type === 'number' ? 'number' : 'text'}
                               className={styles.input}
-                              value={value}
+                              value={inputValue}
                               onChange={e => updateValue(e.target.value)}
-                              onKeyDown={e => field.type !== 'number' && handleKeyDown(e, value, updateValue)}
+                              onKeyDown={e => field.type !== 'number' && handleKeyDown(e, String(inputValue), updateValue)}
                               onFocus={onInputFocus}
                               disabled={isReadOnly}
                               placeholder={field.placeholder}

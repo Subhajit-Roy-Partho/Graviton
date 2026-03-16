@@ -14,15 +14,30 @@ export interface User {
 export interface LabField {
   id: string;
   label: string;
-  type: 'number' | 'text' | 'textarea' | 'equation' | 'table' | 'content';
+  type: 'number' | 'text' | 'textarea' | 'equation' | 'table' | 'content' | 'whiteboard';
   placeholder?: string;
   suffix?: string;
   required?: boolean;
+  helperText?: string;
+  explanationLabel?: string;
+  explanationPlaceholder?: string;
+  whiteboardHeight?: number;
   tableConfig?: {
     columns: string[];
     rows: string[]; // Row labels
     rowHeader?: string;
   };
+}
+
+export interface WhiteboardSceneData {
+  elements: unknown[];
+  appState?: Record<string, unknown>;
+  files?: Record<string, unknown>;
+}
+
+export interface WhiteboardAnswer {
+  scene: WhiteboardSceneData | null;
+  explanation: string;
 }
 
 export interface LabSection {
@@ -44,7 +59,7 @@ export interface Submission {
   studentId: string;
   studentName: string;
   section: string;
-  answers: Record<string, any>; // fieldId -> value
+  answers: Record<string, unknown>; // fieldId -> value
   status: 'draft' | 'submitted' | 'graded';
   feedback?: string;
   score?: number;

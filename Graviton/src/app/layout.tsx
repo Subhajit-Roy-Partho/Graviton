@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
+import '@excalidraw/excalidraw/index.css';
 import StoreInitializer from '@/components/StoreInitializer';
 import Navbar from '@/components/Navbar';
 import { AuthProvider } from '@/lib/AuthContext';

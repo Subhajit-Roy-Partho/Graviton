@@ -4,6 +4,7 @@ import { useEffect, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
+import { WhiteboardField } from '@/components/WhiteboardField';
 import { Store } from '@/lib/store';
 import { Lab, Submission } from '@/lib/types';
 import styles from '@/app/student/lab/lab.module.css'; // Reuse lab styles for consistency
@@ -99,6 +100,7 @@ export default function GradePage({ params }: PageProps) {
 
           {section.fields.map(field => {
             const val = submission.answers[field.id];
+            const displayValue = typeof val === 'string' || typeof val === 'number' ? String(val) : '';
             // Check for shared data overrides logic if needed, but for grading we usually look at what was submitted or current state.
             // For now just show answer.
             
@@ -108,11 +110,21 @@ export default function GradePage({ params }: PageProps) {
                 <div className={styles.inputWrapper}>
                   {field.type === 'textarea' ? (
                     <div className={styles.input} style={{ minHeight: '100px', whiteSpace: 'pre-wrap' }}>
-                      {val}
+                      {displayValue}
                     </div>
+                  ) : field.type === 'whiteboard' ? (
+                    <WhiteboardField
+                      value={val}
+                      onChange={() => {}}
+                      readOnly
+                      helperText={field.helperText}
+                      explanationLabel={field.explanationLabel}
+                      explanationPlaceholder={field.explanationPlaceholder}
+                      height={field.whiteboardHeight}
+                    />
                   ) : (
                     <div className={styles.input}>
-                      {val} {field.suffix && <span style={{color: 'var(--text-muted)'}}>{field.suffix}</span>}
+                      {displayValue} {field.suffix && <span style={{color: 'var(--text-muted)'}}>{field.suffix}</span>}
                     </div>
                   )}
                 </div>

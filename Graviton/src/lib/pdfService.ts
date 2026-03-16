@@ -1,8 +1,73 @@
 import { jsPDF } from 'jspdf';
+import type { BinaryFiles } from '@excalidraw/excalidraw/types';
+import type { ExcalidrawElement, NonDeleted } from '@excalidraw/excalidraw/element/types';
 import { Lab, Submission, User } from './types';
+import { getWhiteboardPdfSummary, normalizeWhiteboardAnswer } from './whiteboard';
 
 const DATA_START_MARKER = 'GRAVITON_DATA_START';
 const DATA_END_MARKER = 'GRAVITON_DATA_END';
+const MM_PER_PX = 0.264583;
+
+const loadImage = (src: string) =>
+  new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Failed to load diagram image.'));
+    image.src = src;
+  });
+
+const svgToPngDataUrl = async (svg: SVGSVGElement): Promise<{ dataUrl: string; width: number; height: number }> => {
+  const serialized = new XMLSerializer().serializeToString(svg);
+  const encoded = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`;
+  const image = await loadImage(encoded);
+
+  const width = image.naturalWidth || Number(svg.getAttribute('width')) || 800;
+  const height = image.naturalHeight || Number(svg.getAttribute('height')) || 450;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+
+  const context = canvas.getContext('2d');
+  if (!context) {
+    throw new Error('Failed to create whiteboard canvas context.');
+  }
+
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
+
+  return {
+    dataUrl: canvas.toDataURL('image/png'),
+    width,
+    height,
+  };
+};
+
+const renderWhiteboardDiagram = async (value: Submission['answers'][string]) => {
+  const answer = normalizeWhiteboardAnswer(value);
+  if (!answer.scene?.elements?.length) {
+    return null;
+  }
+
+  const { exportToSvg } = await import('@excalidraw/excalidraw');
+
+  const svg = await exportToSvg({
+    elements: answer.scene.elements as readonly NonDeleted<ExcalidrawElement>[],
+    appState: {
+      viewBackgroundColor:
+        typeof answer.scene.appState?.viewBackgroundColor === 'string'
+          ? answer.scene.appState.viewBackgroundColor
+          : '#ffffff',
+      exportBackground: true,
+    },
+    files: (answer.scene.files ?? null) as BinaryFiles | null,
+    exportPadding: 12,
+    skipInliningFonts: true,
+  });
+
+  return svgToPngDataUrl(svg);
+};
 
 export class PDFService {
   static async generateLabPDF(lab: Lab, submission: Submission, user: User) {
@@ -36,7 +101,7 @@ export class PDFService {
     // -- Content --
     doc.setFontSize(11);
 
-    lab.sections.forEach(section => {
+    for (const section of lab.sections) {
       // Check for page break
       if (y > 250) {
         doc.addPage();
@@ -59,7 +124,7 @@ export class PDFService {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
 
-      section.fields.forEach(field => {
+      for (const field of section.fields) {
         // Page break check
         if (y > 250) {
             doc.addPage();
@@ -78,6 +143,7 @@ export class PDFService {
         doc.setFont('helvetica', 'normal');
         
         let answerText = '';
+        let diagramImage: Awaited<ReturnType<typeof renderWhiteboardDiagram>> = null;
         if (field.type === 'table' && field.tableConfig) {
              // For tables, we just dump a formatted string for now to keep it simple
              // A proper table implementation would require auto-table plugin
@@ -91,6 +157,13 @@ export class PDFService {
                  });
                  answerText += '\n';
              });
+        } else if (field.type === 'whiteboard') {
+             answerText = getWhiteboardPdfSummary(answer);
+             try {
+               diagramImage = await renderWhiteboardDiagram(answer);
+             } catch (error) {
+               console.warn('PDFService: Failed to render whiteboard diagram for PDF.', error);
+             }
         } else {
              answerText = String(answer);
         }
@@ -100,7 +173,17 @@ export class PDFService {
         // Simple graphical indication of an answer block
         doc.setDrawColor(200);
         doc.setFillColor(245, 245, 245);
-        const blockHeight = (answerLines.length * 5) + 4;
+        const textHeight = (answerLines.length * 5) + 4;
+        let diagramHeight = 0;
+        let diagramWidth = 0;
+
+        if (diagramImage) {
+          const maxDiagramWidth = contentWidth - 4;
+          diagramWidth = Math.min(maxDiagramWidth, diagramImage.width * MM_PER_PX);
+          diagramHeight = Math.max(35, (diagramImage.height / diagramImage.width) * diagramWidth);
+        }
+
+        const blockHeight = textHeight + (diagramImage ? diagramHeight + 4 : 0);
         
         // Check if block fits
         if (y + blockHeight > 270) {
@@ -109,13 +192,20 @@ export class PDFService {
         }
 
         doc.rect(margin, y, contentWidth, blockHeight, 'F');
-        doc.text(answerLines, margin + 2, y + 5);
+        let blockY = y + 5;
+
+        if (diagramImage) {
+          doc.addImage(diagramImage.dataUrl, 'PNG', margin + 2, blockY, diagramWidth, diagramHeight);
+          blockY += diagramHeight + 4;
+        }
+
+        doc.text(answerLines, margin + 2, blockY);
         
         y += blockHeight + 8;
-      });
+      }
 
       y += 5; // Extra space between sections
-    });
+    }
 
 
     // -- EMBED DATA --
