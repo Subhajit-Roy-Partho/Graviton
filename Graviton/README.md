@@ -67,6 +67,7 @@ node scripts/post-grades-to-canvas.js --lab-id lab-01
 | `CANVAS_COURSE_ID`     | Target Canvas course                             |
 | `RUBRICS_PATH`         | Path to rubrics directory (default: `./rubrics`) |
 | `MAX_ATTEMPTS_PER_LAB` | Max resubmissions (`0` = unlimited)              |
+| `NEXT_PUBLIC_COPY_PASTE_ENABLED` | Enables clipboard actions on lab pages (`true` by default; set `false` to block) |
 
 ## Roles
 

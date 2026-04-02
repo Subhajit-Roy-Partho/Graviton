@@ -121,7 +121,7 @@ export default function HowItWorks() {
             <ul className={styles.featureList}>
               <li>Disabled right-click and context menu</li>
               <li>Prevented developer tools access (F12, Ctrl+Shift+I)</li>
-              <li>Blocked copy-paste operations with user alerts</li>
+              <li>Clipboard access can be enabled or disabled via environment settings</li>
               <li>View source prevention (Ctrl+U)</li>
               <li>Cross-platform keyboard shortcut blocking</li>
             </ul>
