@@ -49,13 +49,26 @@ export default function LabPage({ params }: PageProps) {
   // Load Lab Data
   useEffect(() => {
     if (!user) return;
-    
-    const labData = Store.getLab(id);
-    if (!labData) {
-      router.push('/student');
-      return;
-    }
-    setLab(labData);
+
+    fetch(`/api/labs/${id}`)
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error('Lab not found');
+        }
+        return res.json();
+      })
+      .then((data) => {
+        setLab(data.worksheet);
+      })
+      .catch((error) => {
+        console.warn('[Lab] Failed to fetch published lab, using local store:', error);
+        const fallbackLab = Store.getLab(id);
+        if (!fallbackLab) {
+          router.push('/student');
+          return;
+        }
+        setLab(fallbackLab);
+      });
 
     // Fetch submission from backend (for Load Last Attempt functionality)
     fetch(`/api/grade/submission/${id}/${user.id}`)
@@ -68,7 +81,6 @@ export default function LabPage({ params }: PageProps) {
           setMaxAttempts(data.maxAttempts || 2);
           setCanResubmit(data.canResubmit !== false);
         } else {
-          // Fall back to local store if no backend submission
           const existingSub = Store.getSubmission(id, user.id);
           if (existingSub) {
             setSubmission(existingSub);
@@ -78,7 +90,6 @@ export default function LabPage({ params }: PageProps) {
       })
       .catch(err => {
         console.warn('[Lab] Failed to fetch from backend, using local store:', err);
-        // Fall back to local store on error
         const existingSub = Store.getSubmission(id, user.id);
         if (existingSub) {
           setSubmission(existingSub);

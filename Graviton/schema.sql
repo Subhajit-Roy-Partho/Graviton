@@ -96,6 +96,134 @@ CREATE TABLE grading_runs (
 );
 
 -- ===================================================================================
+-- 2B. ADMIN AUTHORING TABLES
+-- ===================================================================================
+
+CREATE TABLE IF NOT EXISTS course_configs (
+    id TEXT PRIMARY KEY,
+    lab_id TEXT NOT NULL UNIQUE,
+    slug TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    rubric_dir TEXT,
+    active_syllabus_version_id TEXT,
+    current_published_worksheet_version_id TEXT,
+    current_draft_worksheet_version_id TEXT,
+    current_published_rubric_version_id TEXT,
+    current_draft_rubric_version_id TEXT,
+    created_by TEXT,
+    updated_by TEXT,
+    published_by TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    published_at TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS worksheet_versions (
+    id TEXT PRIMARY KEY,
+    course_config_id TEXT NOT NULL,
+    version_number INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('draft', 'published', 'archived')),
+    title TEXT NOT NULL,
+    structure_json TEXT NOT NULL CHECK (json_valid(structure_json)),
+    created_by TEXT,
+    updated_by TEXT,
+    published_by TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    published_at TIMESTAMP,
+    FOREIGN KEY (course_config_id) REFERENCES course_configs(id)
+);
+
+CREATE TABLE IF NOT EXISTS rubric_versions (
+    id TEXT PRIMARY KEY,
+    course_config_id TEXT NOT NULL,
+    worksheet_version_id TEXT,
+    version_number INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('draft', 'published', 'archived')),
+    total_points REAL DEFAULT 0,
+    rubric_json TEXT NOT NULL CHECK (json_valid(rubric_json)),
+    llm_description TEXT,
+    created_by TEXT,
+    updated_by TEXT,
+    published_by TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    published_at TIMESTAMP,
+    FOREIGN KEY (course_config_id) REFERENCES course_configs(id),
+    FOREIGN KEY (worksheet_version_id) REFERENCES worksheet_versions(id)
+);
+
+CREATE TABLE IF NOT EXISTS syllabus_documents (
+    id TEXT PRIMARY KEY,
+    course_config_id TEXT NOT NULL,
+    version_number INTEGER NOT NULL,
+    file_name TEXT NOT NULL,
+    mime_type TEXT,
+    status TEXT NOT NULL CHECK (status IN ('draft', 'active', 'archived')),
+    canvas_file_id TEXT,
+    canvas_folder_id TEXT,
+    storage_url TEXT,
+    created_by TEXT,
+    activated_by TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    activated_at TIMESTAMP,
+    FOREIGN KEY (course_config_id) REFERENCES course_configs(id)
+);
+
+CREATE TABLE IF NOT EXISTS admin_assets (
+    id TEXT PRIMARY KEY,
+    course_config_id TEXT NOT NULL,
+    rubric_version_id TEXT,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT,
+    file_name TEXT NOT NULL,
+    mime_type TEXT,
+    canvas_file_id TEXT,
+    canvas_folder_id TEXT,
+    storage_url TEXT,
+    metadata_json TEXT CHECK (json_valid(metadata_json)),
+    created_by TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_config_id) REFERENCES course_configs(id),
+    FOREIGN KEY (rubric_version_id) REFERENCES rubric_versions(id)
+);
+
+CREATE TABLE IF NOT EXISTS admin_change_sets (
+    id TEXT PRIMARY KEY,
+    course_config_id TEXT NOT NULL,
+    actor_id TEXT,
+    actor_name TEXT,
+    actor_role TEXT,
+    action_type TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT,
+    summary TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_config_id) REFERENCES course_configs(id)
+);
+
+CREATE TABLE IF NOT EXISTS admin_change_entries (
+    id TEXT PRIMARY KEY,
+    change_set_id TEXT NOT NULL,
+    path TEXT NOT NULL,
+    before_json TEXT,
+    after_json TEXT,
+    FOREIGN KEY (change_set_id) REFERENCES admin_change_sets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+    id TEXT PRIMARY KEY,
+    course_config_id TEXT,
+    actor_id TEXT,
+    actor_name TEXT,
+    actor_role TEXT,
+    event_type TEXT NOT NULL,
+    details_json TEXT CHECK (json_valid(details_json)),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_config_id) REFERENCES course_configs(id)
+);
+
+-- ===================================================================================
 -- 3. PERMISSIONS & ROLES (Not needed for SQLite/Turso)
 -- ===================================================================================
 -- SQLite doesn't use the same user/role model as Oracle.

@@ -5,6 +5,7 @@ const CANVAS_BASE_URL = process.env.CANVAS_BASE_URL || '';
 const CANVAS_API_TOKEN = process.env.CANVAS_API_TOKEN || '';
 const CANVAS_COURSE_ID = process.env.CANVAS_COURSE_ID || '';
 const SUBMISSION_FOLDER_BASE = process.env.CANVAS_SUBMISSION_FOLDER || 'Graviton_Submissions';
+const ADMIN_FOLDER_BASE = process.env.CANVAS_ADMIN_FOLDER || 'Graviton_Admin';
 
 // Create axios instance for Canvas API
 const canvasApi: AxiosInstance = axios.create({
@@ -50,6 +51,114 @@ async function getOrCreateBaseFolder(): Promise<number> {
     return createResponse.data.id;
   } catch (error) {
     handleCanvasError(error as AxiosError, 'getOrCreateBaseFolder');
+  }
+}
+
+async function getOrCreateRootFolder(rootFolderName: string): Promise<number> {
+  try {
+    const foldersResponse = await canvasApi.get(`/courses/${CANVAS_COURSE_ID}/folders`);
+    const folders = foldersResponse.data;
+    const existingFolder = folders.find((f: any) => f.name === rootFolderName);
+
+    if (existingFolder) {
+      return existingFolder.id;
+    }
+
+    const createResponse = await canvasApi.post(`/courses/${CANVAS_COURSE_ID}/folders`, {
+      name: rootFolderName,
+      locked: false,
+      hidden: false,
+    });
+
+    return createResponse.data.id;
+  } catch (error) {
+    handleCanvasError(error as AxiosError, 'getOrCreateRootFolder');
+  }
+}
+
+export async function getOrCreateCourseFolderPath(
+  pathSegments: string[],
+  rootFolderName: string = ADMIN_FOLDER_BASE
+): Promise<{ folderId: number; folderPath: string }> {
+  try {
+    let currentFolderId = await getOrCreateRootFolder(rootFolderName);
+    const normalizedSegments = pathSegments.map((segment) => segment.trim()).filter(Boolean);
+
+    for (const segment of normalizedSegments) {
+      const foldersResponse = await canvasApi.get(`/folders/${currentFolderId}/folders`);
+      const existingFolder = foldersResponse.data.find((f: any) => f.name === segment);
+
+      if (existingFolder) {
+        currentFolderId = existingFolder.id;
+        continue;
+      }
+
+      const createFolderResponse = await canvasApi.post(`/folders/${currentFolderId}/folders`, {
+        name: segment,
+        locked: false,
+        hidden: false,
+      });
+      currentFolderId = createFolderResponse.data.id;
+    }
+
+    const folderPath = `/${[rootFolderName, ...normalizedSegments].join('/')}`;
+    return { folderId: currentFolderId, folderPath };
+  } catch (error) {
+    handleCanvasError(error as AxiosError, 'getOrCreateCourseFolderPath');
+  }
+}
+
+export async function uploadCourseFile(options: {
+  folderSegments: string[];
+  fileName: string;
+  mimeType: string;
+  content: ArrayBuffer | Uint8Array | Buffer | string;
+  rootFolderName?: string;
+}): Promise<{ fileId: number; folderId: number; url: string }> {
+  const { folderSegments, fileName, mimeType, content, rootFolderName = ADMIN_FOLDER_BASE } = options;
+
+  try {
+    const { folderId } = await getOrCreateCourseFolderPath(folderSegments, rootFolderName);
+    const encodedContent =
+      typeof content === 'string'
+        ? new TextEncoder().encode(content)
+        : content instanceof ArrayBuffer
+          ? new Uint8Array(content)
+          : content;
+
+    const uploadInitResponse = await canvasApi.post(`/courses/${CANVAS_COURSE_ID}/files`, {
+      name: fileName,
+      size: encodedContent.byteLength,
+      content_type: mimeType,
+      parent_folder_id: folderId,
+      on_duplicate: 'rename',
+    });
+
+    const { upload_url, upload_params, id: fileId } = uploadInitResponse.data;
+    const formData = new FormData();
+
+    Object.entries(upload_params).forEach(([key, value]) => {
+      formData.append(key, value as string);
+    });
+
+    const bytes = encodedContent instanceof Uint8Array ? encodedContent : new Uint8Array(encodedContent);
+    const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const blob = new Blob([arrayBuffer], { type: mimeType });
+    formData.append('file', blob, fileName);
+
+    const uploadResponse = await axios.post(upload_url, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+
+    return {
+      fileId: uploadResponse.data.id || fileId,
+      folderId,
+      url: uploadResponse.data.url || uploadResponse.data.location,
+    };
+  } catch (error) {
+    handleCanvasError(error as AxiosError, 'uploadCourseFile');
   }
 }
 

@@ -3,8 +3,8 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User } from './types';
 import { Store } from './store';
 import { useRouter } from 'next/navigation';
-import { useSession, signIn, signOut } from "next-auth/react";
-import { SessionProvider } from "next-auth/react";
+import { getSession, signIn, signOut } from 'next-auth/react';
+import { encodeMockAuthUser, MOCK_AUTH_COOKIE } from './mockAuth';
 
 interface AuthContextType {
   user: User | null;
@@ -28,11 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   if (USE_MOCK_AUTH) {
     return <MockAuthContent>{children}</MockAuthContent>;
   }
-  return (
-    <SessionProvider>
-      <PasswordAuthContent>{children}</PasswordAuthContent>
-    </SessionProvider>
-  );
+  return <PasswordAuthContent>{children}</PasswordAuthContent>;
 }
 
 // ----------------------------------------------------------------------
@@ -43,9 +39,31 @@ function MockAuthContent({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
+  const writeMockCookie = (nextUser: User | null) => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    if (!nextUser) {
+      document.cookie = `${MOCK_AUTH_COOKIE}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`;
+      return;
+    }
+
+    const expires = new Date();
+    expires.setTime(expires.getTime() + 7 * 24 * 60 * 60 * 1000);
+    document.cookie = `${MOCK_AUTH_COOKIE}=${encodeMockAuthUser({
+      id: nextUser.id,
+      username: nextUser.username,
+      name: nextUser.name,
+      role: nextUser.role,
+      section: nextUser.section,
+    })}; expires=${expires.toUTCString()}; path=/; SameSite=Lax`;
+  };
+
   useEffect(() => {
     const currentUser = Store.getCurrentUser();
     setUser(currentUser);
+    writeMockCookie(currentUser);
     setIsLoading(false);
   }, []);
 
@@ -54,6 +72,7 @@ function MockAuthContent({ children }: { children: React.ReactNode }) {
     const user = await Store.login(username);
     if (user) {
       setUser(user);
+      writeMockCookie(user);
     } else {
       alert('User not found (try: student1, ta1, prof)');
     }
@@ -63,6 +82,7 @@ function MockAuthContent({ children }: { children: React.ReactNode }) {
   const logout = () => {
     Store.logout();
     setUser(null);
+    writeMockCookie(null);
     router.push('/');
   };
 
@@ -77,30 +97,57 @@ function MockAuthContent({ children }: { children: React.ReactNode }) {
 // Password Authentication Implementation (NextAuth with Credentials)
 // ----------------------------------------------------------------------
 function PasswordAuthContent({ children }: { children: React.ReactNode }) {
-  const { data: session, status } = useSession();
   const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  
-  const isLoading = status === "loading";
-
-  // Memoize the user object from session
-  const memoizedUser = React.useMemo(() => {
-    if (session?.user) {
-      const appUser: User = {
-        id: (session.user as any).id || session.user.email || 'unknown',
-        username: (session.user as any).username || session.user.email || 'unknown',
-        name: session.user.name || 'User',
-        role: (session.user as any).role || 'student', 
-        section: (session.user as any).section,
-      };
-      return appUser;
-    }
-    return null;
-  }, [session]);
 
   useEffect(() => {
-    setUser(memoizedUser);
-  }, [memoizedUser]);
+    let isActive = true;
+
+    async function loadSession() {
+      try {
+        const session = await getSession();
+        if (!isActive) {
+          return;
+        }
+
+        const sessionUser = session?.user as
+          | {
+              id?: string;
+              email?: string | null;
+              name?: string | null;
+              role?: User['role'];
+              section?: string;
+              username?: string;
+            }
+          | undefined;
+
+        if (!sessionUser) {
+          setUser(null);
+          setIsLoading(false);
+          return;
+        }
+
+        setUser({
+          id: sessionUser.id || sessionUser.email || 'unknown',
+          username: sessionUser.username || sessionUser.email || 'unknown',
+          name: sessionUser.name || 'User',
+          role: sessionUser.role || 'student',
+          section: sessionUser.section,
+        });
+      } finally {
+        if (isActive) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadSession();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   const login = async (username: string, password?: string) => {
     // Handle guest login via NextAuth with special guest credential
@@ -130,6 +177,28 @@ function PasswordAuthContent({ children }: { children: React.ReactNode }) {
 
     if (result?.error) {
       throw new Error(result.error);
+    }
+
+    const session = await getSession();
+    const sessionUser = session?.user as
+      | {
+          id?: string;
+          email?: string | null;
+          name?: string | null;
+          role?: User['role'];
+          section?: string;
+          username?: string;
+        }
+      | undefined;
+
+    if (sessionUser) {
+      setUser({
+        id: sessionUser.id || sessionUser.email || 'unknown',
+        username: sessionUser.username || sessionUser.email || 'unknown',
+        name: sessionUser.name || 'User',
+        role: sessionUser.role || 'student',
+        section: sessionUser.section,
+      });
     }
   };
 
