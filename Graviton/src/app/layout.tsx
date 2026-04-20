@@ -4,6 +4,7 @@ import './globals.css';
 import '@excalidraw/excalidraw/index.css';
 import StoreInitializer from '@/components/StoreInitializer';
 import Navbar from '@/components/Navbar';
+import AppShellMain from '@/components/AppShellMain';
 import { AuthProvider } from '@/lib/AuthContext';
 import { ThemeProvider } from '@/lib/ThemeContext';
 import { AuthSyncObserver } from '@/components/AuthSyncObserver';
@@ -28,9 +29,7 @@ export default function RootLayout({
           <ThemeProvider>
             <AuthSyncObserver />
             <Navbar />
-            <main className="container">
-              {children}
-            </main>
+            <AppShellMain>{children}</AppShellMain>
           </ThemeProvider>
         </AuthProvider>
       </body>

@@ -55,14 +55,13 @@ export default function AdminDashboardPage() {
 
   return (
     <div className={styles.shell}>
-      <section className={styles.hero}>
+      <section className={styles.dashboardHero}>
         <div>
           <span className={styles.eyebrow}>Admin Console</span>
-          <h1 className={styles.title}>Graviton authoring workspace</h1>
-          <p className={styles.subtitle}>
-            Manage published worksheets, rubric drafts, syllabus versions, and the edit trace for every
-            professor or TA change from one place.
-          </p>
+          <div className={styles.dashboardTitleRow}>
+            <h1 className={styles.title}>Graviton authoring workspace</h1>
+            <span className={styles.metaChip}>{labs.length} live lab{labs.length === 1 ? '' : 's'}</span>
+          </div>
         </div>
         <div className={styles.actions}>
           <Link href="/professor" className={styles.ghostButton}>
@@ -71,20 +70,12 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      <div className={styles.metrics}>
-        <div className={styles.metric}>
-          <span className={styles.metricLabel}>Labs managed</span>
-          <span className={styles.metricValue}>{labs.length}</span>
-        </div>
-        <div className={styles.metric}>
-          <span className={styles.metricLabel}>Recently updated</span>
-          <span className={styles.metricValue}>{labs[0]?.title || 'No labs yet'}</span>
-        </div>
-      </div>
-
-      <div className={styles.dashboardGrid}>
-        <aside className={styles.sidebar}>
-          <h2 className={styles.sidebarTitle}>Create a new authoring lab</h2>
+      <div className={styles.dashboardLayout}>
+        <aside className={styles.dashboardCreatePanel}>
+          <div className={styles.dashboardPanelHeader}>
+            <h2 className={styles.sidebarTitle}>Create a new authoring lab</h2>
+            <p className={styles.dashboardPanelNote}>Start with a shell, then author the worksheet in the editor.</p>
+          </div>
           <form className={styles.stack} onSubmit={handleCreate}>
             <div>
               <label className={styles.label} htmlFor="lab-id">
@@ -117,9 +108,12 @@ export default function AdminDashboardPage() {
           </form>
         </aside>
 
-        <section className={styles.panel}>
-          <div className={styles.row} style={{ marginBottom: '1rem' }}>
-            <h2 className={styles.panelTitle}>Live authoring labs</h2>
+        <section className={styles.dashboardCanvas}>
+          <div className={styles.dashboardCanvasHeader}>
+            <div>
+              <h2 className={styles.panelTitle}>Live authoring labs</h2>
+              <p className={styles.dashboardPanelNote}>Open the worksheet editor, preview the student view, or inspect recent activity.</p>
+            </div>
             <button className={styles.secondaryButton} onClick={() => loadLabs()}>
               Refresh
             </button>
@@ -127,18 +121,19 @@ export default function AdminDashboardPage() {
 
           <div className={styles.labList}>
             {labs.map((lab) => (
-              <article key={lab.labId} className={styles.labCard}>
-                <h3>{lab.title}</h3>
-                <div className={styles.labMeta}>
-                  <span>
-                    <strong>Lab:</strong> <span className={styles.code}>{lab.labId}</span>
-                  </span>
-                  <span>
-                    <strong>Last edited by:</strong> {lab.lastEditedBy || 'Unknown'}
-                  </span>
-                  <span>
-                    <strong>Published by:</strong> {lab.publishedBy || 'Not yet published'}
-                  </span>
+              <article key={lab.labId} className={styles.dashboardLabCard}>
+                <div className={styles.dashboardLabHeader}>
+                  <div>
+                    <h3>{lab.title}</h3>
+                    <div className={styles.labMeta}>
+                      <span>
+                        Lab: <span className={styles.code}>{lab.labId}</span>
+                      </span>
+                      <span>Last edited by {lab.lastEditedBy || 'Unknown'}</span>
+                      <span>Published by {lab.publishedBy || 'Not yet published'}</span>
+                    </div>
+                  </div>
+                  <span className={styles.metaChip}>Authoring</span>
                 </div>
                 <div className={styles.labCardActions}>
                   <Link className={styles.primaryButton} href={`/admin/labs/${lab.labId}`}>
