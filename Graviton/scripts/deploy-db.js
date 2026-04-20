@@ -16,7 +16,7 @@ const db = createClient({
 });
 
 async function main() {
-  console.log(`🗄️  Graviton2 Turso Database Deployment`);
+  console.log(`🗄️  Graviton Turso Database Deployment`);
   console.log(`=====================================\n`);
   console.log(`Target Database: ${url}\n`);
 

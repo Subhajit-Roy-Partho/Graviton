@@ -4,13 +4,13 @@ Automated grading system for ASU PHY 113 physics labs. Uses LLMs for rubric-base
 
 ## Repository Structure
 
-This workspace contains **3 independent projects** (each can be its own repo) plus an archive of legacy code:
+This workspace contains **3 independent projects** (each can be its own repo):
 
 ```
 ├── grader/       ← Python CLI grading pipeline
 ├── graviton/     ← Next.js student worksheet web app
 ├── rubrics/      ← Shared YAML rubric definitions
-└── _archive/     ← Legacy/deprecated code (Graviton v1, static site, etc.)
+└── legacy code removed from the working tree; git history is the archive
 ```
 
 ### [`grader/`](grader/)
@@ -19,9 +19,9 @@ This workspace contains **3 independent projects** (each can be its own repo) pl
 
 ```bash
 cd grader
-python setup1.py --input "Course/NewtonLaws"
-python grade2.py --input "Course/NewtonLaws"
-python post3.py  --input "Course/NewtonLaws"
+python setup_course.py --input "courses/NewtonLaws"
+python grade_course.py --input "courses/NewtonLaws"
+python post_course_grades.py  --input "courses/NewtonLaws"
 ```
 
 ### [`graviton/`](graviton/)

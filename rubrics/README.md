@@ -8,7 +8,7 @@ Each lab has its own directory containing a `main.yaml`:
 
 ```
 rubrics/
-  MeasurementOfTable/
+  MeasurementsOfATable/
     main.yaml
   NewtonLaws/
     main.yaml
@@ -24,7 +24,7 @@ rubrics/
     main.yaml
   Waves/
     main.yaml
-  ArchiMedesPrinciple/
+  ArchimedesPrinciple/
     main.yaml
 ```
 
@@ -80,8 +80,8 @@ grading:
 
 ```bash
 # Scripts look for rubrics at RUBRICS_PATH or ./rubrics by default
-RUBRICS_PATH=/path/to/rubrics node scripts/grade-lab1.js --all-lab1
+RUBRICS_PATH=/path/to/rubrics node scripts/grade-lab-01-submissions.js --all-lab1
 ```
 
 **From Python grader:**
-Rubrics under `Course/` are referenced via the `--input` flag in `grade2.py`.
+Rubrics under `courses/` are referenced via the `--input` flag in `grade_course.py`.

@@ -1,4 +1,4 @@
--- Database Schema for Graviton/Web Project (SQLite/Turso)
+-- Database Schema for graviton project (SQLite/Turso)
 
 -- ===================================================================================
 -- 1. CLEANUP (Optional - for development/reset)
