@@ -1,11 +1,11 @@
 # ============================================================
-# Graviton2 Grading Config: Projectile Motion
+# Graviton Grading Config: Projectile Motion
 # ============================================================
 # Steps to complete this config:
-#   1. Add the worksheet PDF to Graviton2/Worksheet/
-#   2. Run: python Scripts/pdf_to_json.py <pdf_path>
+#   1. Add the worksheet PDF to graviton/worksheets/
+#   2. Run: python graviton/scripts/python/extract_submission_json_batch.py <pdf_path>
 #      to extract section/field IDs from the worksheet
-#   3. Define each section in Graviton2/web/src/lib/store.ts
+#   3. Define each section in graviton/src/lib/store.ts
 #      under MOCK_LABS (copy pattern from MEASUREMENT_LAB)
 #   4. Fill in the rubric below using the field IDs from store.ts
 #   5. Set canvas assignment_id from your Canvas course

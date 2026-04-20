@@ -11,9 +11,9 @@ A Next.js web application where students complete interactive physics lab worksh
 │   ├── hooks/              # Custom hooks (academic integrity, etc.)
 │   └── lib/                # DB client, auth, store, services
 ├── scripts/                # Operational Node.js scripts
-│   ├── grade-lab1.js       # LLM grading pipeline
-│   ├── post-grades-to-canvas.js  # Push grades to Canvas
-│   ├── import-submissions.js     # Import JSON submissions to DB
+│   ├── grade-lab-01-submissions.js       # LLM grading pipeline
+│   ├── post-canvas-grades.js  # Push grades to Canvas
+│   ├── import-lab-01-submissions.js     # Import JSON submissions to DB
 │   ├── seed-users.js       # Seed test users
 │   ├── seed-labs.js        # Seed lab records
 │   └── python/             # Python utilities (PDF download, conversion)
@@ -45,10 +45,10 @@ npm run dev
 
 ```bash
 # 1. Grade submissions using LLM
-node scripts/grade-lab1.js --all-lab1
+node scripts/grade-lab-01-submissions.js --all-lab1
 
 # 2. Post grades to Canvas
-node scripts/post-grades-to-canvas.js --lab-id lab-01
+node scripts/post-canvas-grades.js --lab-id lab-01
 ```
 
 ## Configuration

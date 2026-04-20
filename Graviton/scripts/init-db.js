@@ -2,7 +2,7 @@
 /**
  * Database Initialization Script
  * 
- * This script initializes the SQLite database for Graviton2.
+ * This script initializes the SQLite database for Graviton.
  * Run with: node scripts/init-db.js
  */
 
@@ -15,7 +15,7 @@ const fs = require('fs');
 
 const DB_PATH = process.env.DATABASE_PATH || path.join(__dirname, '..', 'graviton2.db');
 
-console.log('🗄️  Graviton2 Database Initialization');
+console.log('🗄️  Graviton Database Initialization');
 console.log('=====================================\n');
 console.log(`Database path: ${DB_PATH}\n`);
 

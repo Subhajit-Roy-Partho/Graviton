@@ -1,8 +1,8 @@
-# Graviton2 Scripts
+# Graviton Scripts
 
-This directory contains utility scripts for managing Graviton2 assignments.
+This directory contains utility scripts for managing Graviton assignments.
 
-## download_submissions.py
+## download_canvas_submissions.py
 
 Downloads student submissions from Canvas for a specific assignment based on the configuration in a submission folder's `main.yaml` file.
 
@@ -18,16 +18,16 @@ pip install pyyaml python-dotenv canvasapi requests
 
 **Basic usage:**
 ```bash
-python download_submissions.py <submission_folder>
+python download_canvas_submissions.py <submission_folder>
 ```
 
 **Example:**
 ```bash
-# From the Graviton2 directory
-python Scripts/download_submissions.py Submission/MeasurementOfTable
+# From the Graviton directory
+python Scripts/download_canvas_submissions.py rubrics/MeasurementsOfATable
 
 # From anywhere
-python /path/to/Graviton2/Scripts/download_submissions.py /path/to/Graviton2/Submission/MeasurementOfTable
+python /path/to/graviton/scripts/python/download_canvas_submissions.py /path/to/rubrics/MeasurementsOfATable
 ```
 
 **Options:**
@@ -36,13 +36,13 @@ python /path/to/Graviton2/Scripts/download_submissions.py /path/to/Graviton2/Sub
 
 **Example with options:**
 ```bash
-python Scripts/download_submissions.py Submission/MeasurementOfTable --overwrite
+python Scripts/download_canvas_submissions.py rubrics/MeasurementsOfATable --overwrite
 ```
 
 ### How It Works
 
 1. The script reads the `main.yaml` file from the specified submission folder to get the `assignment_id`
-2. It loads Canvas API credentials from the global `Graviton2/.env` file
+2. It loads Canvas API credentials from the global `graviton/.env` file
 3. Connects to Canvas and downloads all submissions for the assignment
 4. Saves files to `<submission_folder>/downloads/<student_id>/` directory structure
 
@@ -56,7 +56,7 @@ The script requires:
    assignment_id: 1234567
    ```
 
-2. **Graviton2/.env** file with:
+2. **graviton/.env** file with:
    ```
    CANVAS_API_TOKEN=your_token_here
    CANVAS_BASE_URL=https://canvas.asu.edu
@@ -67,7 +67,7 @@ The script requires:
 
 Downloaded submissions are organized as:
 ```
-Submission/MeasurementOfTable/
+rubrics/MeasurementsOfATable/
   downloads/
     1234567/           # Student Canvas ID
       submission.pdf
@@ -79,17 +79,17 @@ Submission/MeasurementOfTable/
 ### Troubleshooting
 
 **"CANVAS_API_TOKEN not found"**
-- Make sure the `Graviton2/.env` file exists and contains valid Canvas credentials
+- Make sure the `graviton/.env` file exists and contains valid Canvas credentials
 
 **"assignment_id not found in main.yaml"**
 - Check that `main.yaml` exists in the submission folder and contains the `assignment_id` field
 
-**"Could not find Graviton2 project root"**
-- The submission folder path must be inside a `Graviton2` directory
+**"Could not find Graviton project root"**
+- The submission folder path must be inside a `Graviton` directory
 
 ---
 
-## pdf_to_json.py
+## extract_submission_json_batch.py
 
 Extracts embedded JSON data from Graviton PDF submissions and saves them as individual JSON files. This processes all downloaded PDFs and identifies which ones contain Graviton data.
 
@@ -101,19 +101,19 @@ All required packages are Python standard library - no additional installation n
 
 **Basic usage:**
 ```bash
-python pdf_to_json.py <submission_folder>
+python extract_submission_json_batch.py <submission_folder>
 ```
 
 **Example:**
 ```bash
-# From the Graviton2 directory
-python Scripts/pdf_to_json.py Submission/MeasurementOfTable
+# From the Graviton directory
+python Scripts/extract_submission_json_batch.py rubrics/MeasurementsOfATable
 
 # Create a single combined JSON file instead
-python Scripts/pdf_to_json.py Submission/MeasurementOfTable --format combined
+python Scripts/extract_submission_json_batch.py rubrics/MeasurementsOfATable --format combined
 
 # Only extract web app PDFs (skip text-based parsing)
-python Scripts/pdf_to_json.py Submission/MeasurementOfTable --only-web
+python Scripts/extract_submission_json_batch.py rubrics/MeasurementsOfATable --only-web
 ```
 
 **Options:**
@@ -133,7 +133,7 @@ python Scripts/pdf_to_json.py Submission/MeasurementOfTable --only-web
 
 **Individual format** (default):
 ```
-Submission/MeasurementOfTable/
+rubrics/MeasurementsOfATable/
   json_output/
     645846.json          # Canvas user ID
     730433.json
@@ -142,7 +142,7 @@ Submission/MeasurementOfTable/
 
 **Combined format**:
 ```
-Submission/MeasurementOfTable/
+rubrics/MeasurementsOfATable/
   json_output/
     all_submissions.json  # All submissions in one file
 ```
@@ -180,13 +180,13 @@ Each extracted JSON file contains:
 
 ```bash
 # 1. Download submissions
-python Scripts/download_submissions.py Submission/MeasurementOfTable
+python Scripts/download_canvas_submissions.py rubrics/MeasurementsOfATable
 
 # 2. Extract JSON from Graviton PDFs
-python Scripts/pdf_to_json.py Submission/MeasurementOfTable
+python Scripts/extract_submission_json_batch.py rubrics/MeasurementsOfATable
 
 # 3. Check results
-ls Submission/MeasurementOfTable/json_output/
+ls rubrics/MeasurementsOfATable/json_output/
 ```
 
 ### Troubleshooting

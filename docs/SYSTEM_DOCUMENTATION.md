@@ -34,7 +34,7 @@ This system automates the grading of physics lab assignments for ASU PHY 113. It
 ```
 ┌─────────────────────────────────┐
 │         rubrics/                │  Shared YAML definitions
-│  MeasurementOfTable/main.yaml  │  (points, keys, LLM criteria)
+│  MeasurementsOfATable/main.yaml  │  (points, keys, LLM criteria)
 │  NewtonLaws/main.yaml          │
 │  ...                           │
 └──────────┬──────────┬──────────┘
@@ -75,10 +75,10 @@ A **three-step command-line pipeline** that:
 
 ```
 grader/
-├── setup1.py                  # Step 1: DB init + CSV import
-├── grade2.py                  # Step 2: LLM grading engine
-├── post3.py                   # Step 3: Post grades to Canvas
-├── orchestrator.py            # Runs all 3 steps end-to-end
+├── setup_course.py                  # Step 1: DB init + CSV import
+├── grade_course.py                  # Step 2: LLM grading engine
+├── post_course_grades.py                   # Step 3: Post grades to Canvas
+├── run_course_pipeline.py            # Runs all 3 steps end-to-end
 ├── main.yaml                  # Root-level example config
 ├── requirements.txt           # Python dependencies
 ├── database/
@@ -86,7 +86,7 @@ grader/
 │   └── init.sql               # Additional init SQL
 ├── grading-system-prompt.txt  # Generic LLM grading prompt
 ├── ocr-system-prompt.txt      # OCR extraction prompt
-├── Course/                    # Per-lab configurations
+├── courses/                    # Per-lab configurations
 │   ├── NewtonLaws/
 │   │   ├── main.yaml
 │   │   └── rubric-q*.txt
@@ -102,7 +102,7 @@ grader/
 
 |                   | Details                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------- |
-| **Primary input** | A _course folder_ (e.g., `Course/NewtonLaws/`) containing a `main.yaml` config file               |
+| **Primary input** | A _course folder_ (e.g., `courses/NewtonLaws/`) containing a `main.yaml` config file               |
 | **Data inputs**   | Post-lab CSV (Canvas quiz export), lab submission PDFs/images                                     |
 | **Config inputs** | `main.yaml` (course metadata, question mapping, rubric file paths, Canvas IDs), `.env` (API keys) |
 | **Outputs**       | SQLite database (`grades.db`) with per-student scores and LLM comments, Canvas entries via API    |
@@ -180,10 +180,10 @@ environment:
 
 ### 3.5 Step-by-Step Pipeline
 
-#### Step 1: `setup1.py` — Database Init + CSV Import
+#### Step 1: `setup_course.py` — Database Init + CSV Import
 
 ```bash
-python setup1.py --input "Course/NewtonLaws"
+python setup_course.py --input "courses/NewtonLaws"
 ```
 
 **What it does:**
@@ -218,10 +218,10 @@ python setup1.py --input "Course/NewtonLaws"
 | `lab_grades`        | Lab report grades                                        |
 | `postlab_grades`    | Per-question scores + comments (dynamically generated)   |
 
-#### Step 2: `grade2.py` — LLM Grading Engine
+#### Step 2: `grade_course.py` — LLM Grading Engine
 
 ```bash
-python grade2.py --input "Course/NewtonLaws"
+python grade_course.py --input "courses/NewtonLaws"
 
 # Options:
 #   --sections 12345 67890    Grade specific sections only
@@ -258,10 +258,10 @@ python grade2.py --input "Course/NewtonLaws"
 
 When `parallel.enabled: true` in `main.yaml`, the grading uses a `ThreadPoolExecutor` with the configured number of workers to grade multiple answers concurrently.
 
-#### Step 3: `post3.py` — Post Grades to Canvas
+#### Step 3: `post_course_grades.py` — Post Grades to Canvas
 
 ```bash
-python post3.py --input "Course/NewtonLaws"
+python post_course_grades.py --input "courses/NewtonLaws"
 
 # Options:
 #   --sections 12345 67890    Post only specific sections
@@ -344,17 +344,17 @@ graviton/
 │   └── hooks/
 │       └── useAcademicIntegrity.ts  # Disable paste, devtools, right-click
 ├── scripts/
-│   ├── grade-lab1.js              # LLM grading pipeline
-│   ├── post-grades-to-canvas.js   # Push grades to Canvas
-│   ├── import-submissions.js      # Import JSON submissions
+│   ├── grade-lab-01-submissions.js              # LLM grading pipeline
+│   ├── post-canvas-grades.js   # Push grades to Canvas
+│   ├── import-lab-01-submissions.js      # Import JSON submissions
 │   ├── seed-users.js              # Seed test users
 │   ├── seed-labs.js               # Seed lab records
 │   ├── sync-canvas-users.js       # Pull Canvas enrollments into DB
 │   ├── init-db.js                 # Local SQLite init
 │   ├── deploy-db.js               # Turso deployment bootstrap
 │   └── python/                    # PDF download + conversion utilities
-│       ├── download_submissions.py
-│       └── pdf_to_json.py
+│       ├── download_canvas_submissions.py
+│       └── extract_submission_json_batch.py
 ├── rubrics -> ../rubrics          # Symlink to shared rubrics
 ├── worksheets/                    # Source worksheet PDFs/docs
 ├── schema.sql                     # Database schema
@@ -400,24 +400,24 @@ graviton/
    - Calls `uploadSubmissionFile()` to send a PDF to Canvas
    - Records the attempt in `student_analytics`
 
-### 4.6 LLM Grading (`scripts/grade-lab1.js`)
+### 4.6 LLM Grading (`scripts/grade-lab-01-submissions.js`)
 
 Run by an operator after the submission deadline.
 
 ```bash
 # Grade one submission (for testing)
-node scripts/grade-lab1.js --first
+node scripts/grade-lab-01-submissions.js --first
 
 # Grade ALL lab-01 submissions
-node scripts/grade-lab1.js --all-lab1
+node scripts/grade-lab-01-submissions.js --all-lab1
 
 # Grade a specific submission
-node scripts/grade-lab1.js --submission-id <uuid>
+node scripts/grade-lab-01-submissions.js --submission-id <uuid>
 ```
 
 **How it works, step by step:**
 
-1. **Load rubric** — Reads `rubrics/MeasurementOfTable/main.yaml` (via `RUBRICS_PATH` env var or default `./rubrics`). Parses each section into `{ sectionId, title, points, keys[], description }`.
+1. **Load rubric** — Reads `rubrics/MeasurementsOfATable/main.yaml` (via `RUBRICS_PATH` env var or default `./rubrics`). Parses each section into `{ sectionId, title, points, keys[], description }`.
 
 2. **Fetch submissions** — Queries the `submissions` table for `lab_id = 'lab-01'` rows.
 
@@ -455,20 +455,20 @@ node scripts/grade-lab1.js --submission-id <uuid>
    - Updates `submissions.total_score`, `.feedback` (concatenated deduction comments), `.status = 'graded'`.
    - Inserts an audit row into `grading_runs`.
 
-### 4.7 Canvas Grade Posting (`scripts/post-grades-to-canvas.js`)
+### 4.7 Canvas Grade Posting (`scripts/post-canvas-grades.js`)
 
 ```bash
 # Post all graded submissions
-node scripts/post-grades-to-canvas.js
+node scripts/post-canvas-grades.js
 
 # Post a specific lab
-node scripts/post-grades-to-canvas.js --lab-id lab-01
+node scripts/post-canvas-grades.js --lab-id lab-01
 
 # Curve all scores so highest = max
-node scripts/post-grades-to-canvas.js --curve-to-max
+node scripts/post-canvas-grades.js --curve-to-max
 
 # Preview without posting
-node scripts/post-grades-to-canvas.js --dry-run
+node scripts/post-canvas-grades.js --dry-run
 ```
 
 **How it works:**
@@ -476,7 +476,7 @@ node scripts/post-grades-to-canvas.js --dry-run
 1. **Resolves the Canvas assignment ID** from one of (in priority order):
    - `CANVAS_ASSIGNMENT_MAP` env var (JSON: `{ "lab-01": 7113334 }`)
    - `CANVAS_ASSIGNMENT_ID_LAB_01` env var
-   - `rubrics/MeasurementOfTable/main.yaml → assignment_id` field
+   - `rubrics/MeasurementsOfATable/main.yaml → assignment_id` field
 
 2. **Queries eligible submissions**: `status = 'graded'` and `total_score > 0`.
 
@@ -515,7 +515,7 @@ A directory of YAML files that define the **grading contract** for each lab. The
 ```
 rubrics/
 ├── README.md
-├── MeasurementOfTable/
+├── MeasurementsOfATable/
 │   └── main.yaml
 ├── NewtonLaws/
 │   └── main.yaml
@@ -531,7 +531,7 @@ rubrics/
 │   └── main.yaml
 ├── Waves/
 │   └── main.yaml
-└── ArchiMedesPrinciple/
+└── ArchimedesPrinciple/
     └── main.yaml
 ```
 
@@ -558,10 +558,10 @@ grading:
 
 ### 5.4 Key Design Decisions
 
-- **`keys`** directly map to the form field IDs in the Graviton worksheet. When `grade-lab1.js` grades a section, it pulls exactly these fields from the student's JSON answers.
+- **`keys`** directly map to the form field IDs in the Graviton worksheet. When `grade-lab-01-submissions.js` grades a section, it pulls exactly these fields from the student's JSON answers.
 - **`description`** is written in natural language and is sent verbatim to the LLM as the rubric criteria. Write it as if you're instructing a human grader.
 - **`points`** establishes the clamping range — the LLM's returned score is forced to `[0, points]`.
-- **`assignment_id`** is used by `post-grades-to-canvas.js` as a fallback for routing grades to the correct Canvas assignment.
+- **`assignment_id`** is used by `post-canvas-grades.js` as a fallback for routing grades to the correct Canvas assignment.
 
 ---
 
@@ -617,25 +617,25 @@ These can also be set in `main.yaml` under the `environment:` section or in a pe
 
 ```bash
 # Step 1: Initialize database + import CSV
-python setup1.py --input "Course/NewtonLaws"
+python setup_course.py --input "courses/NewtonLaws"
 
 # Step 2: Grade answers
-python grade2.py --input "Course/NewtonLaws"
+python grade_course.py --input "courses/NewtonLaws"
 
 # Step 3: Post to Canvas
-python post3.py --input "Course/NewtonLaws"
+python post_course_grades.py --input "courses/NewtonLaws"
 
 # Or run everything:
-python orchestrator.py --input "Course/NewtonLaws"
+python run_course_pipeline.py --input "courses/NewtonLaws"
 ```
 
 #### Setting Up a New Lab
 
-1. Create a folder: `mkdir -p Course/MyNewLab`
+1. Create a folder: `mkdir -p courses/MyNewLab`
 2. Copy the CSV export from Canvas into it.
 3. Write rubric `.txt` files (one per question).
 4. Create `main.yaml` following the annotated template in section 3.4 above.
-5. Run `setup1.py`, `grade2.py`, `post3.py`.
+5. Run `setup_course.py`, `grade_course.py`, `post_course_grades.py`.
 
 ---
 
@@ -740,14 +740,14 @@ npm run build && npm start
 ```bash
 # Grade all lab-01 worksheets
 npm run grade:lab1:all
-# or: node scripts/grade-lab1.js --all-lab1
+# or: node scripts/grade-lab-01-submissions.js --all-lab1
 
 # Post grades to Canvas
 npm run canvas:post-grades
-# or: node scripts/post-grades-to-canvas.js --lab-id lab-01
+# or: node scripts/post-canvas-grades.js --lab-id lab-01
 
 # Preview without posting
-node scripts/post-grades-to-canvas.js --dry-run
+node scripts/post-canvas-grades.js --dry-run
 ```
 
 #### Setting Up a New Lab Worksheet
@@ -773,7 +773,7 @@ node scripts/post-grades-to-canvas.js --dry-run
    ```
 2. Create a rubric YAML in `rubrics/LinearMotion/main.yaml` (field `keys` must match the `id` values from the lab definition).
 3. Seed the lab: `node scripts/seed-labs.js`
-4. After submissions close: `node scripts/grade-lab1.js --all-lab1`
+4. After submissions close: `node scripts/grade-lab-01-submissions.js --all-lab1`
 
 ---
 

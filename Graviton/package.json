@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit",
     "init-db": "node scripts/init-db.js",
     "db:deploy": "node scripts/deploy-db.js",
-    "grade:lab1": "node scripts/grade-lab1.js --first",
-    "grade:lab1:all": "node scripts/grade-lab1.js --all-lab1",
-    "canvas:post-grades": "node scripts/post-grades-to-canvas.js"
+    "grade:lab1": "node scripts/grade-lab-01-submissions.js --first",
+    "grade:lab1:all": "node scripts/grade-lab-01-submissions.js --all-lab1",
+    "canvas:post-grades": "node scripts/post-canvas-grades.js"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "^0.18.0",
