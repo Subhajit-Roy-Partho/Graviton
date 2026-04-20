@@ -2,7 +2,7 @@ import { getServerSession } from 'next-auth';
 import { NextResponse } from 'next/server';
 import { authOptions } from '@/lib/authOptions';
 import { AdminActor } from './types';
-import { getMockAuthUserFromCookies } from '@/lib/mockAuth';
+import { getMockAuthUserFromCookies } from '@/lib/mockAuthServer';
 
 interface SessionUserShape {
   id?: string;

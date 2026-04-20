@@ -58,13 +58,15 @@ const SYSTEM_ACTOR: AdminActor = {
   role: 'professor',
 };
 
+const SEEDED_LAB_IDS = ['lab-01', 'lab-02', 'lab-05', 'lab-06', 'lab-07', 'lab-08', 'lab-09', 'lab-10'] as const;
+
 const RUBRIC_DIR_BY_LAB: Record<string, string> = {
   'lab-01': 'MeasurementOfTable',
   'lab-02': 'LinearMotion',
   'lab-05': 'ConservationMomentum',
   'lab-06': 'Pendulum',
   'lab-07': 'Spring',
-  'lab-08': 'ArchiMedesPrinciple',
+  'lab-08': 'ArchimedesPrinciple',
   'lab-09': 'Waves',
   'lab-10': 'Sound',
 };
@@ -79,6 +81,14 @@ const EDITABLE_CONDITION_TYPES: RubricConditionType[] = [
   'image_match',
   'text_explanation_match',
 ];
+
+const RUBRIC_PLACEHOLDER_MARKERS = [
+  'placeholder',
+  'todo',
+  'replace this section',
+  'fill in after',
+  'steps to complete this config',
+] as const;
 
 let ensureReadyPromise: Promise<void> | null = null;
 
@@ -148,8 +158,46 @@ function getRubricDirForLab(lab: Lab): string {
   return RUBRIC_DIR_BY_LAB[lab.id] || lab.title.replace(/^Lab\s+\d+:\s*/i, '').replace(/[^A-Za-z0-9]/g, '');
 }
 
-function getFallbackLabs(): Lab[] {
-  return Store.getLabs();
+function getRubricYamlPath(lab: Lab): string {
+  return path.join(getRubricsRoot(), getRubricDirForLab(lab), 'main.yaml');
+}
+
+function getSeedLabs(): Lab[] {
+  const labsById = new Map(Store.getLabs().map((lab) => [lab.id, lab]));
+
+  return SEEDED_LAB_IDS.map((labId) => {
+    const lab = labsById.get(labId);
+    if (!lab) {
+      throw new Error(`Seed lab ${labId} is missing from Store.getLabs().`);
+    }
+    return lab;
+  });
+}
+
+function hasPlaceholderMarker(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  return RUBRIC_PLACEHOLDER_MARKERS.some((marker) => normalized.includes(marker));
+}
+
+function isMeaningfulRubricSection(sectionId: string, section: Record<string, any>): boolean {
+  const title = String(section.title || sectionId).trim();
+  const description = String(section.description || '').trim();
+  const keys = Array.isArray(section.keys) ? section.keys.map(String).filter(Boolean) : [];
+  const pointsPossible = Number(section.points || 0);
+
+  if (pointsPossible <= 0 || description.length === 0) {
+    return false;
+  }
+
+  if (
+    hasPlaceholderMarker(sectionId) ||
+    hasPlaceholderMarker(title) ||
+    hasPlaceholderMarker(description)
+  ) {
+    return false;
+  }
+
+  return keys.length > 0 || description.length > 0;
 }
 
 function createDefaultCriterion(section: RubricSectionDefinition, index: number): RubricCriterion {
@@ -319,13 +367,21 @@ function parseCriteriaFromDescription(sectionId: string, description: string, de
 }
 
 async function readRubricYamlForLab(lab: Lab): Promise<RubricDefinition | null> {
-  const rubricDir = getRubricDirForLab(lab);
-  const rubricPath = path.join(getRubricsRoot(), rubricDir, 'main.yaml');
+  const rubricPath = getRubricYamlPath(lab);
 
   try {
     const raw = await fs.readFile(rubricPath, 'utf8');
     const parsed = YAML.parse(raw) as Record<string, any>;
-    const rubricSections = Object.entries(parsed?.grading?.rubric || {}).map(([sectionId, value]) => {
+    const rubricEntries = Object.entries(parsed?.grading?.rubric || {});
+    const hasMeaningfulSection = rubricEntries.some(([sectionId, value]) =>
+      isMeaningfulRubricSection(String(sectionId), value as Record<string, any>),
+    );
+
+    if (!hasMeaningfulSection) {
+      return null;
+    }
+
+    const rubricSections = rubricEntries.map(([sectionId, value]) => {
       const section = value as Record<string, any>;
       const keys = Array.isArray(section.keys) ? section.keys.map(String) : [];
       const pointsPossible = Number(section.points || 0);
@@ -353,6 +409,17 @@ async function readRubricYamlForLab(lab: Lab): Promise<RubricDefinition | null> 
   } catch {
     return null;
   }
+}
+
+async function loadSeedRubricOrThrow(lab: Lab): Promise<RubricDefinition> {
+  const rubric = await readRubricYamlForLab(lab);
+  if (rubric) {
+    return rubric;
+  }
+
+  throw new Error(
+    `Seed lab ${lab.id} requires a non-placeholder rubric YAML at ${getRubricYamlPath(lab)}.`,
+  );
 }
 
 function toYamlDocument(summary: AdminLabSummary, rubric: RubricDefinition): string {
@@ -601,6 +668,35 @@ async function getNextVersionNumber(table: 'worksheet_versions' | 'rubric_versio
   return toNumber(row.maxVersion, 0) + 1;
 }
 
+async function insertCourseConfigShell(args: {
+  courseConfigId: string;
+  labId: string;
+  slug: string;
+  title: string;
+  rubricDir: string;
+  actor: AdminActor;
+}) {
+  await db.execute({
+    sql: `
+      INSERT INTO course_configs (
+        id, lab_id, slug, title, rubric_dir,
+        created_by, updated_by, published_by, published_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+    `,
+    args: [
+      args.courseConfigId,
+      args.labId,
+      args.slug,
+      args.title,
+      args.rubricDir,
+      args.actor.id,
+      args.actor.id,
+      args.actor.id,
+    ],
+  });
+}
+
 async function insertWorksheetVersion(args: {
   courseConfigId: string;
   title: string;
@@ -754,12 +850,22 @@ async function recordChangeSet(args: {
 
 async function ensureSeededLab(lab: Lab): Promise<void> {
   await ensureLegacyLabRow(lab);
+  const rubricDir = getRubricDirForLab(lab);
+  const seedRubric = await loadSeedRubricOrThrow(lab);
 
   let courseConfig = await getCourseConfigRow(lab.id);
   if (!courseConfig) {
     const courseConfigId = generateUUID();
     const slug = slugify(lab.title || lab.id);
-    const rubricDir = getRubricDirForLab(lab);
+    await insertCourseConfigShell({
+      courseConfigId,
+      labId: lab.id,
+      slug,
+      title: lab.title,
+      rubricDir,
+      actor: SYSTEM_ACTOR,
+    });
+
     const publishedWorksheetId = await insertWorksheetVersion({
       courseConfigId,
       title: lab.title,
@@ -769,11 +875,10 @@ async function ensureSeededLab(lab: Lab): Promise<void> {
       actor: SYSTEM_ACTOR,
       publishedAt: new Date().toISOString(),
     });
-    const initialRubric = (await readRubricYamlForLab(lab)) || createStructuredRubricFromLab(lab);
     const publishedRubricId = await insertRubricVersion({
       courseConfigId,
       worksheetVersionId: publishedWorksheetId,
-      rubric: initialRubric,
+      rubric: seedRubric,
       status: 'published',
       versionNumber: 1,
       actor: SYSTEM_ACTOR,
@@ -790,7 +895,7 @@ async function ensureSeededLab(lab: Lab): Promise<void> {
     const draftRubricId = await insertRubricVersion({
       courseConfigId,
       worksheetVersionId: draftWorksheetId,
-      rubric: initialRubric,
+      rubric: seedRubric,
       status: 'draft',
       versionNumber: 2,
       actor: SYSTEM_ACTOR,
@@ -798,27 +903,26 @@ async function ensureSeededLab(lab: Lab): Promise<void> {
 
     await db.execute({
       sql: `
-        INSERT INTO course_configs (
-          id, lab_id, slug, title, rubric_dir,
-          current_published_worksheet_version_id, current_draft_worksheet_version_id,
-          current_published_rubric_version_id, current_draft_rubric_version_id,
-          created_by, updated_by, published_by, published_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        UPDATE course_configs
+        SET
+          current_published_worksheet_version_id = ?,
+          current_draft_worksheet_version_id = ?,
+          current_published_rubric_version_id = ?,
+          current_draft_rubric_version_id = ?,
+          updated_by = ?,
+          published_by = ?,
+          published_at = CURRENT_TIMESTAMP,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
       `,
       args: [
-        courseConfigId,
-        lab.id,
-        slug,
-        lab.title,
-        rubricDir,
         publishedWorksheetId,
         draftWorksheetId,
         publishedRubricId,
         draftRubricId,
         SYSTEM_ACTOR.id,
         SYSTEM_ACTOR.id,
-        SYSTEM_ACTOR.id,
+        courseConfigId,
       ],
     });
 
@@ -829,9 +933,9 @@ async function ensureSeededLab(lab: Lab): Promise<void> {
   const updates: string[] = [];
   const updateArgs: Array<string | null> = [];
 
-  if (!courseConfig.rubricDir) {
+  if (courseConfig.rubricDir !== rubricDir) {
     updates.push('rubric_dir = ?');
-    updateArgs.push(getRubricDirForLab(lab));
+    updateArgs.push(rubricDir);
   }
   if (courseConfig.title !== lab.title) {
     updates.push('title = ?');
@@ -865,12 +969,11 @@ async function ensureSeededLab(lab: Lab): Promise<void> {
     updateArgs.push(draftWorksheetId);
   }
 
-  const fallbackRubric = (await readRubricYamlForLab(lab)) || createStructuredRubricFromLab(lab);
   if (!courseConfig.currentPublishedRubricVersionId) {
     const publishedRubricId = await insertRubricVersion({
       courseConfigId: courseConfig.id,
       worksheetVersionId: courseConfig.currentPublishedWorksheetVersionId,
-      rubric: fallbackRubric,
+      rubric: seedRubric,
       status: 'published',
       versionNumber: await getNextVersionNumber('rubric_versions', courseConfig.id),
       actor: SYSTEM_ACTOR,
@@ -884,7 +987,7 @@ async function ensureSeededLab(lab: Lab): Promise<void> {
     const draftRubricId = await insertRubricVersion({
       courseConfigId: courseConfig.id,
       worksheetVersionId: courseConfig.currentDraftWorksheetVersionId,
-      rubric: fallbackRubric,
+      rubric: seedRubric,
       status: 'draft',
       versionNumber: await getNextVersionNumber('rubric_versions', courseConfig.id),
       actor: SYSTEM_ACTOR,
@@ -903,7 +1006,7 @@ async function ensureSeededLab(lab: Lab): Promise<void> {
 
 async function ensureAdminReadyInternal(): Promise<void> {
   await ensureSchema();
-  const labs = getFallbackLabs();
+  const labs = getSeedLabs();
   for (const lab of labs) {
     await ensureSeededLab(lab);
   }
@@ -911,7 +1014,10 @@ async function ensureAdminReadyInternal(): Promise<void> {
 
 export async function ensureAdminReady(): Promise<void> {
   if (!ensureReadyPromise) {
-    ensureReadyPromise = ensureAdminReadyInternal();
+    ensureReadyPromise = ensureAdminReadyInternal().catch((error) => {
+      ensureReadyPromise = null;
+      throw error;
+    });
   }
   await ensureReadyPromise;
 }
@@ -945,6 +1051,14 @@ export async function createAdminLab(args: { labId: string; title: string; actor
 
   await ensureLegacyLabRow(emptyLab);
   const courseConfigId = generateUUID();
+  await insertCourseConfigShell({
+    courseConfigId,
+    labId: emptyLab.id,
+    slug: slugify(emptyLab.title || emptyLab.id),
+    title: emptyLab.title,
+    rubricDir: getRubricDirForLab(emptyLab),
+    actor: args.actor,
+  });
   const publishedWorksheetId = await insertWorksheetVersion({
     courseConfigId,
     title: emptyLab.title,
@@ -983,27 +1097,26 @@ export async function createAdminLab(args: { labId: string; title: string; actor
 
   await db.execute({
     sql: `
-      INSERT INTO course_configs (
-        id, lab_id, slug, title, rubric_dir,
-        current_published_worksheet_version_id, current_draft_worksheet_version_id,
-        current_published_rubric_version_id, current_draft_rubric_version_id,
-        created_by, updated_by, published_by, published_at
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      UPDATE course_configs
+      SET
+        current_published_worksheet_version_id = ?,
+        current_draft_worksheet_version_id = ?,
+        current_published_rubric_version_id = ?,
+        current_draft_rubric_version_id = ?,
+        updated_by = ?,
+        published_by = ?,
+        published_at = CURRENT_TIMESTAMP,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
     `,
     args: [
-      courseConfigId,
-      emptyLab.id,
-      slugify(emptyLab.title || emptyLab.id),
-      emptyLab.title,
-      getRubricDirForLab(emptyLab),
       publishedWorksheetId,
       draftWorksheetId,
       publishedRubricId,
       draftRubricId,
       args.actor.id,
       args.actor.id,
-      args.actor.id,
+      courseConfigId,
     ],
   });
 
@@ -1866,7 +1979,7 @@ export async function importLabRubricFromYaml(labId: string, actor: AdminActor):
   }
   const yamlRubric = await readRubricYamlForLab(bundle.draftWorksheet.structure);
   if (!yamlRubric) {
-    throw new Error('No rubric YAML file was found for this lab.');
+    throw new Error('No valid non-placeholder rubric YAML file was found for this lab.');
   }
 
   const nextPayload: SaveDraftPayload = {

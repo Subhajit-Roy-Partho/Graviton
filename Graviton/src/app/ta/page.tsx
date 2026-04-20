@@ -39,6 +39,19 @@ export default function TADashboard() {
         Assigned Sections: {user.assignedSections?.join(', ')}
       </p>
 
+      <section className={styles.callout}>
+        <div>
+          <h2 className={styles.calloutTitle}>Authoring workspace</h2>
+          <p className={styles.calloutText}>
+            The admin editor now starts with pre-seeded worksheet and rubric drafts for Labs 1, 2, and 5 through 10.
+            Open it when you need to adjust the faculty starting point before grading.
+          </p>
+        </div>
+        <Link href="/admin" className={styles.calloutButton}>
+          Open authoring workspace
+        </Link>
+      </section>
+
       <div className={styles.tableContainer}>
         <table className={styles.table}>
           <thead>

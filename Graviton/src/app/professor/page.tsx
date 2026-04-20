@@ -35,6 +35,19 @@ export default function ProfessorDashboard() {
         Overview of all sections
       </p>
 
+      <section className={styles.callout}>
+        <div>
+          <h2 className={styles.calloutTitle}>Authoring workspace</h2>
+          <p className={styles.calloutText}>
+            The admin editor now includes pre-seeded worksheet and rubric drafts for Labs 1, 2, and 5 through 10,
+            so faculty can revise the current starting point before publishing updates.
+          </p>
+        </div>
+        <Link href="/admin" className={styles.calloutButton}>
+          Open authoring workspace
+        </Link>
+      </section>
+
       <div className={styles.tableContainer}>
         <table className={styles.table}>
           <thead>

@@ -141,6 +141,7 @@ export function AdminLabEditor({ labId }: { labId: string }) {
   const [status, setStatus] = useState('');
   const [isWorking, setIsWorking] = useState(false);
   const [syllabusFile, setSyllabusFile] = useState<File | null>(null);
+  const [openEditors, setOpenEditors] = useState<Record<string, boolean>>({});
 
   const loadBundle = async () => {
     const response = await fetch(`/api/admin/labs/${labId}/draft`);
@@ -162,6 +163,7 @@ export function AdminLabEditor({ labId }: { labId: string }) {
   const rubric = bundle?.draftRubric?.rubric || null;
   const publishedWorksheet = bundle?.publishedWorksheet?.structure || null;
   const publishedRubric = bundle?.publishedRubric?.rubric || null;
+  const assets = bundle?.assets || [];
 
   const diffSummary = useMemo(() => {
     if (!worksheet || !publishedWorksheet || !rubric || !publishedRubric) {
@@ -418,6 +420,668 @@ export function AdminLabEditor({ labId }: { labId: string }) {
     setDeletedItems((current) => current.filter((entry) => entry.id !== item.id));
   };
 
+  const isEditorOpen = (key: string) => Boolean(openEditors[key]);
+  const toggleEditor = (key: string) => {
+    setOpenEditors((current) => ({
+      ...current,
+      [key]: !current[key],
+    }));
+  };
+
+  const renderEditButton = (key: string, label: string) => (
+    <button
+      type="button"
+      className={styles.editIconButton}
+      onClick={() => toggleEditor(key)}
+      aria-label={label}
+      aria-expanded={isEditorOpen(key)}
+      title={label}
+    >
+      <span aria-hidden="true">✎</span>
+    </button>
+  );
+
+  const renderFieldPreview = (field: LabField) => {
+    if (field.type === 'content') {
+      return <div className={styles.instructionPreview}>{field.label}</div>;
+    }
+
+    if (field.type === 'textarea' || field.type === 'equation') {
+      return (
+        <div className={styles.previewInputWrap}>
+          <textarea
+            className={`${styles.previewInput} ${styles.previewTextarea}`}
+            readOnly
+            tabIndex={-1}
+            value=""
+            placeholder={field.placeholder || field.helperText || 'Response area'}
+          />
+          {field.suffix ? <span className={styles.previewSuffix}>{field.suffix}</span> : null}
+        </div>
+      );
+    }
+
+    if (field.type === 'whiteboard') {
+      return (
+        <div className={styles.previewWhiteboardBlock}>
+          {field.helperText ? <p className={styles.previewHelperText}>{field.helperText}</p> : null}
+          <div className={styles.previewWhiteboardCanvas}>Whiteboard / diagram area</div>
+          <textarea
+            className={`${styles.previewInput} ${styles.previewTextarea} ${styles.previewExplanation}`}
+            readOnly
+            tabIndex={-1}
+            value=""
+            placeholder={field.explanationPlaceholder || field.explanationLabel || 'Explanation area'}
+          />
+        </div>
+      );
+    }
+
+    if (field.type === 'table' && field.tableConfig) {
+      return (
+        <div className={styles.previewTableWrapper}>
+          <table className={styles.previewTable}>
+            <thead>
+              <tr>
+                <th>{field.tableConfig.rowHeader || ''}</th>
+                {field.tableConfig.columns.map((column, columnIndex) => (
+                  <th key={`${field.id}-column-${columnIndex}`}>{column}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {field.tableConfig.rows.map((row, rowIndex) => (
+                <tr key={`${field.id}-row-${rowIndex}`}>
+                  <td className={styles.previewRowHeader}>{row}</td>
+                  {field.tableConfig?.columns.map((_, columnIndex) => (
+                    <td key={`${field.id}-cell-${rowIndex}-${columnIndex}`}>
+                      <input className={styles.previewTableInput} readOnly tabIndex={-1} value="" />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    return (
+      <div className={styles.previewInputWrap}>
+        <input
+          className={styles.previewInput}
+          readOnly
+          tabIndex={-1}
+          value=""
+          placeholder={field.placeholder || 'Response'}
+          type={field.type === 'number' ? 'number' : 'text'}
+        />
+        {field.suffix ? <span className={styles.previewSuffix}>{field.suffix}</span> : null}
+      </div>
+    );
+  };
+
+  const renderFieldEditor = (section: LabSection, sectionIndex: number, field: LabField, fieldIndex: number) => (
+    <div className={styles.inlineEditorPanel}>
+      <div className={styles.triple}>
+        <div>
+          <label className={styles.label}>Field label</label>
+          <input
+            className={styles.input}
+            value={field.label}
+            onChange={(event) =>
+              withDraft((nextWorksheet) => {
+                nextWorksheet.sections[sectionIndex].fields[fieldIndex].label = event.target.value;
+              })
+            }
+          />
+        </div>
+        <div>
+          <label className={styles.label}>Field ID</label>
+          <input
+            className={styles.input}
+            value={field.id}
+            onChange={(event) =>
+              withDraft((nextWorksheet) => {
+                nextWorksheet.sections[sectionIndex].fields[fieldIndex].id = event.target.value;
+              })
+            }
+          />
+        </div>
+        <div>
+          <label className={styles.label}>Field type</label>
+          <select
+            className={styles.select}
+            value={field.type}
+            onChange={(event) =>
+              withDraft((nextWorksheet) => {
+                nextWorksheet.sections[sectionIndex].fields[fieldIndex].type = event.target.value as LabField['type'];
+              })
+            }
+          >
+            {FIELD_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className={styles.split} style={{ marginTop: '0.85rem' }}>
+        <div>
+          <label className={styles.label}>Placeholder / helper prompt</label>
+          <textarea
+            className={`${styles.textarea} ${styles.compactTextarea}`}
+            value={field.placeholder || field.helperText || ''}
+            onChange={(event) =>
+              withDraft((nextWorksheet) => {
+                nextWorksheet.sections[sectionIndex].fields[fieldIndex].placeholder = event.target.value;
+                nextWorksheet.sections[sectionIndex].fields[fieldIndex].helperText = event.target.value;
+              })
+            }
+          />
+        </div>
+        <div>
+          <label className={styles.label}>Suffix / units</label>
+          <input
+            className={styles.input}
+            value={field.suffix || ''}
+            onChange={(event) =>
+              withDraft((nextWorksheet) => {
+                nextWorksheet.sections[sectionIndex].fields[fieldIndex].suffix = event.target.value;
+              })
+            }
+          />
+        </div>
+      </div>
+
+      {field.type === 'table' ? (
+        <div className={styles.triple} style={{ marginTop: '0.85rem' }}>
+          <div>
+            <label className={styles.label}>Columns (comma-separated)</label>
+            <textarea
+              className={`${styles.textarea} ${styles.compactTextarea}`}
+              value={field.tableConfig?.columns.join(', ') || ''}
+              onChange={(event) =>
+                withDraft((nextWorksheet) => {
+                  nextWorksheet.sections[sectionIndex].fields[fieldIndex].tableConfig = {
+                    columns: event.target.value.split(',').map((value) => value.trim()).filter(Boolean),
+                    rows: field.tableConfig?.rows || [],
+                    rowHeader: field.tableConfig?.rowHeader,
+                  };
+                })
+              }
+            />
+          </div>
+          <div>
+            <label className={styles.label}>Rows (comma-separated)</label>
+            <textarea
+              className={`${styles.textarea} ${styles.compactTextarea}`}
+              value={field.tableConfig?.rows.join(', ') || ''}
+              onChange={(event) =>
+                withDraft((nextWorksheet) => {
+                  nextWorksheet.sections[sectionIndex].fields[fieldIndex].tableConfig = {
+                    columns: field.tableConfig?.columns || [],
+                    rows: event.target.value.split(',').map((value) => value.trim()).filter(Boolean),
+                    rowHeader: field.tableConfig?.rowHeader,
+                  };
+                })
+              }
+            />
+          </div>
+          <div>
+            <label className={styles.label}>Row header</label>
+            <input
+              className={styles.input}
+              value={field.tableConfig?.rowHeader || ''}
+              onChange={(event) =>
+                withDraft((nextWorksheet) => {
+                  nextWorksheet.sections[sectionIndex].fields[fieldIndex].tableConfig = {
+                    columns: field.tableConfig?.columns || [],
+                    rows: field.tableConfig?.rows || [],
+                    rowHeader: event.target.value,
+                  };
+                })
+              }
+            />
+          </div>
+        </div>
+      ) : null}
+
+      <div className={styles.linkRow} style={{ marginTop: '0.85rem' }}>
+        <button
+          className={styles.smallButton}
+          onClick={() =>
+            withDraft((nextWorksheet) => {
+              const copy = deepClone(nextWorksheet.sections[sectionIndex].fields[fieldIndex]);
+              copy.id = uid(copy.id);
+              copy.label = `${copy.label} copy`;
+              nextWorksheet.sections[sectionIndex].fields.splice(fieldIndex + 1, 0, copy);
+            })
+          }
+        >
+          Duplicate
+        </button>
+        <button
+          className={styles.dangerButton}
+          onClick={() =>
+            withDraft((nextWorksheet) => {
+              const [removed] = nextWorksheet.sections[sectionIndex].fields.splice(fieldIndex, 1);
+              if (removed) {
+                setDeletedItems((current) => [
+                  ...current,
+                  {
+                    id: uid('deleted_field'),
+                    label: removed.label,
+                    kind: 'field',
+                    sectionId: section.id,
+                    data: removed,
+                    index: fieldIndex,
+                  },
+                ]);
+              }
+            })
+          }
+        >
+          Delete field
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderRubricEditor = (section: LabSection, rubricSection: RubricSectionDefinition) => (
+    <div className={styles.inlineEditorPanel}>
+      <div className={styles.fieldCard}>
+        <h3 className={styles.sectionTitle}>Rubric section</h3>
+        <div className={styles.triple}>
+          <div>
+            <label className={styles.label}>Title</label>
+            <input
+              className={styles.input}
+              value={rubricSection.title}
+              onChange={(event) =>
+                withDraft((_nextWorksheet, nextRubric) => {
+                  const target = nextRubric.sections.find((item) => item.id === section.id);
+                  if (target) {
+                    target.title = event.target.value;
+                  }
+                })
+              }
+            />
+          </div>
+          <div>
+            <label className={styles.label}>Points possible</label>
+            <input
+              className={styles.input}
+              type="number"
+              min="0"
+              step="0.5"
+              value={rubricSection.pointsPossible}
+              onChange={(event) =>
+                withDraft((_nextWorksheet, nextRubric) => {
+                  const target = nextRubric.sections.find((item) => item.id === section.id);
+                  if (target) {
+                    target.pointsPossible = Number(event.target.value) || 0;
+                  }
+                })
+              }
+            />
+          </div>
+          <div>
+            <label className={styles.label}>Bound keys</label>
+            <textarea
+              className={`${styles.textarea} ${styles.compactTextarea}`}
+              value={rubricSection.keys.join(', ')}
+              onChange={(event) =>
+                withDraft((_nextWorksheet, nextRubric) => {
+                  const target = nextRubric.sections.find((item) => item.id === section.id);
+                  if (target) {
+                    target.keys = event.target.value.split(',').map((value) => value.trim()).filter(Boolean);
+                  }
+                })
+              }
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.fieldCard}>
+        <div className={styles.row} style={{ marginBottom: '0.75rem' }}>
+          <h3 className={styles.sectionTitle}>Rubric criteria</h3>
+          <button
+            className={styles.smallButton}
+            onClick={() =>
+              withDraft((_nextWorksheet, nextRubric) => {
+                const target = nextRubric.sections.find((item) => item.id === section.id);
+                target?.criteria.push(createCriterion());
+              })
+            }
+          >
+            Add criterion
+          </button>
+        </div>
+        <div className={styles.criterionList}>
+          {rubricSection.criteria.map((criterion, criterionIndex) => (
+            <div key={criterion.id} className={styles.criterionCard}>
+              <div className={styles.triple}>
+                <div>
+                  <label className={styles.label}>Label</label>
+                  <input
+                    className={styles.input}
+                    value={criterion.label}
+                    onChange={(event) =>
+                      withDraft((_nextWorksheet, nextRubric) => {
+                        const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
+                        if (target) {
+                          target.label = event.target.value;
+                        }
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className={styles.label}>Condition</label>
+                  <select
+                    className={styles.select}
+                    value={criterion.conditionType}
+                    onChange={(event) =>
+                      withDraft((_nextWorksheet, nextRubric) => {
+                        const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
+                        if (target) {
+                          target.conditionType = event.target.value as RubricConditionType;
+                        }
+                      })
+                    }
+                  >
+                    {CONDITION_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={styles.label}>Points</label>
+                  <input
+                    className={styles.input}
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={criterion.points}
+                    onChange={(event) =>
+                      withDraft((_nextWorksheet, nextRubric) => {
+                        const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
+                        if (target) {
+                          target.points = Number(event.target.value) || 0;
+                        }
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className={styles.split} style={{ marginTop: '0.85rem' }}>
+                <div>
+                  <label className={styles.label}>Feedback text</label>
+                  <textarea
+                    className={`${styles.textarea} ${styles.compactTextarea}`}
+                    value={criterion.feedbackText}
+                    onChange={(event) =>
+                      withDraft((_nextWorksheet, nextRubric) => {
+                        const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
+                        if (target) {
+                          target.feedbackText = event.target.value;
+                        }
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className={styles.label}>Keywords / values</label>
+                  <textarea
+                    className={`${styles.textarea} ${styles.compactTextarea}`}
+                    value={criterion.keywords?.join(', ') || ''}
+                    onChange={(event) =>
+                      withDraft((_nextWorksheet, nextRubric) => {
+                        const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
+                        if (target) {
+                          target.keywords = event.target.value.split(',').map((value) => value.trim()).filter(Boolean);
+                        }
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className={styles.triple} style={{ marginTop: '0.85rem' }}>
+                <div>
+                  <label className={styles.label}>Required count</label>
+                  <input
+                    className={styles.input}
+                    type="number"
+                    value={criterion.requiredCount ?? ''}
+                    onChange={(event) =>
+                      withDraft((_nextWorksheet, nextRubric) => {
+                        const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
+                        if (target) {
+                          target.requiredCount = event.target.value ? Number(event.target.value) : null;
+                        }
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className={styles.label}>Total count</label>
+                  <input
+                    className={styles.input}
+                    type="number"
+                    value={criterion.totalCount ?? ''}
+                    onChange={(event) =>
+                      withDraft((_nextWorksheet, nextRubric) => {
+                        const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
+                        if (target) {
+                          target.totalCount = event.target.value ? Number(event.target.value) : null;
+                        }
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className={styles.label}>Tolerance notes</label>
+                  <input
+                    className={styles.input}
+                    value={criterion.toleranceNotes || ''}
+                    onChange={(event) =>
+                      withDraft((_nextWorksheet, nextRubric) => {
+                        const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
+                        if (target) {
+                          target.toleranceNotes = event.target.value;
+                        }
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className={styles.linkRow} style={{ marginTop: '0.85rem' }}>
+                <button
+                  className={styles.dangerButton}
+                  onClick={() =>
+                    withDraft((_nextWorksheet, nextRubric) => {
+                      const target = nextRubric.sections.find((item) => item.id === section.id);
+                      if (target) {
+                        target.criteria.splice(criterionIndex, 1);
+                      }
+                    })
+                  }
+                >
+                  Delete criterion
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={styles.fieldCard}>
+        <div className={styles.row} style={{ marginBottom: '0.75rem' }}>
+          <h3 className={styles.sectionTitle}>Image evaluation</h3>
+          <button
+            className={styles.smallButton}
+            onClick={() =>
+              withDraft((_nextWorksheet, nextRubric) => {
+                const target = nextRubric.sections.find((item) => item.id === section.id);
+                target?.imageExpectations.push(createImageExpectation());
+              })
+            }
+          >
+            Add image expectation
+          </button>
+        </div>
+
+        <div className={styles.expectationList}>
+          {rubricSection.imageExpectations.map((expectation, expectationIndex) => {
+            const relatedAssets = assets.filter((asset) => expectation.referenceAssetIds.includes(asset.id));
+            return (
+              <div key={expectation.id} className={styles.imageExpectationCard}>
+                <div className={styles.triple}>
+                  <div>
+                    <label className={styles.label}>Label</label>
+                    <input
+                      className={styles.input}
+                      value={expectation.label}
+                      onChange={(event) =>
+                        withDraft((_nextWorksheet, nextRubric) => {
+                          const target = nextRubric.sections.find((item) => item.id === section.id)?.imageExpectations[expectationIndex];
+                          if (target) {
+                            target.label = event.target.value;
+                          }
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className={styles.label}>Strictness</label>
+                    <select
+                      className={styles.select}
+                      value={expectation.strictness}
+                      onChange={(event) =>
+                        withDraft((_nextWorksheet, nextRubric) => {
+                          const target = nextRubric.sections.find((item) => item.id === section.id)?.imageExpectations[expectationIndex];
+                          if (target) {
+                            target.strictness = event.target.value as ImageExpectation['strictness'];
+                          }
+                        })
+                      }
+                    >
+                      <option value="low">low</option>
+                      <option value="medium">medium</option>
+                      <option value="high">high</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={styles.label}>Reference assets</label>
+                    <div className={styles.input}>{expectation.referenceAssetIds.length}</div>
+                  </div>
+                </div>
+
+                <div className={styles.split} style={{ marginTop: '0.85rem' }}>
+                  <div>
+                    <label className={styles.label}>Expected diagram description</label>
+                    <textarea
+                      className={styles.textarea}
+                      value={expectation.textDescription}
+                      onChange={(event) =>
+                        withDraft((_nextWorksheet, nextRubric) => {
+                          const target = nextRubric.sections.find((item) => item.id === section.id)?.imageExpectations[expectationIndex];
+                          if (target) {
+                            target.textDescription = event.target.value;
+                          }
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className={styles.label}>Required elements</label>
+                    <textarea
+                      className={`${styles.textarea} ${styles.compactTextarea}`}
+                      value={expectation.requiredElements || ''}
+                      onChange={(event) =>
+                        withDraft((_nextWorksheet, nextRubric) => {
+                          const target = nextRubric.sections.find((item) => item.id === section.id)?.imageExpectations[expectationIndex];
+                          if (target) {
+                            target.requiredElements = event.target.value;
+                          }
+                        })
+                      }
+                    />
+                    <label className={styles.label} style={{ marginTop: '0.85rem' }}>
+                      Tolerance notes
+                    </label>
+                    <textarea
+                      className={`${styles.textarea} ${styles.compactTextarea}`}
+                      value={expectation.toleranceNotes || ''}
+                      onChange={(event) =>
+                        withDraft((_nextWorksheet, nextRubric) => {
+                          const target = nextRubric.sections.find((item) => item.id === section.id)?.imageExpectations[expectationIndex];
+                          if (target) {
+                            target.toleranceNotes = event.target.value;
+                          }
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className={styles.uploadRow} style={{ marginTop: '0.85rem' }}>
+                  <input
+                    className={styles.input}
+                    type="file"
+                    accept="image/*"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) {
+                        handleUploadAsset(file, section.id, expectation.id);
+                        event.target.value = '';
+                      }
+                    }}
+                  />
+                </div>
+
+                <div className={styles.linkRow} style={{ marginTop: '0.85rem' }}>
+                  {relatedAssets.map((asset) => (
+                    <a key={asset.id} className={styles.link} href={asset.storageUrl || '#'} target="_blank" rel="noreferrer">
+                      {asset.fileName}
+                    </a>
+                  ))}
+                  {relatedAssets.length === 0 ? <span className={styles.statusNote}>No reference images linked yet.</span> : null}
+                </div>
+
+                <div className={styles.linkRow} style={{ marginTop: '0.85rem' }}>
+                  <button
+                    className={styles.dangerButton}
+                    onClick={() =>
+                      withDraft((_nextWorksheet, nextRubric) => {
+                        const target = nextRubric.sections.find((item) => item.id === section.id);
+                        if (target) {
+                          target.imageExpectations.splice(expectationIndex, 1);
+                        }
+                      })
+                    }
+                  >
+                    Delete image expectation
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {rubricSection.imageExpectations.length === 0 ? <div className={styles.emptyState}>Add image expectations when a whiteboard or drawing answer needs guided visual evaluation.</div> : null}
+        </div>
+      </div>
+    </div>
+  );
+
   if (!bundle || !worksheet || !rubric) {
     return (
       <div className={styles.shell}>
@@ -642,655 +1306,224 @@ export function AdminLabEditor({ labId }: { labId: string }) {
         </aside>
 
         <section className={styles.stack}>
-          <div className={styles.panel}>
-            <h2 className={styles.panelTitle}>Worksheet title</h2>
-            <input
-              className={styles.input}
-              value={worksheet.title}
-              onChange={(event) =>
-                withDraft((nextWorksheet, nextRubric) => {
-                  nextWorksheet.title = event.target.value;
-                  nextRubric.courseTitle = event.target.value;
-                })
-              }
-            />
-          </div>
+          <div className={styles.documentCanvas}>
+            <div className={styles.documentHeader}>
+              <div className={styles.documentHeadingRow}>
+                <div>
+                  <div className={styles.documentEyebrow}>Draft worksheet</div>
+                  <h2 className={styles.documentTitle}>{worksheet.title}</h2>
+                </div>
+                {renderEditButton('worksheet:title', 'Edit worksheet title')}
+              </div>
+              <p className={styles.documentIntro}>
+                This editor mirrors the worksheet/PDF layout. Use the pencil icons beside titles and fields to open
+                the detailed controls only where you need them.
+              </p>
+              {isEditorOpen('worksheet:title') ? (
+                <div className={styles.inlineEditorPanel}>
+                  <label className={styles.label}>Worksheet title</label>
+                  <input
+                    className={styles.input}
+                    value={worksheet.title}
+                    onChange={(event) =>
+                      withDraft((nextWorksheet, nextRubric) => {
+                        nextWorksheet.title = event.target.value;
+                        nextRubric.courseTitle = event.target.value;
+                      })
+                    }
+                  />
+                </div>
+              ) : null}
+            </div>
 
-          {worksheet.sections.map((section, sectionIndex) => {
-            const rubricSection = rubric.sections.find((item) => item.id === section.id) || createRubricSection(section);
-            return (
-              <article key={section.id} className={styles.panel}>
-                <div className={styles.editorColumns}>
-                  <div className={styles.stack}>
-                    <div className={styles.split}>
-                      <div>
-                        <label className={styles.label}>Section title</label>
-                        <input
-                          className={styles.input}
-                          value={section.title}
-                          onChange={(event) =>
-                            withDraft((nextWorksheet) => {
-                              nextWorksheet.sections[sectionIndex].title = event.target.value;
-                            })
-                          }
-                        />
+            {worksheet.sections.map((section, sectionIndex) => {
+              const rubricSection = rubric.sections.find((item) => item.id === section.id) || createRubricSection(section);
+              return (
+                <article key={section.id} className={styles.documentSection}>
+                  <div className={styles.documentSectionHeader}>
+                    <div className={styles.documentSectionHeading}>
+                      <div className={styles.documentTitleAction}>
+                        <h3 className={styles.documentSectionTitle}>{section.title}</h3>
+                        {renderEditButton(`section:${section.id}`, `Edit ${section.title}`)}
                       </div>
-                      <div>
-                        <label className={styles.label}>Section ID</label>
-                        <input
-                          className={styles.input}
-                          value={section.id}
-                          onChange={(event) =>
-                            withDraft((nextWorksheet, nextRubric) => {
-                              const nextValue = event.target.value;
-                              nextWorksheet.sections[sectionIndex].id = nextValue;
-                              const targetSection = nextRubric.sections.find((item) => item.id === section.id);
-                              if (targetSection) {
-                                targetSection.id = nextValue;
-                              }
-                            })
-                          }
-                        />
-                      </div>
+                      {section.description ? <p className={styles.documentSectionDescription}>{section.description}</p> : null}
                     </div>
-                    <div>
-                      <label className={styles.label}>Section description</label>
-                      <textarea
-                        className={styles.textarea}
-                        value={section.description || ''}
-                        onChange={(event) =>
+
+                    <div className={styles.documentSectionMeta}>
+                      <span className={styles.pill}>{rubricSection.pointsPossible} pts</span>
+                      <button
+                        className={styles.smallButton}
+                        onClick={() =>
                           withDraft((nextWorksheet) => {
-                            nextWorksheet.sections[sectionIndex].description = event.target.value;
+                            if (sectionIndex > 0) {
+                              [nextWorksheet.sections[sectionIndex - 1], nextWorksheet.sections[sectionIndex]] = [
+                                nextWorksheet.sections[sectionIndex],
+                                nextWorksheet.sections[sectionIndex - 1],
+                              ];
+                            }
                           })
                         }
-                      />
+                      >
+                        Move up
+                      </button>
+                      <button
+                        className={styles.smallButton}
+                        onClick={() =>
+                          withDraft((nextWorksheet) => {
+                            if (sectionIndex < nextWorksheet.sections.length - 1) {
+                              [nextWorksheet.sections[sectionIndex + 1], nextWorksheet.sections[sectionIndex]] = [
+                                nextWorksheet.sections[sectionIndex],
+                                nextWorksheet.sections[sectionIndex + 1],
+                              ];
+                            }
+                          })
+                        }
+                      >
+                        Move down
+                      </button>
+                      <button
+                        className={styles.secondaryButton}
+                        onClick={() => toggleEditor(`rubric:${section.id}`)}
+                      >
+                        {isEditorOpen(`rubric:${section.id}`) ? 'Hide rubric' : 'Edit rubric'}
+                      </button>
+                      <button
+                        className={styles.dangerButton}
+                        onClick={() =>
+                          withDraft((nextWorksheet) => {
+                            const [removed] = nextWorksheet.sections.splice(sectionIndex, 1);
+                            if (removed) {
+                              setDeletedItems((current) => [
+                                ...current,
+                                {
+                                  id: uid('deleted_section'),
+                                  label: removed.title,
+                                  kind: 'section',
+                                  data: removed,
+                                  index: sectionIndex,
+                                },
+                              ]);
+                            }
+                          })
+                        }
+                      >
+                        Delete
+                      </button>
                     </div>
+                  </div>
 
-                    <div>
-                      <div className={styles.row} style={{ marginBottom: '0.75rem' }}>
-                        <h3 className={styles.sectionTitle}>Questions and fields</h3>
-                        <button
-                          className={styles.smallButton}
-                          onClick={() =>
+                  {isEditorOpen(`section:${section.id}`) ? (
+                    <div className={styles.inlineEditorPanel}>
+                      <div className={styles.split}>
+                        <div>
+                          <label className={styles.label}>Section title</label>
+                          <input
+                            className={styles.input}
+                            value={section.title}
+                            onChange={(event) =>
+                              withDraft((nextWorksheet) => {
+                                nextWorksheet.sections[sectionIndex].title = event.target.value;
+                              })
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label className={styles.label}>Section ID</label>
+                          <input
+                            className={styles.input}
+                            value={section.id}
+                            onChange={(event) =>
+                              withDraft((nextWorksheet, nextRubric) => {
+                                const nextValue = event.target.value;
+                                nextWorksheet.sections[sectionIndex].id = nextValue;
+                                const targetSection = nextRubric.sections.find((item) => item.id === section.id);
+                                if (targetSection) {
+                                  targetSection.id = nextValue;
+                                }
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+                      <div style={{ marginTop: '0.85rem' }}>
+                        <label className={styles.label}>Section description</label>
+                        <textarea
+                          className={styles.textarea}
+                          value={section.description || ''}
+                          onChange={(event) =>
                             withDraft((nextWorksheet) => {
-                              nextWorksheet.sections[sectionIndex].fields.push({
-                                id: uid('field'),
-                                label: `Question ${nextWorksheet.sections[sectionIndex].fields.length + 1}`,
-                                type: 'textarea',
-                                required: false,
-                              });
+                              nextWorksheet.sections[sectionIndex].description = event.target.value;
                             })
                           }
-                        >
-                          Add field
-                        </button>
-                      </div>
-                      <div className={styles.fieldList}>
-                        {section.fields.map((field, fieldIndex) => (
-                          <div key={field.id} className={styles.fieldCard}>
-                            <div className={styles.triple}>
-                              <div>
-                                <label className={styles.label}>Field label</label>
-                                <input
-                                  className={styles.input}
-                                  value={field.label}
-                                  onChange={(event) =>
-                                    withDraft((nextWorksheet) => {
-                                      nextWorksheet.sections[sectionIndex].fields[fieldIndex].label = event.target.value;
-                                    })
-                                  }
-                                />
-                              </div>
-                              <div>
-                                <label className={styles.label}>Field ID</label>
-                                <input
-                                  className={styles.input}
-                                  value={field.id}
-                                  onChange={(event) =>
-                                    withDraft((nextWorksheet) => {
-                                      nextWorksheet.sections[sectionIndex].fields[fieldIndex].id = event.target.value;
-                                    })
-                                  }
-                                />
-                              </div>
-                              <div>
-                                <label className={styles.label}>Field type</label>
-                                <select
-                                  className={styles.select}
-                                  value={field.type}
-                                  onChange={(event) =>
-                                    withDraft((nextWorksheet) => {
-                                      nextWorksheet.sections[sectionIndex].fields[fieldIndex].type = event.target.value as LabField['type'];
-                                    })
-                                  }
-                                >
-                                  {FIELD_TYPES.map((type) => (
-                                    <option key={type} value={type}>
-                                      {type}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                            </div>
-
-                            <div className={styles.split} style={{ marginTop: '0.85rem' }}>
-                              <div>
-                                <label className={styles.label}>Placeholder / helper prompt</label>
-                                <textarea
-                                  className={`${styles.textarea} ${styles.compactTextarea}`}
-                                  value={field.placeholder || field.helperText || ''}
-                                  onChange={(event) =>
-                                    withDraft((nextWorksheet) => {
-                                      nextWorksheet.sections[sectionIndex].fields[fieldIndex].placeholder = event.target.value;
-                                      nextWorksheet.sections[sectionIndex].fields[fieldIndex].helperText = event.target.value;
-                                    })
-                                  }
-                                />
-                              </div>
-                              <div>
-                                <label className={styles.label}>Suffix / units</label>
-                                <input
-                                  className={styles.input}
-                                  value={field.suffix || ''}
-                                  onChange={(event) =>
-                                    withDraft((nextWorksheet) => {
-                                      nextWorksheet.sections[sectionIndex].fields[fieldIndex].suffix = event.target.value;
-                                    })
-                                  }
-                                />
-                              </div>
-                            </div>
-
-                            {field.type === 'table' ? (
-                              <div className={styles.triple} style={{ marginTop: '0.85rem' }}>
-                                <div>
-                                  <label className={styles.label}>Columns (comma-separated)</label>
-                                  <textarea
-                                    className={`${styles.textarea} ${styles.compactTextarea}`}
-                                    value={field.tableConfig?.columns.join(', ') || ''}
-                                    onChange={(event) =>
-                                      withDraft((nextWorksheet) => {
-                                        nextWorksheet.sections[sectionIndex].fields[fieldIndex].tableConfig = {
-                                          columns: event.target.value.split(',').map((value) => value.trim()).filter(Boolean),
-                                          rows: field.tableConfig?.rows || [],
-                                          rowHeader: field.tableConfig?.rowHeader,
-                                        };
-                                      })
-                                    }
-                                  />
-                                </div>
-                                <div>
-                                  <label className={styles.label}>Rows (comma-separated)</label>
-                                  <textarea
-                                    className={`${styles.textarea} ${styles.compactTextarea}`}
-                                    value={field.tableConfig?.rows.join(', ') || ''}
-                                    onChange={(event) =>
-                                      withDraft((nextWorksheet) => {
-                                        nextWorksheet.sections[sectionIndex].fields[fieldIndex].tableConfig = {
-                                          columns: field.tableConfig?.columns || [],
-                                          rows: event.target.value.split(',').map((value) => value.trim()).filter(Boolean),
-                                          rowHeader: field.tableConfig?.rowHeader,
-                                        };
-                                      })
-                                    }
-                                  />
-                                </div>
-                                <div>
-                                  <label className={styles.label}>Row header</label>
-                                  <input
-                                    className={styles.input}
-                                    value={field.tableConfig?.rowHeader || ''}
-                                    onChange={(event) =>
-                                      withDraft((nextWorksheet) => {
-                                        nextWorksheet.sections[sectionIndex].fields[fieldIndex].tableConfig = {
-                                          columns: field.tableConfig?.columns || [],
-                                          rows: field.tableConfig?.rows || [],
-                                          rowHeader: event.target.value,
-                                        };
-                                      })
-                                    }
-                                  />
-                                </div>
-                              </div>
-                            ) : null}
-
-                            <div className={styles.linkRow} style={{ marginTop: '0.85rem' }}>
-                              <button
-                                className={styles.smallButton}
-                                onClick={() =>
-                                  withDraft((nextWorksheet) => {
-                                    const copy = deepClone(nextWorksheet.sections[sectionIndex].fields[fieldIndex]);
-                                    copy.id = uid(copy.id);
-                                    copy.label = `${copy.label} copy`;
-                                    nextWorksheet.sections[sectionIndex].fields.splice(fieldIndex + 1, 0, copy);
-                                  })
-                                }
-                              >
-                                Duplicate
-                              </button>
-                              <button
-                                className={styles.dangerButton}
-                                onClick={() =>
-                                  withDraft((nextWorksheet) => {
-                                    const [removed] = nextWorksheet.sections[sectionIndex].fields.splice(fieldIndex, 1);
-                                    if (removed) {
-                                      setDeletedItems((current) => [
-                                        ...current,
-                                        {
-                                          id: uid('deleted_field'),
-                                          label: removed.label,
-                                          kind: 'field',
-                                          sectionId: section.id,
-                                          data: removed,
-                                          index: fieldIndex,
-                                        },
-                                      ]);
-                                    }
-                                  })
-                                }
-                              >
-                                Delete field
-                              </button>
-                            </div>
-                          </div>
-                        ))}
+                        />
                       </div>
                     </div>
+                  ) : null}
+
+                  {isEditorOpen(`rubric:${section.id}`) ? renderRubricEditor(section, rubricSection) : null}
+
+                  <div className={styles.documentFieldsHeader}>
+                    <h4 className={styles.sectionTitle}>Fields</h4>
+                    <button
+                      className={styles.smallButton}
+                      onClick={() =>
+                        withDraft((nextWorksheet) => {
+                          nextWorksheet.sections[sectionIndex].fields.push({
+                            id: uid('field'),
+                            label: `Question ${nextWorksheet.sections[sectionIndex].fields.length + 1}`,
+                            type: 'textarea',
+                            required: false,
+                          });
+                        })
+                      }
+                    >
+                      Add field
+                    </button>
                   </div>
 
-                  <div className={styles.stack}>
-                    <div className={styles.fieldCard}>
-                      <h3 className={styles.sectionTitle}>Rubric section</h3>
-                      <div className={styles.triple}>
-                        <div>
-                          <label className={styles.label}>Title</label>
-                          <input
-                            className={styles.input}
-                            value={rubricSection.title}
-                            onChange={(event) =>
-                              withDraft((_nextWorksheet, nextRubric) => {
-                                const target = nextRubric.sections.find((item) => item.id === section.id);
-                                if (target) {
-                                  target.title = event.target.value;
-                                }
-                              })
-                            }
-                          />
+                  <div className={styles.documentFieldList}>
+                    {section.fields.map((field, fieldIndex) => {
+                      const editorKey = `field:${section.id}:${field.id}`;
+                      return (
+                        <div key={field.id} className={styles.documentFieldCard}>
+                          {field.type === 'content' ? (
+                            <>
+                              <div className={styles.documentFieldToolbar}>
+                                <div className={styles.documentFieldMeta}>
+                                  <span className={styles.code}>{field.id}</span>
+                                  <span className={styles.pill}>instruction</span>
+                                </div>
+                                {renderEditButton(editorKey, `Edit instruction ${field.id}`)}
+                              </div>
+                              {renderFieldPreview(field)}
+                            </>
+                          ) : (
+                            <>
+                              <div className={styles.documentFieldHeader}>
+                                <div className={styles.documentFieldLabelRow}>
+                                  <label className={styles.documentFieldLabel}>{field.label}</label>
+                                  {field.required ? <span className={styles.requiredTag}>required</span> : null}
+                                </div>
+                                <div className={styles.documentFieldControls}>
+                                  <span className={styles.documentFieldMetaText}>
+                                    {field.type} · {field.id}
+                                  </span>
+                                  {renderEditButton(editorKey, `Edit ${field.label}`)}
+                                </div>
+                              </div>
+                              {renderFieldPreview(field)}
+                            </>
+                          )}
+
+                          {isEditorOpen(editorKey) ? renderFieldEditor(section, sectionIndex, field, fieldIndex) : null}
                         </div>
-                        <div>
-                          <label className={styles.label}>Points possible</label>
-                          <input
-                            className={styles.input}
-                            type="number"
-                            min="0"
-                            step="0.5"
-                            value={rubricSection.pointsPossible}
-                            onChange={(event) =>
-                              withDraft((_nextWorksheet, nextRubric) => {
-                                const target = nextRubric.sections.find((item) => item.id === section.id);
-                                if (target) {
-                                  target.pointsPossible = Number(event.target.value) || 0;
-                                }
-                              })
-                            }
-                          />
-                        </div>
-                        <div>
-                          <label className={styles.label}>Bound keys</label>
-                          <textarea
-                            className={`${styles.textarea} ${styles.compactTextarea}`}
-                            value={rubricSection.keys.join(', ')}
-                            onChange={(event) =>
-                              withDraft((_nextWorksheet, nextRubric) => {
-                                const target = nextRubric.sections.find((item) => item.id === section.id);
-                                if (target) {
-                                  target.keys = event.target.value.split(',').map((value) => value.trim()).filter(Boolean);
-                                }
-                              })
-                            }
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className={styles.fieldCard}>
-                      <div className={styles.row} style={{ marginBottom: '0.75rem' }}>
-                        <h3 className={styles.sectionTitle}>Rubric criteria</h3>
-                        <button
-                          className={styles.smallButton}
-                          onClick={() =>
-                            withDraft((_nextWorksheet, nextRubric) => {
-                              const target = nextRubric.sections.find((item) => item.id === section.id);
-                              target?.criteria.push(createCriterion());
-                            })
-                          }
-                        >
-                          Add criterion
-                        </button>
-                      </div>
-                      <div className={styles.criterionList}>
-                        {rubricSection.criteria.map((criterion, criterionIndex) => (
-                          <div key={criterion.id} className={styles.criterionCard}>
-                            <div className={styles.triple}>
-                              <div>
-                                <label className={styles.label}>Label</label>
-                                <input
-                                  className={styles.input}
-                                  value={criterion.label}
-                                  onChange={(event) =>
-                                    withDraft((_nextWorksheet, nextRubric) => {
-                                      const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
-                                      if (target) {
-                                        target.label = event.target.value;
-                                      }
-                                    })
-                                  }
-                                />
-                              </div>
-                              <div>
-                                <label className={styles.label}>Condition</label>
-                                <select
-                                  className={styles.select}
-                                  value={criterion.conditionType}
-                                  onChange={(event) =>
-                                    withDraft((_nextWorksheet, nextRubric) => {
-                                      const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
-                                      if (target) {
-                                        target.conditionType = event.target.value as RubricConditionType;
-                                      }
-                                    })
-                                  }
-                                >
-                                  {CONDITION_TYPES.map((type) => (
-                                    <option key={type} value={type}>
-                                      {type}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                              <div>
-                                <label className={styles.label}>Points</label>
-                                <input
-                                  className={styles.input}
-                                  type="number"
-                                  min="0"
-                                  step="0.5"
-                                  value={criterion.points}
-                                  onChange={(event) =>
-                                    withDraft((_nextWorksheet, nextRubric) => {
-                                      const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
-                                      if (target) {
-                                        target.points = Number(event.target.value) || 0;
-                                      }
-                                    })
-                                  }
-                                />
-                              </div>
-                            </div>
-
-                            <div className={styles.split} style={{ marginTop: '0.85rem' }}>
-                              <div>
-                                <label className={styles.label}>Feedback text</label>
-                                <textarea
-                                  className={`${styles.textarea} ${styles.compactTextarea}`}
-                                  value={criterion.feedbackText}
-                                  onChange={(event) =>
-                                    withDraft((_nextWorksheet, nextRubric) => {
-                                      const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
-                                      if (target) {
-                                        target.feedbackText = event.target.value;
-                                      }
-                                    })
-                                  }
-                                />
-                              </div>
-                              <div>
-                                <label className={styles.label}>Keywords / values</label>
-                                <textarea
-                                  className={`${styles.textarea} ${styles.compactTextarea}`}
-                                  value={criterion.keywords?.join(', ') || ''}
-                                  onChange={(event) =>
-                                    withDraft((_nextWorksheet, nextRubric) => {
-                                      const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
-                                      if (target) {
-                                        target.keywords = event.target.value.split(',').map((value) => value.trim()).filter(Boolean);
-                                      }
-                                    })
-                                  }
-                                />
-                              </div>
-                            </div>
-
-                            <div className={styles.triple} style={{ marginTop: '0.85rem' }}>
-                              <div>
-                                <label className={styles.label}>Required count</label>
-                                <input
-                                  className={styles.input}
-                                  type="number"
-                                  value={criterion.requiredCount ?? ''}
-                                  onChange={(event) =>
-                                    withDraft((_nextWorksheet, nextRubric) => {
-                                      const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
-                                      if (target) {
-                                        target.requiredCount = event.target.value ? Number(event.target.value) : null;
-                                      }
-                                    })
-                                  }
-                                />
-                              </div>
-                              <div>
-                                <label className={styles.label}>Total count</label>
-                                <input
-                                  className={styles.input}
-                                  type="number"
-                                  value={criterion.totalCount ?? ''}
-                                  onChange={(event) =>
-                                    withDraft((_nextWorksheet, nextRubric) => {
-                                      const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
-                                      if (target) {
-                                        target.totalCount = event.target.value ? Number(event.target.value) : null;
-                                      }
-                                    })
-                                  }
-                                />
-                              </div>
-                              <div>
-                                <label className={styles.label}>Tolerance notes</label>
-                                <input
-                                  className={styles.input}
-                                  value={criterion.toleranceNotes || ''}
-                                  onChange={(event) =>
-                                    withDraft((_nextWorksheet, nextRubric) => {
-                                      const target = nextRubric.sections.find((item) => item.id === section.id)?.criteria[criterionIndex];
-                                      if (target) {
-                                        target.toleranceNotes = event.target.value;
-                                      }
-                                    })
-                                  }
-                                />
-                              </div>
-                            </div>
-
-                            <div className={styles.linkRow} style={{ marginTop: '0.85rem' }}>
-                              <button
-                                className={styles.dangerButton}
-                                onClick={() =>
-                                  withDraft((_nextWorksheet, nextRubric) => {
-                                    const target = nextRubric.sections.find((item) => item.id === section.id);
-                                    if (target) {
-                                      target.criteria.splice(criterionIndex, 1);
-                                    }
-                                  })
-                                }
-                              >
-                                Delete criterion
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className={styles.fieldCard}>
-                      <div className={styles.row} style={{ marginBottom: '0.75rem' }}>
-                        <h3 className={styles.sectionTitle}>Image evaluation</h3>
-                        <button
-                          className={styles.smallButton}
-                          onClick={() =>
-                            withDraft((_nextWorksheet, nextRubric) => {
-                              const target = nextRubric.sections.find((item) => item.id === section.id);
-                              target?.imageExpectations.push(createImageExpectation());
-                            })
-                          }
-                        >
-                          Add image expectation
-                        </button>
-                      </div>
-
-                      <div className={styles.expectationList}>
-                        {rubricSection.imageExpectations.map((expectation, expectationIndex) => {
-                          const relatedAssets = bundle.assets.filter((asset) => expectation.referenceAssetIds.includes(asset.id));
-                          return (
-                            <div key={expectation.id} className={styles.imageExpectationCard}>
-                              <div className={styles.triple}>
-                                <div>
-                                  <label className={styles.label}>Label</label>
-                                  <input
-                                    className={styles.input}
-                                    value={expectation.label}
-                                    onChange={(event) =>
-                                      withDraft((_nextWorksheet, nextRubric) => {
-                                        const target = nextRubric.sections.find((item) => item.id === section.id)?.imageExpectations[expectationIndex];
-                                        if (target) {
-                                          target.label = event.target.value;
-                                        }
-                                      })
-                                    }
-                                  />
-                                </div>
-                                <div>
-                                  <label className={styles.label}>Strictness</label>
-                                  <select
-                                    className={styles.select}
-                                    value={expectation.strictness}
-                                    onChange={(event) =>
-                                      withDraft((_nextWorksheet, nextRubric) => {
-                                        const target = nextRubric.sections.find((item) => item.id === section.id)?.imageExpectations[expectationIndex];
-                                        if (target) {
-                                          target.strictness = event.target.value as ImageExpectation['strictness'];
-                                        }
-                                      })
-                                    }
-                                  >
-                                    <option value="low">low</option>
-                                    <option value="medium">medium</option>
-                                    <option value="high">high</option>
-                                  </select>
-                                </div>
-                                <div>
-                                  <label className={styles.label}>Reference assets</label>
-                                  <div className={styles.input}>{expectation.referenceAssetIds.length}</div>
-                                </div>
-                              </div>
-
-                              <div className={styles.split} style={{ marginTop: '0.85rem' }}>
-                                <div>
-                                  <label className={styles.label}>Expected diagram description</label>
-                                  <textarea
-                                    className={styles.textarea}
-                                    value={expectation.textDescription}
-                                    onChange={(event) =>
-                                      withDraft((_nextWorksheet, nextRubric) => {
-                                        const target = nextRubric.sections.find((item) => item.id === section.id)?.imageExpectations[expectationIndex];
-                                        if (target) {
-                                          target.textDescription = event.target.value;
-                                        }
-                                      })
-                                    }
-                                  />
-                                </div>
-                                <div>
-                                  <label className={styles.label}>Required elements</label>
-                                  <textarea
-                                    className={`${styles.textarea} ${styles.compactTextarea}`}
-                                    value={expectation.requiredElements || ''}
-                                    onChange={(event) =>
-                                      withDraft((_nextWorksheet, nextRubric) => {
-                                        const target = nextRubric.sections.find((item) => item.id === section.id)?.imageExpectations[expectationIndex];
-                                        if (target) {
-                                          target.requiredElements = event.target.value;
-                                        }
-                                      })
-                                    }
-                                  />
-                                  <label className={styles.label} style={{ marginTop: '0.85rem' }}>
-                                    Tolerance notes
-                                  </label>
-                                  <textarea
-                                    className={`${styles.textarea} ${styles.compactTextarea}`}
-                                    value={expectation.toleranceNotes || ''}
-                                    onChange={(event) =>
-                                      withDraft((_nextWorksheet, nextRubric) => {
-                                        const target = nextRubric.sections.find((item) => item.id === section.id)?.imageExpectations[expectationIndex];
-                                        if (target) {
-                                          target.toleranceNotes = event.target.value;
-                                        }
-                                      })
-                                    }
-                                  />
-                                </div>
-                              </div>
-
-                              <div className={styles.uploadRow} style={{ marginTop: '0.85rem' }}>
-                                <input
-                                  className={styles.input}
-                                  type="file"
-                                  accept="image/*"
-                                  onChange={(event) => {
-                                    const file = event.target.files?.[0];
-                                    if (file) {
-                                      handleUploadAsset(file, section.id, expectation.id);
-                                      event.target.value = '';
-                                    }
-                                  }}
-                                />
-                              </div>
-
-                              <div className={styles.linkRow} style={{ marginTop: '0.85rem' }}>
-                                {relatedAssets.map((asset) => (
-                                  <a key={asset.id} className={styles.link} href={asset.storageUrl || '#'} target="_blank" rel="noreferrer">
-                                    {asset.fileName}
-                                  </a>
-                                ))}
-                                {relatedAssets.length === 0 ? <span className={styles.statusNote}>No reference images linked yet.</span> : null}
-                              </div>
-
-                              <div className={styles.linkRow} style={{ marginTop: '0.85rem' }}>
-                                <button
-                                  className={styles.dangerButton}
-                                  onClick={() =>
-                                    withDraft((_nextWorksheet, nextRubric) => {
-                                      const target = nextRubric.sections.find((item) => item.id === section.id);
-                                      if (target) {
-                                        target.imageExpectations.splice(expectationIndex, 1);
-                                      }
-                                    })
-                                  }
-                                >
-                                  Delete image expectation
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                        {rubricSection.imageExpectations.length === 0 ? <div className={styles.emptyState}>Add image expectations when a whiteboard or drawing answer needs guided visual evaluation.</div> : null}
-                      </div>
-                    </div>
+                      );
+                    })}
                   </div>
-                </div>
-              </article>
-            );
-          })}
+                </article>
+              );
+            })}
+          </div>
 
           <div className={styles.panel}>
             <h2 className={styles.panelTitle}>Publish review</h2>
