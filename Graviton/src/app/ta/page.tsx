@@ -35,7 +35,7 @@ export default function TADashboard() {
   return (
     <div className={styles.container}>
       <h1 className={styles.title}>TA Dashboard</h1>
-      <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>
+      <p className={styles.subtitle}>
         Assigned Sections: {user.assignedSections?.join(', ')}
       </p>
 

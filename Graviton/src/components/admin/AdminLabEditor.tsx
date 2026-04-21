@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import styles from '@/app/admin/admin.module.css';
 import { Lab, LabField, LabSection } from '@/lib/types';
 import {
@@ -54,6 +54,8 @@ type InspectorTarget =
   | { type: 'rubric'; sectionId: string }
   | null;
 
+type StatusTone = 'info' | 'success' | 'error';
+
 function uid(prefix: string) {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -84,6 +86,30 @@ function createImageExpectation(): ImageExpectation {
     strictness: 'medium',
     toleranceNotes: 'Allow approximate layouts when the physics relationships are correct.',
   };
+}
+
+function createTableConfig(existing?: LabField['tableConfig']) {
+  return {
+    columns: existing?.columns?.length ? existing.columns : ['Trial 1', 'Trial 2'],
+    rows: existing?.rows?.length ? existing.rows : ['Measurement 1', 'Measurement 2'],
+    rowHeader: existing?.rowHeader || 'Measurement',
+  };
+}
+
+function applyFieldTypeDefaults(field: LabField, nextType: LabField['type']) {
+  field.type = nextType;
+
+  if (nextType === 'table') {
+    field.tableConfig = createTableConfig(field.tableConfig);
+  } else if (field.tableConfig) {
+    delete field.tableConfig;
+  }
+
+  if (nextType === 'whiteboard') {
+    field.helperText = field.helperText || 'Sketch the setup or relationship that supports your answer.';
+    field.explanationLabel = field.explanationLabel || 'Explanation';
+    field.explanationPlaceholder = field.explanationPlaceholder || 'Explain the physics shown in your sketch.';
+  }
 }
 
 function sectionKeys(section: LabSection) {
@@ -152,31 +178,55 @@ function diffCount(before: unknown, after: unknown): number {
   return 1;
 }
 
+function syncBundleForEditor(bundle: AdminLabBundle): AdminLabBundle {
+  const nextBundle: AdminLabBundle = { ...bundle };
+
+  if (bundle.draftWorksheet && bundle.draftRubric) {
+    nextBundle.draftRubric = {
+      ...bundle.draftRubric,
+      rubric: syncRubricWithWorksheet(bundle.draftWorksheet.structure, bundle.draftRubric.rubric),
+    };
+  }
+
+  if (bundle.publishedWorksheet && bundle.publishedRubric) {
+    nextBundle.publishedRubric = {
+      ...bundle.publishedRubric,
+      rubric: syncRubricWithWorksheet(bundle.publishedWorksheet.structure, bundle.publishedRubric.rubric),
+    };
+  }
+
+  return nextBundle;
+}
+
 export function AdminLabEditor({ labId }: { labId: string }) {
   const [bundle, setBundle] = useState<AdminLabBundle | null>(null);
   const [deletedItems, setDeletedItems] = useState<DeletedItem[]>([]);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<{ message: string; tone: StatusTone } | null>(null);
   const [isWorking, setIsWorking] = useState(false);
   const [syllabusFile, setSyllabusFile] = useState<File | null>(null);
   const [inspectorTarget, setInspectorTarget] = useState<InspectorTarget>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
-  const loadBundle = async () => {
+  const updateStatus = useCallback((message: string, tone: StatusTone = 'info') => {
+    setStatus({ message, tone });
+  }, []);
+
+  const loadBundle = useCallback(async () => {
     const response = await fetch(`/api/admin/labs/${labId}/draft`);
     const data = await response.json();
     if (!response.ok) {
       throw new Error(data.error || 'Unable to load the admin editor.');
     }
-    setBundle(data);
-  };
+    setBundle(syncBundleForEditor(data));
+  }, [labId]);
 
   useEffect(() => {
     loadBundle().catch((error) => {
       console.error(error);
-      setStatus(error instanceof Error ? error.message : 'Unable to load the editor.');
+      updateStatus(error instanceof Error ? error.message : 'Unable to load the editor.', 'error');
     });
-  }, [labId]);
+  }, [loadBundle, updateStatus]);
 
   const worksheet = bundle?.draftWorksheet?.structure || null;
   const rubric = bundle?.draftRubric?.rubric || null;
@@ -191,30 +241,32 @@ export function AdminLabEditor({ labId }: { labId: string }) {
     return diffCount({ worksheet: publishedWorksheet, rubric: publishedRubric }, { worksheet, rubric });
   }, [worksheet, publishedWorksheet, rubric, publishedRubric]);
 
-  const updateDraftState = (nextWorksheet: Lab, nextRubric: RubricDefinition) => {
-    if (!bundle?.draftWorksheet || !bundle?.draftRubric) {
-      return;
-    }
+  const updateDraftState = useCallback((nextWorksheet: Lab, nextRubric: RubricDefinition) => {
+    setBundle((current) => {
+      if (!current?.draftWorksheet || !current?.draftRubric) {
+        return current;
+      }
 
-    setBundle({
-      ...bundle,
-      draftWorksheet: {
-        ...bundle.draftWorksheet,
-        title: nextWorksheet.title,
-        structure: nextWorksheet,
-      },
-      draftRubric: {
-        ...bundle.draftRubric,
-        rubric: syncRubricWithWorksheet(nextWorksheet, nextRubric),
-      },
-      summary: {
-        ...bundle.summary,
-        title: nextWorksheet.title,
-      },
+      return {
+        ...current,
+        draftWorksheet: {
+          ...current.draftWorksheet,
+          title: nextWorksheet.title,
+          structure: nextWorksheet,
+        },
+        draftRubric: {
+          ...current.draftRubric,
+          rubric: syncRubricWithWorksheet(nextWorksheet, nextRubric),
+        },
+        summary: {
+          ...current.summary,
+          title: nextWorksheet.title,
+        },
+      };
     });
-  };
+  }, []);
 
-  const withDraft = (mutator: (worksheet: Lab, rubric: RubricDefinition) => void) => {
+  const withDraft = useCallback((mutator: (worksheet: Lab, rubric: RubricDefinition) => void) => {
     if (!worksheet || !rubric) {
       return;
     }
@@ -223,14 +275,14 @@ export function AdminLabEditor({ labId }: { labId: string }) {
     const nextRubric = deepClone(rubric);
     mutator(nextWorksheet, nextRubric);
     updateDraftState(nextWorksheet, nextRubric);
-  };
+  }, [rubric, updateDraftState, worksheet]);
 
   const persistDraft = async () => {
     if (!worksheet || !rubric) {
       return;
     }
     setIsWorking(true);
-    setStatus('');
+    setStatus(null);
 
     try {
       const payload: SaveDraftPayload = {
@@ -246,11 +298,11 @@ export function AdminLabEditor({ labId }: { labId: string }) {
       if (!response.ok) {
         throw new Error(data.error || 'Unable to save the draft.');
       }
-      setBundle(data);
+      setBundle(syncBundleForEditor(data));
       setDeletedItems([]);
-      setStatus('Draft saved.');
+      updateStatus('Draft saved.', 'success');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Unable to save the draft.');
+      updateStatus(error instanceof Error ? error.message : 'Unable to save the draft.', 'error');
     } finally {
       setIsWorking(false);
     }
@@ -258,18 +310,18 @@ export function AdminLabEditor({ labId }: { labId: string }) {
 
   const handlePublish = async () => {
     setIsWorking(true);
-    setStatus('');
+    setStatus(null);
     try {
       const response = await fetch(`/api/admin/labs/${labId}/publish`, { method: 'POST' });
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || 'Unable to publish the draft.');
       }
-      setBundle(data);
+      setBundle(syncBundleForEditor(data));
       setDeletedItems([]);
-      setStatus('Draft published.');
+      updateStatus('Draft published to the live worksheet.', 'success');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Unable to publish the draft.');
+      updateStatus(error instanceof Error ? error.message : 'Unable to publish the draft.', 'error');
     } finally {
       setIsWorking(false);
     }
@@ -277,7 +329,7 @@ export function AdminLabEditor({ labId }: { labId: string }) {
 
   const handleRollback = async () => {
     setIsWorking(true);
-    setStatus('');
+    setStatus(null);
     try {
       const response = await fetch(`/api/admin/labs/${labId}/rollback`, {
         method: 'POST',
@@ -288,11 +340,11 @@ export function AdminLabEditor({ labId }: { labId: string }) {
       if (!response.ok) {
         throw new Error(data.error || 'Unable to rollback to a prior version.');
       }
-      setBundle(data);
+      setBundle(syncBundleForEditor(data));
       setDeletedItems([]);
-      setStatus('Rolled back to the previous published version.');
+      updateStatus('Rolled back to the previous published version.', 'success');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Unable to rollback.');
+      updateStatus(error instanceof Error ? error.message : 'Unable to rollback.', 'error');
     } finally {
       setIsWorking(false);
     }
@@ -300,17 +352,17 @@ export function AdminLabEditor({ labId }: { labId: string }) {
 
   const handleImportYaml = async () => {
     setIsWorking(true);
-    setStatus('');
+    setStatus(null);
     try {
       const response = await fetch(`/api/admin/labs/${labId}/import-yaml`, { method: 'POST' });
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || 'Unable to import the YAML rubric.');
       }
-      setBundle(data);
-      setStatus('Imported the published YAML rubric into the draft.');
+      setBundle(syncBundleForEditor(data));
+      updateStatus('Imported the published YAML rubric into the draft.', 'success');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Unable to import YAML.');
+      updateStatus(error instanceof Error ? error.message : 'Unable to import YAML.', 'error');
     } finally {
       setIsWorking(false);
     }
@@ -318,16 +370,16 @@ export function AdminLabEditor({ labId }: { labId: string }) {
 
   const handleExportYaml = async () => {
     setIsWorking(true);
-    setStatus('');
+    setStatus(null);
     try {
       const response = await fetch(`/api/admin/labs/${labId}/export-yaml`, { method: 'POST' });
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || 'Unable to export the published rubric.');
       }
-      setStatus(`Published rubric exported to ${data.filePath}.`);
+      updateStatus(`Published rubric exported to ${data.filePath}.`, 'success');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Unable to export YAML.');
+      updateStatus(error instanceof Error ? error.message : 'Unable to export YAML.', 'error');
     } finally {
       setIsWorking(false);
     }
@@ -335,12 +387,12 @@ export function AdminLabEditor({ labId }: { labId: string }) {
 
   const handleUploadSyllabus = async () => {
     if (!syllabusFile) {
-      setStatus('Choose a syllabus file before uploading.');
+      updateStatus('Choose a syllabus file before uploading.', 'error');
       return;
     }
 
     setIsWorking(true);
-    setStatus('');
+    setStatus(null);
     try {
       const formData = new FormData();
       formData.append('file', syllabusFile);
@@ -365,9 +417,9 @@ export function AdminLabEditor({ labId }: { labId: string }) {
           : current,
       );
       setSyllabusFile(null);
-      setStatus('Syllabus uploaded and activated.');
+      updateStatus('Syllabus uploaded and activated.', 'success');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Unable to upload the syllabus.');
+      updateStatus(error instanceof Error ? error.message : 'Unable to upload the syllabus.', 'error');
     } finally {
       setIsWorking(false);
     }
@@ -375,7 +427,7 @@ export function AdminLabEditor({ labId }: { labId: string }) {
 
   const handleUploadAsset = async (file: File, sectionId: string, expectationId: string) => {
     setIsWorking(true);
-    setStatus('');
+    setStatus(null);
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -414,9 +466,9 @@ export function AdminLabEditor({ labId }: { labId: string }) {
           assets: [asset, ...current.assets],
         };
       });
-      setStatus(`Uploaded ${file.name}. Save the draft to preserve the new asset links.`);
+      updateStatus(`Uploaded ${file.name}. Save the draft to preserve the new asset links.`, 'success');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Unable to upload the asset.');
+      updateStatus(error instanceof Error ? error.message : 'Unable to upload the asset.', 'error');
     } finally {
       setIsWorking(false);
     }
@@ -437,6 +489,7 @@ export function AdminLabEditor({ labId }: { labId: string }) {
     }
     updateDraftState(nextWorksheet, syncRubricWithWorksheet(nextWorksheet, deepClone(rubric)));
     setDeletedItems((current) => current.filter((entry) => entry.id !== item.id));
+    updateStatus(`Restored ${item.kind} "${item.label}".`, 'info');
   };
 
   const isSameTarget = (left: InspectorTarget, right: InspectorTarget) => {
@@ -514,7 +567,24 @@ export function AdminLabEditor({ labId }: { labId: string }) {
     });
     setDragIndex(null);
     setDragOverIndex(null);
+    updateStatus('Section order updated. Save the draft to keep the new structure.', 'info');
   };
+
+  const isSectionSelected = (sectionId: string) => {
+    if (!inspectorTarget) {
+      return false;
+    }
+    if (inspectorTarget.type === 'section' || inspectorTarget.type === 'rubric') {
+      return inspectorTarget.sectionId === sectionId;
+    }
+    if (inspectorTarget.type === 'field') {
+      return inspectorTarget.sectionId === sectionId;
+    }
+    return false;
+  };
+
+  const isFieldSelected = (sectionId: string, fieldId: string) =>
+    inspectorTarget?.type === 'field' && inspectorTarget.sectionId === sectionId && inspectorTarget.fieldId === fieldId;
 
   const renderEditButton = (target: InspectorTarget, label: string, icon = '✎') => (
     <button
@@ -629,11 +699,18 @@ export function AdminLabEditor({ labId }: { labId: string }) {
           <input
             className={styles.input}
             value={field.id}
-            onChange={(event) =>
+            onChange={(event) => {
+              const previousId = field.id;
+              const nextValue = event.target.value;
               withDraft((nextWorksheet) => {
-                nextWorksheet.sections[sectionIndex].fields[fieldIndex].id = event.target.value;
-              })
-            }
+                nextWorksheet.sections[sectionIndex].fields[fieldIndex].id = nextValue;
+              });
+              setInspectorTarget((current) =>
+                current?.type === 'field' && current.sectionId === section.id && current.fieldId === previousId
+                  ? { ...current, fieldId: nextValue }
+                  : current,
+              );
+            }}
           />
         </div>
         <div>
@@ -643,7 +720,10 @@ export function AdminLabEditor({ labId }: { labId: string }) {
             value={field.type}
             onChange={(event) =>
               withDraft((nextWorksheet) => {
-                nextWorksheet.sections[sectionIndex].fields[fieldIndex].type = event.target.value as LabField['type'];
+                applyFieldTypeDefaults(
+                  nextWorksheet.sections[sectionIndex].fields[fieldIndex],
+                  event.target.value as LabField['type'],
+                );
               })
             }
           >
@@ -784,16 +864,34 @@ export function AdminLabEditor({ labId }: { labId: string }) {
   const renderRubricPanel = (sectionId: string) => {
     const section = worksheet!.sections.find((s) => s.id === sectionId);
     const rubricSection = rubric!.sections.find((s) => s.id === sectionId);
-    if (!section || !rubricSection) return null;
+    if (!section) {
+      return <div className={styles.emptyState}>This section is no longer available.</div>;
+    }
+    if (!rubricSection) {
+      return (
+        <div className={styles.inlineEditorPanel}>
+          <div className={styles.rubricPanelHeader}>
+            <div>
+              <span className={styles.rubricPanelEyebrow}>Inspector</span>
+              <h3 className={styles.rubricPanelTitle}>{section.title}</h3>
+            </div>
+            <button className={styles.rubricCloseButton} onClick={() => setInspectorTarget(null)} title="Close">✕</button>
+          </div>
+          <div className={styles.emptyState}>
+            This section does not have rubric settings yet. Save the draft once to regenerate rubric sections from the worksheet.
+          </div>
+        </div>
+      );
+    }
     const hasWhiteboard = section.fields.some((f) => f.type === 'whiteboard');
     const hasTableField = section.fields.some((f) => f.type === 'table');
 
     return (
-      <>
+      <div className={styles.inlineEditorPanel}>
         <div className={styles.rubricPanelHeader}>
           <div>
             <span className={styles.rubricPanelEyebrow}>Inspector</span>
-            <h3 className={styles.rubricPanelTitle}>{section.title}</h3>
+            <h3 className={styles.rubricPanelTitle}>{section.title} rubric</h3>
           </div>
           <button className={styles.rubricCloseButton} onClick={() => setInspectorTarget(null)} title="Close">✕</button>
         </div>
@@ -1249,7 +1347,7 @@ export function AdminLabEditor({ labId }: { labId: string }) {
             </div>
           </>
         ) : null}
-      </>
+      </div>
     );
   };
 
@@ -1280,16 +1378,32 @@ export function AdminLabEditor({ labId }: { labId: string }) {
           <input
             className={styles.input}
             value={section.id}
-            onChange={(event) =>
+            onChange={(event) => {
+              const previousId = section.id;
+              const nextValue = event.target.value;
               withDraft((nextWorksheet, nextRubric) => {
-                const nextValue = event.target.value;
                 nextWorksheet.sections[sectionIndex].id = nextValue;
-                const targetSection = nextRubric.sections.find((item) => item.id === section.id);
+                const targetSection = nextRubric.sections.find((item) => item.id === previousId);
                 if (targetSection) {
                   targetSection.id = nextValue;
                 }
-              })
-            }
+              });
+              setInspectorTarget((current) => {
+                if (!current || current.type === 'worksheet') {
+                  return current;
+                }
+                if (current.type === 'section' && current.sectionId === previousId) {
+                  return { ...current, sectionId: nextValue };
+                }
+                if (current.type === 'rubric' && current.sectionId === previousId) {
+                  return { ...current, sectionId: nextValue };
+                }
+                if (current.type === 'field' && current.sectionId === previousId) {
+                  return { ...current, sectionId: nextValue };
+                }
+                return current;
+              });
+            }}
           />
         </div>
       </div>
@@ -1409,16 +1523,38 @@ export function AdminLabEditor({ labId }: { labId: string }) {
           <span className={styles.eyebrow}>Worksheet Authoring</span>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{bundle.summary.title}</h1>
-            <span className={styles.statusChip}>Draft v{bundle.draftWorksheet?.versionNumber ?? '—'}</span>
-            {diffSummary > 0 ? (
-              <span className={styles.metaChip}>{diffSummary} change{diffSummary !== 1 ? 's' : ''} pending</span>
-            ) : null}
-            {bundle.summary.lastEditedBy ? <span className={styles.metaChip}>Edited by {bundle.summary.lastEditedBy}</span> : null}
           </div>
+          <div className={styles.commandBarMetaRow}>
+            <span className={styles.statusChip}>{isWorking ? 'Updating workspace' : 'Draft ready'}</span>
+            <span className={styles.metaChip}>Draft v{bundle.draftWorksheet?.versionNumber ?? '—'}</span>
+            <span className={styles.metaChip}>Published v{bundle.publishedWorksheet?.versionNumber ?? '—'}</span>
+            <span className={styles.metaChip}>
+              {diffSummary > 0 ? `${diffSummary} unpublished change${diffSummary !== 1 ? 's' : ''}` : 'No unpublished changes'}
+            </span>
+            {bundle.summary.lastEditedBy ? <span className={styles.metaChip}>Last edited by {bundle.summary.lastEditedBy}</span> : null}
+            {bundle.summary.publishedBy ? <span className={styles.metaChip}>Published by {bundle.summary.publishedBy}</span> : null}
+          </div>
+          <p className={styles.commandBarNote}>
+            Edit the worksheet in context, keep structure in the rail, and use the inspector for focused field and rubric changes.
+          </p>
         </div>
         <div className={styles.actions}>
+          <button
+            className={styles.secondaryButton}
+            disabled={isWorking}
+            onClick={() =>
+              loadBundle()
+                .then(() => updateStatus('Authoring workspace refreshed.', 'info'))
+                .catch((error) => {
+                  updateStatus(error instanceof Error ? error.message : 'Unable to refresh the authoring workspace.', 'error');
+                })
+            }
+            title="Reload draft bundle"
+          >
+            Refresh
+          </button>
           <button className={styles.secondaryButton} disabled={isWorking} onClick={persistDraft} title="Save changes without publishing">
-            Save draft
+            {isWorking ? 'Working...' : 'Save draft'}
           </button>
           <button className={styles.primaryButton} disabled={isWorking} onClick={handlePublish} title="Publish the current draft">
             Publish
@@ -1446,7 +1582,12 @@ export function AdminLabEditor({ labId }: { labId: string }) {
         </div>
       </section>
 
-      {status ? <p className={styles.statusNote} style={{ marginBottom: '1rem' }}>{status}</p> : null}
+      {status ? (
+        <div className={`${styles.statusBanner} ${styles[`statusBanner${status.tone[0].toUpperCase()}${status.tone.slice(1)}`]}`}>
+          <span className={styles.statusBannerLabel}>{status.tone === 'error' ? 'Issue' : status.tone === 'success' ? 'Updated' : 'Notice'}</span>
+          <span>{status.message}</span>
+        </div>
+      ) : null}
 
       <div className={styles.grid}>
         <aside className={styles.sidebar}>
@@ -1461,6 +1602,7 @@ export function AdminLabEditor({ labId }: { labId: string }) {
                   key={section.id}
                   className={[
                     styles.sidebarNavItem,
+                    isSectionSelected(section.id) ? styles.sidebarNavItemActive : '',
                     isDragging ? styles.dragging : '',
                     isDragOver ? styles.dragOver : '',
                   ].filter(Boolean).join(' ')}
@@ -1571,16 +1713,28 @@ export function AdminLabEditor({ labId }: { labId: string }) {
         <section className={styles.stack}>
           <div className={styles.documentCanvas}>
             <div className={styles.documentHeader}>
+              <span className={styles.documentEyebrow}>Student worksheet preview</span>
               <div className={styles.documentHeadingRow}>
-                <h2 className={styles.documentTitle}>{worksheet.title}</h2>
-                {renderEditButton({ type: 'worksheet' }, 'Edit worksheet title')}
+                <div>
+                  <h2 className={styles.documentTitle}>{worksheet.title}</h2>
+                  <p className={styles.documentIntro}>
+                    Worksheet-first authoring keeps content readable while routing details into the inspector.
+                  </p>
+                </div>
+                {renderEditButton({ type: 'worksheet' }, 'Edit worksheet title', 'T')}
               </div>
             </div>
 
             {worksheet.sections.map((section, sectionIndex) => {
               const rubricSection = rubric.sections.find((item) => item.id === section.id) || createRubricSection(section);
               return (
-                <article key={section.id} className={styles.documentSection}>
+                <article
+                  key={section.id}
+                  className={[
+                    styles.documentSection,
+                    isSectionSelected(section.id) ? styles.documentSectionActive : '',
+                  ].filter(Boolean).join(' ')}
+                >
                   <div className={styles.documentSectionHeader}>
                     <div className={styles.documentSectionHeading}>
                       <div className={styles.documentTitleAction}>
@@ -1596,7 +1750,11 @@ export function AdminLabEditor({ labId }: { labId: string }) {
                       <button
                         type="button"
                         className={`${styles.secondaryButton}${inspectorTarget?.type === 'rubric' && inspectorTarget.sectionId === section.id ? ` ${styles.rubricActiveButton}` : ''}`}
-                        onClick={() => toggleInspector({ type: 'rubric', sectionId: section.id })}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          toggleInspector({ type: 'rubric', sectionId: section.id });
+                        }}
                       >
                         Rubric
                       </button>
@@ -1606,7 +1764,13 @@ export function AdminLabEditor({ labId }: { labId: string }) {
                   <div className={styles.documentFieldList}>
                     {section.fields.map((field) => {
                       return (
-                        <div key={field.id} className={styles.documentFieldCard}>
+                        <div
+                          key={field.id}
+                          className={[
+                            styles.documentFieldCard,
+                            isFieldSelected(section.id, field.id) ? styles.documentFieldCardActive : '',
+                          ].filter(Boolean).join(' ')}
+                        >
                           {field.type === 'content' ? (
                             <>
                               <div className={styles.documentFieldToolbar}>
@@ -1620,6 +1784,7 @@ export function AdminLabEditor({ labId }: { labId: string }) {
                               <div className={styles.documentFieldHeader}>
                                 <div className={styles.documentFieldLabelRow}>
                                   <label className={styles.documentFieldLabel}>{field.label}</label>
+                                  <span className={styles.fieldTypeBadge}>{field.type}</span>
                                   {field.required ? <span className={styles.requiredTag}>required</span> : null}
                                 </div>
                                 {renderEditButton({ type: 'field', sectionId: section.id, fieldId: field.id }, `Edit ${field.label}`)}

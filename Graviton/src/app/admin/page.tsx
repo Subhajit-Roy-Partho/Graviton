@@ -12,9 +12,15 @@ export default function AdminDashboardPage() {
   const [status, setStatus] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  const publishedCount = labs.filter((lab) => lab.publishedWorksheetVersionId).length;
+  const draftOnlyCount = labs.filter((lab) => lab.draftWorksheetVersionId && !lab.publishedWorksheetVersionId).length;
+
   const loadLabs = async () => {
     const response = await fetch('/api/admin/labs');
     const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || 'Unable to load authoring labs.');
+    }
     setLabs(data.labs || []);
   };
 
@@ -56,11 +62,28 @@ export default function AdminDashboardPage() {
   return (
     <div className={styles.shell}>
       <section className={styles.dashboardHero}>
-        <div>
+        <div className={styles.dashboardHeroContent}>
           <span className={styles.eyebrow}>Admin Console</span>
           <div className={styles.dashboardTitleRow}>
             <h1 className={styles.title}>Graviton authoring workspace</h1>
             <span className={styles.metaChip}>{labs.length} live lab{labs.length === 1 ? '' : 's'}</span>
+          </div>
+          <p className={styles.subtitle}>
+            Shape the worksheet students see, keep rubric logic aligned, and publish from a calmer authoring surface.
+          </p>
+          <div className={styles.metrics}>
+            <div className={styles.metric}>
+              <span className={styles.metricLabel}>Published labs</span>
+              <span className={styles.metricValue}>{publishedCount}</span>
+            </div>
+            <div className={styles.metric}>
+              <span className={styles.metricLabel}>Draft-ready labs</span>
+              <span className={styles.metricValue}>{labs.length}</span>
+            </div>
+            <div className={styles.metric}>
+              <span className={styles.metricLabel}>Unpublished shells</span>
+              <span className={styles.metricValue}>{draftOnlyCount}</span>
+            </div>
           </div>
         </div>
         <div className={styles.actions}>
@@ -104,7 +127,11 @@ export default function AdminDashboardPage() {
             <button className={styles.primaryButton} disabled={isSaving} type="submit">
               {isSaving ? 'Creating...' : 'Create lab shell'}
             </button>
-            {status ? <p className={styles.statusNote}>{status}</p> : null}
+            {status ? (
+              <div className={`${styles.statusBanner} ${status.includes('Unable') ? styles.statusBannerError : styles.statusBannerSuccess}`}>
+                {status}
+              </div>
+            ) : null}
           </form>
         </aside>
 
@@ -114,7 +141,14 @@ export default function AdminDashboardPage() {
               <h2 className={styles.panelTitle}>Live authoring labs</h2>
               <p className={styles.dashboardPanelNote}>Open the worksheet editor, preview the student view, or inspect recent activity.</p>
             </div>
-            <button className={styles.secondaryButton} onClick={() => loadLabs()}>
+            <button
+              className={styles.secondaryButton}
+              onClick={() =>
+                loadLabs().catch((error) => {
+                  setStatus(error instanceof Error ? error.message : 'Unable to load authoring labs.');
+                })
+              }
+            >
               Refresh
             </button>
           </div>
@@ -130,10 +164,13 @@ export default function AdminDashboardPage() {
                         Lab: <span className={styles.code}>{lab.labId}</span>
                       </span>
                       <span>Last edited by {lab.lastEditedBy || 'Unknown'}</span>
-                      <span>Published by {lab.publishedBy || 'Not yet published'}</span>
+                      <span>{lab.publishedAt ? `Published ${new Date(lab.publishedAt).toLocaleDateString()}` : 'Not yet published'}</span>
                     </div>
                   </div>
-                  <span className={styles.metaChip}>Authoring</span>
+                  <div className={styles.cardChipColumn}>
+                    <span className={styles.metaChip}>Authoring</span>
+                    {lab.publishedBy ? <span className={styles.metaChip}>By {lab.publishedBy}</span> : null}
+                  </div>
                 </div>
                 <div className={styles.labCardActions}>
                   <Link className={styles.primaryButton} href={`/admin/labs/${lab.labId}`}>

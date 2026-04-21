@@ -61,14 +61,14 @@ const SYSTEM_ACTOR: AdminActor = {
 const SEEDED_LAB_IDS = ['lab-01', 'lab-02', 'lab-05', 'lab-06', 'lab-07', 'lab-08', 'lab-09', 'lab-10'] as const;
 
 const RUBRIC_DIR_BY_LAB: Record<string, string> = {
-  'lab-01': 'MeasurementOfTable',
+  'lab-01': 'MeasurementsOfATable',
   'lab-02': 'LinearMotion',
   'lab-05': 'ConservationMomentum',
   'lab-06': 'Pendulum',
-  'lab-07': 'Spring',
+  'lab-07': 'HookesLaw',
   'lab-08': 'ArchimedesPrinciple',
   'lab-09': 'Waves',
-  'lab-10': 'Sound',
+  'lab-10': 'SpeedOfSound',
 };
 
 const EDITABLE_CONDITION_TYPES: RubricConditionType[] = [
@@ -1235,6 +1235,29 @@ async function getRubricVersionById(versionId: string | null): Promise<RubricVer
   };
 }
 
+async function getRubricVersionByWorksheetVersionId(
+  courseConfigId: string,
+  worksheetVersionId: string | null,
+): Promise<RubricVersionRecord | null> {
+  if (!worksheetVersionId) {
+    return null;
+  }
+
+  const result = await db.execute({
+    sql: `
+      SELECT id
+      FROM rubric_versions
+      WHERE course_config_id = ? AND worksheet_version_id = ? AND status IN ('published', 'archived')
+      ORDER BY version_number DESC
+      LIMIT 1
+    `,
+    args: [courseConfigId, worksheetVersionId],
+  });
+
+  const rubricVersionId = (result.rows[0] as DbRow | undefined)?.id;
+  return getRubricVersionById(rubricVersionId ? String(rubricVersionId) : null);
+}
+
 async function getSyllabusDocuments(courseConfigId: string): Promise<SyllabusDocumentVersion[]> {
   const result = await db.execute({
     sql: `
@@ -1608,21 +1631,9 @@ export async function rollbackLab(labId: string, actor: AdminActor, targetPublis
     throw new Error('Target worksheet version not found.');
   }
 
-  const rubricVersionResult = await db.execute({
-    sql: `
-      SELECT id
-      FROM rubric_versions
-      WHERE course_config_id = ? AND status IN ('published', 'archived')
-      ORDER BY version_number DESC
-    `,
-    args: [course.id],
-  });
-  const targetRubricId = (rubricVersionResult.rows as DbRow[])
-    .map((row) => String(row.id))
-    .find((id) => id !== course.currentPublishedRubricVersionId) || course.currentPublishedRubricVersionId;
-  const targetRubric = await getRubricVersionById(targetRubricId || null);
+  const targetRubric = await getRubricVersionByWorksheetVersionId(course.id, targetWorksheet.id);
   if (!targetRubric) {
-    throw new Error('Target rubric version not found.');
+    throw new Error('Target rubric version not found for the selected worksheet version.');
   }
 
   const beforeState = await getPublishedLab(labId);
