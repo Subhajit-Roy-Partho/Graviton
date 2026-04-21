@@ -2,66 +2,175 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem 2rem;
-  background: var(--surface); /* Use varied surface color */
-  backdrop-filter: blur(10px);
+  gap: 1rem;
+  padding: 1rem min(2rem, 3vw);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 100;
 }
 
-.logo a {
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: 2px;
-  background: linear-gradient(135deg, var(--text-main), var(--text-muted));
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  cursor: pointer;
-  transition: opacity 0.2s;
+.brandCluster {
+  min-width: 0;
 }
 
-.logo a:hover {
-  opacity: 0.8;
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.logoMark {
+  width: 2.4rem;
+  height: 2.4rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 72%, white 28%));
+  color: white;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.logoText {
+  display: grid;
+  gap: 0.12rem;
+}
+
+.logoText span {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
+}
+
+.logoText small {
+  font-size: 0.73rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.centerNav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-strong) 72%, transparent);
+  border: 1px solid var(--border);
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.35rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.navLink:hover {
+  color: var(--text-strong);
+  background: color-mix(in srgb, var(--primary-soft) 58%, white 42%);
+}
+
+.navLinkActive {
+  background: var(--surface-strong);
+  color: var(--text-strong);
+  box-shadow: var(--shadow-sm);
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 0.8rem;
 }
 
 .userInfo {
-  font-size: 0.9rem;
-  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border: 1px solid var(--border);
+  font-size: 0.86rem;
+  color: var(--text-main);
 }
 
 .role {
   color: var(--primary);
-  text-transform: uppercase;
-  font-size: 0.75rem;
+  text-transform: capitalize;
+  font-size: 0.76rem;
   font-weight: 700;
-  margin-left: 0.5rem;
-  padding: 2px 6px;
-  background: rgba(110, 86, 207, 0.1);
-  border-radius: 4px;
-  border: 1px solid rgba(110, 86, 207, 0.2);
+  padding: 0.2rem 0.5rem;
+  background: var(--primary-soft);
+  border-radius: 999px;
 }
 
 .logoutBtn {
+  min-height: 40px;
+  padding: 0 1rem;
   background: transparent;
   border: 1px solid var(--border);
   color: var(--text-main);
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-md);
+  border-radius: 999px;
   cursor: pointer;
-  font-size: 0.9rem;
-  transition: all 0.2s ease;
+  font-size: 0.88rem;
+  font-weight: 600;
+  transition: background 160ms ease, transform 160ms ease, border-color 160ms ease;
 }
 
 .logoutBtn:hover {
   background: var(--surface-highlight);
-  border-color: var(--text-muted);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 980px) {
+  .navbar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .brandCluster {
+    width: 100%;
+  }
+
+  .centerNav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .navbar {
+    padding: 0.85rem 0.75rem;
+  }
+
+  .logoText small {
+    display: none;
+  }
+
+  .actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .userInfo {
+    flex: 1;
+    justify-content: center;
+  }
 }

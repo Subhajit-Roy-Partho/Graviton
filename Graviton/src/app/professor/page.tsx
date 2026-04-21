@@ -1,17 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { Store } from '@/lib/store';
-import { Submission } from '@/lib/types';
 import styles from '@/app/ta/ta.module.css'; // Reusing TA styles
 import Link from 'next/link';
 
 export default function ProfessorDashboard() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
-  const [submissions, setSubmissions] = useState<Submission[]>([]);
 
   useEffect(() => {
     if (!isLoading && (!user || user.role !== 'professor')) {
@@ -20,31 +18,53 @@ export default function ProfessorDashboard() {
     }
   }, [user, isLoading, router]);
 
-  useEffect(() => {
-    if (user) {
-      setSubmissions(Store.getSubmissions());
-    }
-  }, [user]);
+  const submissions = user ? Store.getSubmissions() : [];
 
   if (isLoading || !user) return null;
 
+  const gradedCount = submissions.filter((submission) => submission.status === 'graded').length;
+  const submittedCount = submissions.filter((submission) => submission.status === 'submitted').length;
+
   return (
-    <div className={styles.container}>
-      <h1 className={styles.title}>Professor Dashboard</h1>
-      <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>
-        Overview of all sections
-      </p>
+    <div className={styles.page}>
+      <section className={styles.hero}>
+        <div className={styles.heroCopy}>
+          <span className={styles.eyebrow}>Professor workspace</span>
+          <h1 className={styles.title}>Course-wide grading and publishing oversight</h1>
+          <p className={styles.subtitle}>
+            Review every section, move between grading and authoring, and keep the course workflow up to date.
+          </p>
+          <div className={styles.tagRow}>
+            <span className={styles.tag}>All sections visible</span>
+            <span className={styles.tag}>{submissions.length} tracked submissions</span>
+          </div>
+        </div>
+
+        <div className={styles.statGrid}>
+          <div className={styles.statCard}>
+            <span className={styles.statValue}>{gradedCount}</span>
+            <span className={styles.statLabel}>Graded</span>
+          </div>
+          <div className={styles.statCard}>
+            <span className={styles.statValue}>{submittedCount}</span>
+            <span className={styles.statLabel}>Awaiting review</span>
+          </div>
+          <div className={styles.statCard}>
+            <span className={styles.statValue}>{Math.max(submissions.length - gradedCount, 0)}</span>
+            <span className={styles.statLabel}>Still active</span>
+          </div>
+        </div>
+      </section>
 
       <section className={styles.callout}>
         <div>
-          <h2 className={styles.calloutTitle}>Authoring workspace</h2>
+          <h2 className={styles.calloutTitle}>Lab authoring</h2>
           <p className={styles.calloutText}>
-            The admin editor now includes pre-seeded worksheet and rubric drafts for Labs 1, 2, and 5 through 10,
-            so faculty can revise the current starting point before publishing updates.
+            Open the authoring area to update worksheet drafts, preview changes, and publish lab updates.
           </p>
         </div>
         <Link href="/admin" className={styles.calloutButton}>
-          Open authoring workspace
+          Open authoring
         </Link>
       </section>
 

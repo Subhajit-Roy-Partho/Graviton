@@ -7,7 +7,6 @@ import { Store } from '@/lib/store';
 import { Lab } from '@/lib/types';
 import styles from '@/app/dashboard.module.css';
 import Link from 'next/link';
-import Footer from '@/components/Footer';
 
 interface LabAttemptInfo {
   labId: string;
@@ -109,14 +108,44 @@ export default function StudentDashboard() {
 
   if (isLoading || !user) return null;
 
+  const gradedCount = labs.filter((lab) => attemptInfo[lab.id]?.status === 'graded').length;
+  const submittedCount = labs.filter((lab) => attemptInfo[lab.id]?.status === 'submitted').length;
+  const draftCount = labs.filter((lab) => attemptInfo[lab.id]?.status === 'draft').length;
+
   return (
-    <div>
-      <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>Student Dashboard</h1>
-          <p style={{ color: 'var(--text-muted)' }}>Section {user.section}</p>
+    <div className={styles.dashboard}>
+      <section className={styles.hero}>
+        <div className={styles.heroPanel}>
+          <span className={styles.eyebrow}>Student workspace</span>
+          <h1 className={styles.title}>Lab progress for Section {user.section}</h1>
+          <p className={styles.subtitle}>
+            Open worksheets, check submission status, and review feedback from one place.
+          </p>
+          <div className={styles.metaTagRow}>
+            <span className={styles.metaTag}>{labs.length} total labs</span>
+            <span className={styles.metaTag}>{submittedCount} awaiting review</span>
+            <span className={styles.metaTag}>{gradedCount} graded</span>
+          </div>
         </div>
-      </header>
+
+        <aside className={styles.metricPanel}>
+          <p className={styles.metricPanelTitle}>Snapshot</p>
+          <div className={styles.metricList}>
+            <div className={styles.metric}>
+              <span className={styles.metricValue}>{gradedCount}</span>
+              <span className={styles.metricLabel}>Labs graded</span>
+            </div>
+            <div className={styles.metric}>
+              <span className={styles.metricValue}>{submittedCount + draftCount}</span>
+              <span className={styles.metricLabel}>Labs in motion</span>
+            </div>
+            <div className={styles.metric}>
+              <span className={styles.metricValue}>{Math.max(labs.length - gradedCount, 0)}</span>
+              <span className={styles.metricLabel}>Still to complete</span>
+            </div>
+          </div>
+        </aside>
+      </section>
 
       <div className={styles.grid}>
         {labs.map(lab => {
@@ -127,7 +156,10 @@ export default function StudentDashboard() {
           return (
             <div key={lab.id} className={styles.card}>
               <div className={styles.cardHeader}>
-                <span className={styles.labTitle}>{lab.title}</span>
+                <div>
+                  <span className={styles.labTitle}>{lab.title}</span>
+                  <span className={styles.labMeta}>{lab.id}</span>
+                </div>
                 <span className={`${styles.status} ${
                   status === 'graded' ? styles.statusGraded :
                   status === 'submitted' ? styles.statusSubmitted : 
@@ -139,7 +171,7 @@ export default function StudentDashboard() {
               <div className={styles.cardBody}>
                 {getLabDescription(lab)}
                 {attempts?.totalScore !== undefined && attempts?.totalScore !== null && (
-                  <div style={{ marginTop: '1rem', color: 'var(--text-main)' }}>
+                  <div className={styles.scoreBox}>
                     Total Score: <strong>{attempts.totalScore}{attempts.maxScore ? ` / ${attempts.maxScore}` : ''}</strong>
                   </div>
                 )}
@@ -163,11 +195,11 @@ export default function StudentDashboard() {
               </div>
               <div className={styles.cardFooter}>
                 <Link href={`/student/lab/${lab.id}`} className={styles.actionBtn}>
-                   {status === 'submitted' || status === 'graded' ? 'View Submission' : 'Start / Continue'} →
+                   {status === 'submitted' || status === 'graded' ? 'View submission' : 'Open worksheet'}
                 </Link>
                 {attempts?.hasSubmission && (
                   <Link href={`/student/lab/${lab.id}`} className={styles.secondaryBtn}>
-                    Load Last Attempt
+                    Load last attempt
                   </Link>
                 )}
               </div>
@@ -175,7 +207,6 @@ export default function StudentDashboard() {
           );
         })}
       </div>
-      <Footer />
     </div>
   );
 }
