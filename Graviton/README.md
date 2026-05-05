@@ -67,16 +67,19 @@ flowchart LR
 │   ├── hooks/              # Custom hooks (academic integrity, etc.)
 │   └── lib/                # DB client, auth, store, services
 ├── scripts/                # Operational Node.js scripts
-│   ├── grade-lab-01-submissions.js       # LLM grading pipeline
-│   ├── post-canvas-grades.js  # Push grades to Canvas
+│   ├── grade-lab.js                     # Generic LLM grading (any lab)
+│   ├── watch-and-grade.js               # Auto-grades new submissions on a timer
+│   ├── grade-lab-01-submissions.js      # Legacy lab-01-specific grader
+│   ├── post-canvas-grades.js            # Push grades to Canvas
 │   ├── import-lab-01-submissions.js     # Import JSON submissions to DB
-│   ├── seed-users.js       # Seed test users
-│   ├── seed-labs.js        # Seed lab records
-│   └── python/             # Python utilities (PDF download, conversion)
+│   ├── migrate-db.js                    # Run DB migrations against Turso
+│   ├── migrate-db-002.js                # Add student_analytics + attendance tables
+│   ├── seed-users.js                    # Seed test users
+│   ├── seed-labs.js                     # Seed lab records
+│   └── python/                          # Python utilities (PDF download, conversion)
 ├── rubrics -> ../rubrics   # Symlink to shared rubrics repo
 ├── worksheets/             # Source worksheet PDFs/docs
 ├── schema.sql              # Database schema
-├── database/               # Oracle-era security scripts
 └── package.json
 ```
 
@@ -147,11 +150,6 @@ Open `http://localhost:3000`.
 ## Day-to-Day Commands
 
 ```bash
-# 1. Grade submissions using LLM
-node scripts/grade-lab-01-submissions.js --all-lab1
-
-# 2. Post grades to Canvas
-node scripts/post-canvas-grades.js --lab-id lab-01
 # App
 npm run dev
 npm run build
@@ -162,35 +160,105 @@ npm run typecheck
 # Database and users
 node scripts/deploy-db.js
 node scripts/migrate-db.js
+node scripts/migrate-db-002.js      # adds student_analytics + attendance tables
 node scripts/seed-users.js
 node scripts/generate-passwords.js
+
+# Grading — generic (any lab)
+npm run grade:lab -- --lab lab-01              # grade oldest ungraded submission
+npm run grade:lab -- --lab lab-01 --all        # grade all lab-01 submissions
+npm run grade:lab -- --lab lab-02 --dry-run    # preview without writing to DB
+npm run grade:watch                            # grade all ungraded right now, exit
+npm run grade:watch:live                       # persistent watcher (Ctrl+C to stop)
+
+# Grading — legacy lab-01 shortcut
+npm run grade:lab1
+npm run grade:lab1:all
 
 # Canvas operations
 node scripts/verify-canvas.js
 node scripts/sync-canvas-users.js
 node scripts/post-grades-to-canvas.js --lab-id lab-01
-
-# Grading and import
-node scripts/grade-lab1.js --all-lab1
-node scripts/import-submissions.js
 ```
 
 ## Grading Operations
 
-The current automated grading flow is centered on `lab-01`.
+### `grade-lab.js` — grade any lab on demand
+
+The generic grading script replaces the older lab-01-specific script and works with any lab that has a rubric YAML.
 
 ```bash
-# Grade every lab-01 submission against the rubric
-node scripts/grade-lab1.js --all-lab1
+# Grade the oldest ungraded submission for a given lab
+node scripts/grade-lab.js --lab lab-01
 
-# Grade a single submission
-node scripts/grade-lab1.js --submission-id <submission-id>
+# Grade every submission for a lab
+node scripts/grade-lab.js --lab lab-02 --all
 
-# Push graded scores and comments to Canvas
-node scripts/post-grades-to-canvas.js --lab-id lab-01
+# Grade one specific submission by ID
+node scripts/grade-lab.js --lab lab-06 --submission-id <submission-id>
+
+# Dry run — calls the LLM but writes nothing to the database
+node scripts/grade-lab.js --lab lab-01 --all --dry-run
 ```
 
-The grading script reads rubric metadata from `../rubrics/MeasurementOfTable/main.yaml`, writes section-level scores into `submission_sections`, updates `submissions`, and logs execution metadata in `grading_runs`.
+Supported labs and their rubric directories:
+
+| Lab ID | Rubric directory |
+| --- | --- |
+| `lab-01` | `MeasurementsOfATable` |
+| `lab-02` | `LinearMotion` |
+| `lab-05` | `ConservationMomentum` |
+| `lab-06` | `Pendulum` |
+| `lab-07` | `HookesLaw` |
+| `lab-08` | `ArchiMedesPrinciple` |
+| `lab-09` | `Waves` |
+| `lab-10` | `SpeedOfSound` |
+
+To add a new lab: add an entry to the `RUBRIC_DIR_BY_LAB` constant in `scripts/grade-lab.js` and ensure the matching `rubrics/<Dir>/main.yaml` exists.
+
+### `watch-and-grade.js` — auto-grade new submissions
+
+Polls the database for submissions with `status = 'submitted'` and grades them automatically. Designed to run either as a persistent background process or as a cron job.
+
+```bash
+# Grade all ungraded submissions right now, then exit (good for cron)
+node scripts/watch-and-grade.js --once
+
+# Watch all labs continuously, polling every 30 seconds
+node scripts/watch-and-grade.js
+
+# Watch one lab only, poll every 60 seconds
+node scripts/watch-and-grade.js --lab lab-01 --interval 60
+
+# Dry run to preview without writing anything
+node scripts/watch-and-grade.js --once --dry-run
+```
+
+**npm shortcuts:**
+
+```bash
+npm run grade:watch         # --once pass across all labs
+npm run grade:watch:live    # persistent watcher (default 30s interval)
+npm run grade:lab -- --lab lab-01 --all   # grade all lab-01 submissions
+```
+
+The watcher groups by lab ID, loads each rubric once per cycle, and processes submissions in order of submission time. Labs with no rubric mapping are skipped with a warning. A graceful `Ctrl+C` / `SIGTERM` shuts down the interval and closes the database connection.
+
+> **Important:** Do not run multiple watcher instances simultaneously against the same database. There is no row-level lock between `status = 'submitted'` query and the final `status = 'graded'` update, so concurrent processes can grade the same submission twice.
+
+### Grading flow (for both scripts)
+
+1. Reads rubric YAML from `rubrics/<Dir>/main.yaml`
+2. For each rubric section, sends a structured prompt to the LLM endpoint (`LLM_BASE_URL/chat/completions`)
+3. Parses the JSON score+comment response; retries with a repair prompt if the output is malformed
+4. Writes section-level scores to `submission_sections` (replacing any previous run)
+5. Updates `submissions.total_score`, `submissions.feedback`, `submissions.status = 'graded'`
+6. Appends an audit row to `grading_runs`
+
+```bash
+# After grading, push scores and comments to Canvas
+node scripts/post-grades-to-canvas.js --lab-id lab-01
+```
 
 <details>
 <summary>Environment reference</summary>
@@ -240,7 +308,8 @@ The grading script reads rubric metadata from `../rubrics/MeasurementOfTable/mai
 - `src/lib/canvasApi.ts`: Canvas folder and file operations
 - `src/lib/dataApi.ts`: analytics, leaderboard, and attendance helpers
 - `src/lib/store.ts`: local-first lab definitions and browser store
-- `scripts/grade-lab1.js`: automated rubric grading for `lab-01`
+- `scripts/grade-lab.js`: generic LLM grading for any supported lab
+- `scripts/watch-and-grade.js`: continuous or one-shot auto-grader for new submissions
 - `scripts/post-grades-to-canvas.js`: Canvas grade publishing
 - `schema.sql`: canonical schema reference
 
