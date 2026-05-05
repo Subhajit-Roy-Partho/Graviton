@@ -1,11 +1,48 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/AuthContext';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import Footer from '@/components/Footer';
+import { useAuth } from '@/lib/AuthContext';
 import styles from './home.module.css';
+
+const scopePoints = [
+  {
+    title: 'During lab',
+    description: 'Students open a worksheet, enter values, use tables or whiteboards where needed, and keep work in one place.',
+  },
+  {
+    title: 'After submission',
+    description: 'Teaching assistants review section work, grade responses, and return feedback without switching systems.',
+  },
+  {
+    title: 'Course maintenance',
+    description: 'Instructors manage course-wide oversight and update worksheet content from the authoring area.',
+  },
+];
+
+const roleCards = [
+  {
+    title: 'Students',
+    label: 'Course work',
+    description: 'Open worksheets, save progress, submit attempts, and review instructor feedback.',
+  },
+  {
+    title: 'Teaching assistants',
+    label: 'Section review',
+    description: 'See assigned sections, move into grading quickly, and keep review work separate from editing.',
+  },
+  {
+    title: 'Instructors',
+    label: 'Course control',
+    description: 'Review all sections, author labs, inspect history, and publish updates when needed.',
+  },
+];
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
+}
 
 export default function Home() {
   const [username, setUsername] = useState('');
@@ -25,21 +62,21 @@ export default function Home() {
     }
   }, [user, router]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setError('');
-    
+
     if (!username.trim() || (!isMockAuth && !password.trim())) {
-      setError('Please enter both username and password');
+      setError('Please enter both username and password.');
       return;
     }
 
     setIsSubmitting(true);
-    
+
     try {
       await login(username, password);
-    } catch (err: any) {
-      setError(err.message || 'Login failed. Please check your credentials.');
+    } catch (error: unknown) {
+      setError(getErrorMessage(error, 'Login failed. Please check your credentials.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -48,11 +85,11 @@ export default function Home() {
   const handleGuestLogin = async () => {
     setError('');
     setIsSubmitting(true);
-    
+
     try {
       await login('guest', '');
-    } catch (err: any) {
-      setError(err.message || 'Guest login failed.');
+    } catch (error: unknown) {
+      setError(getErrorMessage(error, 'Guest login failed.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -61,150 +98,158 @@ export default function Home() {
   if (isLoading) return null;
 
   return (
-    <div className={styles.main}>
-      <div className={styles.hero}>
-        <h1 className={styles.title}>GRAVITON</h1>
-        <p className={styles.subtitle}>
-          Next-generation physics laboratory platform. 
-          Real-time collaboration, instant feedback, modern interface.
-        </p>
-      </div>
+    <div className={styles.page}>
+      <section className={styles.hero}>
+        <div className={styles.heroCopy}>
+          <span className={styles.eyebrow}>ASU PHY 113</span>
+          <h1 className={styles.title}>Physics lab worksheets, submissions, and grading in one place.</h1>
+          <p className={styles.subtitle}>
+            This tool is used for Arizona State University physics labs. Students sign in to complete worksheets and submit work, while
+            teaching assistants and instructors use the same system to review, grade, and manage labs.
+          </p>
 
-      <Link href="/how-it-works" className={styles.howItWorksLink}>
-        <span className={styles.linkIcon}>📚</span>
-        Learn How Graviton Works
-        <span className={styles.linkArrow}>→</span>
-      </Link>
+          <div className={styles.heroActions}>
+            <Link href="/how-it-works" className={styles.primaryLink}>
+              Open guide
+            </Link>
+            <Link href="/info" className={styles.secondaryLink}>
+              Project details
+            </Link>
+          </div>
 
-      <div className={styles.loginCard}>
-        {isMockAuth ? (
-          /* Mock Authentication Form */
-          <>
-            <form onSubmit={handleSubmit}>
+          <div className={styles.proofRow}>
+            <span>Students</span>
+            <span>Teaching assistants</span>
+            <span>Instructors</span>
+          </div>
+        </div>
+
+        <aside className={styles.loginCard}>
+          <div className={styles.cardHeader}>
+            <span className={styles.cardEyebrow}>Access</span>
+            <h2>Sign in</h2>
+            <p>Use your course account, or use a local demo login when mock authentication is enabled.</p>
+          </div>
+
+          {isMockAuth ? (
+            <>
+              <form onSubmit={handleSubmit} className={styles.form}>
+                <div className={styles.inputGroup}>
+                  <label htmlFor="username" className={styles.label}>
+                    Login ID
+                  </label>
+                  <input
+                    id="username"
+                    type="text"
+                    className={styles.input}
+                    placeholder="Enter your user ID"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <button type="submit" className={styles.primaryButton} disabled={isSubmitting}>
+                  {isSubmitting ? 'Signing in...' : 'Enter workspace'}
+                </button>
+              </form>
+
+              <div className={styles.demoBlock}>
+                <span className={styles.demoLabel}>Local demo accounts</span>
+                <div className={styles.demoCredentials}>
+                  <span className={styles.code}>student1</span>
+                  <span className={styles.code}>ta1</span>
+                  <span className={styles.code}>prof</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <form onSubmit={handleSubmit} className={styles.form}>
+              {error ? <div className={styles.errorBanner}>{error}</div> : null}
+
               <div className={styles.inputGroup}>
                 <label htmlFor="username" className={styles.label}>
-                  Login ID
+                  Username
                 </label>
                 <input
                   id="username"
                   type="text"
                   className={styles.input}
-                  placeholder="Enter your user ID"
+                  placeholder="Enter your username"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                />
-              </div>
-              <button type="submit" className={styles.button}>
-                Enter Platform (Mock)
-              </button>
-            </form>
-            <div className={styles.helperText}>
-              <p>Demo Credentials:</p>
-              <span className={styles.code}>student1</span> (Sec A) •{' '}
-              <span className={styles.code}>ta1</span> (TA) •{' '}
-              <span className={styles.code}>prof</span> (Prof)
-            </div>
-          </>
-        ) : (
-          /* Password Authentication Form */
-          <form onSubmit={handleSubmit}>
-            <p className={styles.label} style={{ marginBottom: '1.5rem', textAlign: 'center' }}>
-              Sign in to Graviton
-            </p>
-
-            {error && (
-              <div style={{ 
-                marginBottom: '1rem', 
-                padding: '0.75rem', 
-                background: '#ff000020', 
-                border: '1px solid #ff000040',
-                borderRadius: '4px',
-                color: '#ff6b6b',
-                fontSize: '0.9rem'
-              }}>
-                {error}
-              </div>
-            )}
-
-            <div className={styles.inputGroup}>
-              <label htmlFor="username" className={styles.label}>
-                Username
-              </label>
-              <input
-                id="username"
-                type="text"
-                className={styles.input}
-                placeholder="Enter your username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                autoComplete="username"
-                disabled={isSubmitting}
-              />
-            </div>
-
-            <div className={styles.inputGroup} style={{ marginTop: '1rem' }}>
-              <label htmlFor="password" className={styles.label}>
-                Password
-              </label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  className={styles.input}
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
+                  onChange={(event) => setUsername(event.target.value)}
+                  autoComplete="username"
                   disabled={isSubmitting}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: 'absolute',
-                    right: '10px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    color: '#888',
-                    cursor: 'pointer',
-                    fontSize: '0.9rem',
-                    padding: '5px'
-                  }}
-                  tabIndex={-1}
-                >
-                  {showPassword ? '🙈' : '👁️'}
-                </button>
               </div>
-            </div>
 
-            <button 
-              type="submit" 
-              className={styles.button} 
-              style={{ marginTop: '1.5rem' }}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Signing in...' : 'Sign In'}
-            </button>
+              <div className={styles.inputGroup}>
+                <label htmlFor="password" className={styles.label}>
+                  Password
+                </label>
+                <div className={styles.passwordField}>
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    className={styles.input}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="current-password"
+                    disabled={isSubmitting}
+                  />
+                  <button
+                    type="button"
+                    className={styles.passwordToggle}
+                    onClick={() => setShowPassword((current) => !current)}
+                    tabIndex={-1}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </div>
 
-            <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
-              <button 
-                type="button" 
-                onClick={() => handleGuestLogin()} 
-                className={styles.button}
-                style={{ 
-                  background: 'transparent', 
-                  border: '1px solid rgba(255,255,255,0.2)',
-                  marginTop: '0.5rem'
-                }}
-              >
-                Continue as Guest
+              <button type="submit" className={styles.primaryButton} disabled={isSubmitting}>
+                {isSubmitting ? 'Signing in...' : 'Sign in'}
               </button>
-            </div>
-          </form>
-        )}
-      </div>
+
+              <button type="button" onClick={handleGuestLogin} className={styles.secondaryButton} disabled={isSubmitting}>
+                Continue as guest
+              </button>
+            </form>
+          )}
+        </aside>
+      </section>
+
+      <section className={styles.storySection}>
+        <div className={styles.storyPanel}>
+          <span className={styles.eyebrow}>What It Covers</span>
+          <h2>Built for course work inside PHY 113.</h2>
+          <div className={styles.workflowList}>
+            {scopePoints.map((item, index) => (
+              <div key={item.title} className={styles.workflowItem}>
+                <span className={styles.workflowNumber}>0{index + 1}</span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className={styles.rolePanel}>
+          <span className={styles.eyebrow}>Roles</span>
+          <h2>Each role gets the tools it needs.</h2>
+          <div className={styles.roleGrid}>
+            {roleCards.map((role) => (
+              <article key={role.title} className={styles.roleCard}>
+                <span className={styles.roleLabel}>{role.label}</span>
+                <h3>{role.title}</h3>
+                <p>{role.description}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <Footer />
     </div>

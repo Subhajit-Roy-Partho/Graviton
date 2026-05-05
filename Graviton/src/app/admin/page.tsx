@@ -63,13 +63,13 @@ export default function AdminDashboardPage() {
     <div className={styles.shell}>
       <section className={styles.dashboardHero}>
         <div className={styles.dashboardHeroContent}>
-          <span className={styles.eyebrow}>Admin Console</span>
+          <span className={styles.eyebrow}>Admin</span>
           <div className={styles.dashboardTitleRow}>
-            <h1 className={styles.title}>Graviton authoring workspace</h1>
+            <h1 className={styles.title}>Lab authoring</h1>
             <span className={styles.metaChip}>{labs.length} live lab{labs.length === 1 ? '' : 's'}</span>
           </div>
           <p className={styles.subtitle}>
-            Shape the worksheet students see, keep rubric logic aligned, and publish from a calmer authoring surface.
+            Create lab shells, edit worksheet drafts, inspect history, and publish updates.
           </p>
           <div className={styles.metrics}>
             <div className={styles.metric}>
@@ -96,8 +96,8 @@ export default function AdminDashboardPage() {
       <div className={styles.dashboardLayout}>
         <aside className={styles.dashboardCreatePanel}>
           <div className={styles.dashboardPanelHeader}>
-            <h2 className={styles.sidebarTitle}>Create a new authoring lab</h2>
-            <p className={styles.dashboardPanelNote}>Start with a shell, then author the worksheet in the editor.</p>
+            <h2 className={styles.sidebarTitle}>Create a lab</h2>
+            <p className={styles.dashboardPanelNote}>Start with a shell, then open the editor to build the worksheet.</p>
           </div>
           <form className={styles.stack} onSubmit={handleCreate}>
             <div>
@@ -138,8 +138,8 @@ export default function AdminDashboardPage() {
         <section className={styles.dashboardCanvas}>
           <div className={styles.dashboardCanvasHeader}>
             <div>
-              <h2 className={styles.panelTitle}>Live authoring labs</h2>
-              <p className={styles.dashboardPanelNote}>Open the worksheet editor, preview the student view, or inspect recent activity.</p>
+              <h2 className={styles.panelTitle}>Available labs</h2>
+              <p className={styles.dashboardPanelNote}>Open the editor, preview the student view, or inspect recent activity.</p>
             </div>
             <button
               className={styles.secondaryButton}

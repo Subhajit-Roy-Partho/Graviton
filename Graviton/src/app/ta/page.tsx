@@ -1,17 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { Store } from '@/lib/store';
-import { Submission, User } from '@/lib/types';
 import styles from './ta.module.css';
 import Link from 'next/link';
 
 export default function TADashboard() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
-  const [submissions, setSubmissions] = useState<Submission[]>([]);
 
   useEffect(() => {
     if (!isLoading && (!user || user.role !== 'ta')) {
@@ -20,35 +18,55 @@ export default function TADashboard() {
     }
   }, [user, isLoading, router]);
 
-  useEffect(() => {
-    if (user?.assignedSections) {
-      // Get all submissions
-      const allSubmissions = Store.getSubmissions();
-      // Filter by assigned sections
-      const relevant = allSubmissions.filter(s => user.assignedSections?.includes(s.section));
-      setSubmissions(relevant);
-    }
-  }, [user]);
+  const submissions = user?.assignedSections
+    ? Store.getSubmissions().filter((submission) => user.assignedSections?.includes(submission.section))
+    : [];
 
   if (isLoading || !user) return null;
 
+  const gradedCount = submissions.filter((submission) => submission.status === 'graded').length;
+  const submittedCount = submissions.filter((submission) => submission.status === 'submitted').length;
+
   return (
-    <div className={styles.container}>
-      <h1 className={styles.title}>TA Dashboard</h1>
-      <p className={styles.subtitle}>
-        Assigned Sections: {user.assignedSections?.join(', ')}
-      </p>
+    <div className={styles.page}>
+      <section className={styles.hero}>
+        <div className={styles.heroCopy}>
+          <span className={styles.eyebrow}>TA workspace</span>
+          <h1 className={styles.title}>Section review dashboard</h1>
+          <p className={styles.subtitle}>
+            Review assigned sections, open grading quickly, and switch to authoring only when a worksheet needs changes.
+          </p>
+          <div className={styles.tagRow}>
+            <span className={styles.tag}>Assigned sections: {user.assignedSections?.join(', ')}</span>
+            <span className={styles.tag}>{submissions.length} visible submissions</span>
+          </div>
+        </div>
+
+        <div className={styles.statGrid}>
+          <div className={styles.statCard}>
+            <span className={styles.statValue}>{gradedCount}</span>
+            <span className={styles.statLabel}>Graded</span>
+          </div>
+          <div className={styles.statCard}>
+            <span className={styles.statValue}>{submittedCount}</span>
+            <span className={styles.statLabel}>Awaiting review</span>
+          </div>
+          <div className={styles.statCard}>
+            <span className={styles.statValue}>{Math.max(submissions.length - gradedCount, 0)}</span>
+            <span className={styles.statLabel}>In progress</span>
+          </div>
+        </div>
+      </section>
 
       <section className={styles.callout}>
         <div>
-          <h2 className={styles.calloutTitle}>Authoring workspace</h2>
+          <h2 className={styles.calloutTitle}>Lab authoring</h2>
           <p className={styles.calloutText}>
-            The admin editor now starts with pre-seeded worksheet and rubric drafts for Labs 1, 2, and 5 through 10.
-            Open it when you need to adjust the faculty starting point before grading.
+            Open the authoring area to update worksheet or rubric content before grading or publishing.
           </p>
         </div>
         <Link href="/admin" className={styles.calloutButton}>
-          Open authoring workspace
+          Open authoring
         </Link>
       </section>
 

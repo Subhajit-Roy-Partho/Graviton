@@ -1,12 +1,10 @@
 .pageLayout {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 2rem;
-  max-width: 1200px;
+  width: min(1320px, calc(100% - 2rem));
   margin: 0 auto;
-  padding-bottom: 100px;
-  padding-left: 1rem;
-  padding-right: 1rem;
+  padding: 1.8rem 0 8rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 1rem;
 }
 
 .mainContent {
@@ -16,160 +14,100 @@
 .sidebar {
   display: block;
   position: sticky;
-  top: 2rem;
+  top: 6rem;
   align-self: start;
-  height: fit-content;
 }
 
 .sidebarContent {
+  padding: 1.1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 1rem;
-  box-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.15),
-    0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(18px);
 }
 
 .sidebarTitle {
-  font-size: 1rem;
-  font-weight: 600;
-  margin-bottom: 1rem;
-  color: var(--text-main);
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0.5rem;
-}
-
-/* Response for smaller screens */
-@media (max-width: 1000px) {
-  .pageLayout {
-    grid-template-columns: 1fr;
-    padding-bottom: 200px; /* Extra space for bottom toolbar if we move it there, or just general breathing room */
-  }
-
-  .sidebar {
-    display: block; /* Show sidebar on mobile */
-    order: -1; /* Show above content, or maybe below? Let's try above for easy access to tools */
-    margin-bottom: 2rem;
-  }
-
-  .sidebar {
-    position: static; /* No longer sticky on mobile to avoid taking up screen space */
-  }
-
-  .sidebarContent {
-    box-shadow: none;
-  }
-}
-
-.tableWrapper {
-  overflow-x: auto; /* Enable horizontal scroll for wide tables */
-  -webkit-overflow-scrolling: touch;
-  margin-bottom: 1rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-}
-
-.dataTable {
-  width: 100%;
-  border-collapse: collapse;
-  white-space: nowrap; /* Prevent wrapping in cells causing weird heights */
-}
-
-.dataTable th {
-  background: var(--surface-highlight);
-  padding: 0.75rem;
-  text-align: left;
-  font-weight: 600;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border);
-}
-
-.dataTable td {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.rowLabel {
-  color: var(--text-main);
-  font-weight: 500;
-  padding-right: 1rem;
-}
-
-.tableInput {
-  width: 100%;
-  min-width: 120px;
-  padding: 0.5rem;
-  background: var(--surface-highlight); /* Greyish instead of white */
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text-main);
-  font-family: inherit;
-}
-
-.tableInput:focus {
-  outline: none;
-  border-color: var(--primary);
-  background: var(--surface); /* Slightly lighter on focus? or keep same */
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 0.9rem;
+  color: var(--text-subtle);
 }
 
 .backLink {
-  display: inline-block;
-  margin: 2rem 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.4rem;
+  padding: 0 0.8rem;
+  margin-bottom: 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-panel);
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 600;
 }
 
 .title {
-  font-size: 2rem;
-  margin-bottom: 2rem;
+  margin: 0 0 1.4rem;
+  font-size: clamp(2rem, 3vw, 3.25rem);
+  line-height: 0.98;
 }
 
 .section {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 2rem;
-  margin-bottom: 2rem;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(18px);
 }
 
 .sectionHeader {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--border);
 }
 
 .sectionTitle {
-  font-size: 1.25rem;
-  color: var(--primary);
-  margin-bottom: 0.5rem;
+  font-size: 1.22rem;
+  color: var(--text-strong);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .sectionDesc {
   color: var(--text-muted);
   font-size: 0.95rem;
-  line-height: 1.6;
+  line-height: 1.65;
+  margin-top: 0.55rem;
 }
 
 .fieldGroup {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.4rem;
 }
 
-.label {
+.label,
+.whiteboardSubLabel {
   display: block;
-  font-weight: 500;
-  margin-bottom: 0.5rem;
+  font-weight: 600;
+  margin-bottom: 0.55rem;
   color: var(--text-main);
 }
 
 .instructionBox {
-  background: var(--surface-highlight);
-  border-left: 4px solid var(--primary);
-  padding: 1rem 1.5rem;
-  margin: 1.5rem 0;
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: color-mix(in srgb, var(--primary-soft) 55%, white 45%);
+  border: 1px solid color-mix(in srgb, var(--primary) 12%, white 88%);
+  padding: 1rem 1.15rem;
+  margin: 1rem 0 0;
+  border-radius: var(--radius-md);
   color: var(--text-main);
-  line-height: 1.6;
+  line-height: 1.65;
   font-size: 0.95rem;
   white-space: pre-wrap;
 }
@@ -177,33 +115,37 @@
 .inputWrapper {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.65rem;
 }
 
-.input {
+.input,
+.tableInput {
   flex: 1;
-  padding: 0.75rem;
-  background: var(--surface-highlight);
+  min-height: 3rem;
+  padding: 0.8rem 0.95rem;
+  background: var(--surface-panel-strong);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   color: var(--text-main);
   font-family: inherit;
 }
 
-.input:focus {
+.input:focus,
+.tableInput:focus {
   outline: none;
   border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, white 86%);
 }
 
 .suffix {
-  color: var(--text-muted);
-  font-size: 0.9rem;
+  color: var(--text-subtle);
+  font-size: 0.88rem;
   min-width: 40px;
 }
 
 .textarea {
   width: 100%;
-  min-height: 100px;
+  min-height: 124px;
   resize: vertical;
 }
 
@@ -211,7 +153,7 @@
   margin: 0 0 0.75rem;
   color: var(--text-muted);
   font-size: 0.9rem;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .whiteboardField {
@@ -234,13 +176,6 @@
   margin-top: 1rem;
 }
 
-.whiteboardSubLabel {
-  display: block;
-  font-weight: 500;
-  margin-bottom: 0.5rem;
-  color: var(--text-main);
-}
-
 .whiteboardLoading {
   display: grid;
   place-items: center;
@@ -249,25 +184,63 @@
   font-size: 0.95rem;
 }
 
+.tableWrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-panel);
+}
+
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.dataTable th {
+  background: var(--surface-highlight);
+  padding: 0.8rem;
+  text-align: left;
+  font-weight: 700;
+  color: var(--text-subtle);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+
+.dataTable td {
+  padding: 0.55rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.rowLabel {
+  color: var(--text-main);
+  font-weight: 600;
+  padding-right: 1rem;
+}
+
 .actionBar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  background: var(--surface); /* Use varied surface color */
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(18px);
   border-top: 1px solid var(--border);
-  padding: 1rem;
+  padding: 0.9rem 0;
   z-index: 50;
 }
 
 .actionContent {
-  max-width: 1200px;
+  width: min(1320px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 1rem;
+  gap: 1rem;
 }
 
 .statusText {
@@ -278,59 +251,107 @@
 .attemptInfo {
   color: var(--text-main);
   margin-left: 0.5rem;
+  font-weight: 600;
 }
 
 .buttons {
   display: flex;
-  gap: 1rem;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.btnSave,
+.btnSubmit {
+  min-height: 3rem;
+  padding: 0 1.2rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
 }
 
 .btnSave {
-  padding: 0.75rem 1.5rem;
-  background: transparent;
-  border: 1px solid var(--text-muted);
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
   color: var(--text-main);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.btnSave:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .btnSubmit {
-  padding: 0.75rem 1.5rem;
-  background: var(--primary);
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 76%, white 24%));
   border: none;
   color: white;
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  cursor: pointer;
 }
 
+.btnSave:hover,
+.btnSubmit:hover {
+  transform: translateY(-1px);
+}
+
+.btnSave:disabled,
 .btnSubmit:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  background: var(--text-muted);
 }
 
 .sharedBadge {
-  display: inline-block;
-  background: rgba(45, 212, 191, 0.1); /* secondary color low opacity */
-  color: var(--secondary);
-  font-size: 0.75rem;
-  padding: 2px 6px;
-  border-radius: 4px;
-  margin-left: 0.5rem;
-  border: 1px solid rgba(45, 212, 191, 0.2);
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.8rem;
+  padding: 0 0.65rem;
+  background: color-mix(in srgb, var(--accent-soft) 82%, white 18%);
+  color: var(--warning);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--warning) 18%, white 82%);
 }
 
-/* For read-only/graded view */
 .feedback {
   margin-top: 1rem;
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid var(--success);
+  background: var(--success-soft);
+  border: 1px solid color-mix(in srgb, var(--success) 20%, white 80%);
   padding: 1rem;
   border-radius: var(--radius-md);
+}
+
+@media (max-width: 1040px) {
+  .pageLayout {
+    grid-template-columns: 1fr;
+    padding-bottom: 10rem;
+  }
+
+  .sidebar {
+    position: static;
+    order: -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .pageLayout {
+    width: min(100%, calc(100% - 1rem));
+    padding-top: 1.2rem;
+  }
+
+  .section,
+  .sidebarContent {
+    border-radius: 22px;
+  }
+
+  .actionContent {
+    width: min(100%, calc(100% - 1rem));
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .buttons {
+    width: 100%;
+  }
+
+  .btnSave,
+  .btnSubmit {
+    flex: 1;
+    justify-content: center;
+  }
 }
