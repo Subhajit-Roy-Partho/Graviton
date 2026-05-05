@@ -34,16 +34,6 @@ export const SubmissionService = {
       
       // FIX: Use correct dynamic route
       const apiUrl = `/api/grade/submission/${submission.labId}/${submission.studentId}`;
-      
-      // Guest Check: If Guest, skip server sync entirely
-      if (submission.section === 'Guest') {
-        console.log('[SubmissionService] Guest user (or no section). Skipping server sync.');
-        return { 
-          synced: false, 
-          savedAt: timestamp,
-          error: 'Guest Mode: Saved locally only'
-        };
-      }
 
       const response = await fetch(apiUrl, {
         method: 'POST',

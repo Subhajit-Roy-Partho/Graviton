@@ -34,7 +34,7 @@ export default function Navbar() {
           <span className={styles.logoMark}>G</span>
           <span className={styles.logoText}>
             <span>Graviton</span>
-            <small>ASU PHY 113</small>
+            <small>Physics Labs</small>
           </span>
         </Link>
       </div>

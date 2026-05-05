@@ -74,7 +74,7 @@ function MockAuthContent({ children }: { children: React.ReactNode }) {
       setUser(user);
       writeMockCookie(user);
     } else {
-      alert('User not found (try: student1, ta1, prof)');
+      alert('User not found. Please check your username.');
     }
     setIsLoading(false);
   };
@@ -150,20 +150,6 @@ function PasswordAuthContent({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (username: string, password?: string) => {
-    // Handle guest login via NextAuth with special guest credential
-    if (username === 'guest') {
-      const result = await signIn('credentials', {
-        username: 'guest',
-        password: 'guest', // Special guest password
-        redirect: false,
-      });
-
-      if (result?.error) {
-        throw new Error(result.error);
-      }
-      return;
-    }
-
     // Regular password authentication
     if (!password) {
       throw new Error("Password is required");

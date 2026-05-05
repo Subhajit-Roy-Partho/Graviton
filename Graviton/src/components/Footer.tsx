@@ -8,10 +8,10 @@ export default function Footer() {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.brandBlock}>
-          <span className={styles.kicker}>ASU PHY 113</span>
+          <span className={styles.kicker}>Graviton</span>
           <h2 className={styles.title}>Physics lab worksheets, submissions, and grading.</h2>
           <p className={styles.copy}>
-            Internal tool for Arizona State University students, teaching assistants, and instructors.
+            Open-source platform for students, teaching assistants, and instructors.
           </p>
         </div>
 
@@ -26,14 +26,12 @@ export default function Footer() {
             <h3 className={styles.columnTitle}>Credits</h3>
             <span>Developed by Subhajit Roy</span>
             <span>Extended by Reuben Roy</span>
-            <a href="mailto:sroy85@asu.edu">sroy85@asu.edu</a>
-            <span>Arizona State University</span>
           </div>
         </div>
       </div>
 
       <div className={styles.legalRow}>
-        <span>Arizona State University physics lab tool.</span>
+        <span>Open-source physics lab platform.</span>
         <span className={styles.mono}>Internal use</span>
       </div>
     </footer>

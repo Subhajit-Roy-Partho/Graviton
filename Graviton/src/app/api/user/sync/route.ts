@@ -66,12 +66,12 @@ export async function POST(req: NextRequest) {
     });
       
     if (verifyResult.rows.length > 0) {
+      const row = verifyResult.rows[0] as any;
       return NextResponse.json({
         success: true,
         message: wasExisting ? 'User updated successfully' : 'User created successfully',
-        user: verifyResult.rows[0],
+        user: { id: row.id, username: row.username, name: row.name, role: row.role },
         wasExisting,
-        previousData: existingUser
       });
     } else {
       return NextResponse.json({
@@ -79,13 +79,10 @@ export async function POST(req: NextRequest) {
         error: 'Sync completed but user not found in verification'
       }, { status: 500 });
     }
-      
+
   } catch (error) {
     console.error('[Sync] API Error:', error);
-    return NextResponse.json({ 
-      error: 'Internal Server Error',
-      details: (error as Error).message 
-    }, { status: 500 });
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }
 
@@ -110,33 +107,30 @@ export async function GET(req: NextRequest) {
 
     try {
       const checkResult = await db.execute({
-        sql: 'SELECT * FROM users WHERE canvas_user_id = ?',
+        sql: 'SELECT id, username, name, role FROM users WHERE canvas_user_id = ?',
         args: [canvasUserId]
       });
-      
+
       if (checkResult.rows.length > 0) {
-        const row = checkResult.rows[0];
+        const row = checkResult.rows[0] as any;
         return NextResponse.json({
-          sessionUser: sessionUser,
-          dbUser: row,
+          sessionUser: { id: sessionUser.id, name: sessionUser.name, role: sessionUser.role },
+          dbUser: { id: row.id, username: row.username, name: row.name, role: row.role },
           status: 'synced',
           idMatch: row.id === sessionUser.id
         });
       } else {
         return NextResponse.json({
-          sessionUser: sessionUser,
+          sessionUser: { id: sessionUser.id, name: sessionUser.name, role: sessionUser.role },
           dbUser: null,
           status: 'not_found',
           message: 'User exists in session but not in database. Click "Sync User" to fix.'
         });
       }
-      
+
     } catch (dbErr) {
       console.error('[Check] Database error:', dbErr);
-      return NextResponse.json({ 
-        error: 'Database error',
-        details: (dbErr as Error).message 
-      }, { status: 500 });
+      return NextResponse.json({ error: 'Database error' }, { status: 500 });
     }
 
   } catch (error) {

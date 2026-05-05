@@ -3,7 +3,7 @@ import Footer from '@/components/Footer';
 import styles from './info.module.css';
 
 const facts = [
-  'Arizona State University PHY 113 lab sections',
+  'Physics lab sections across course offerings',
   'Students, teaching assistants, and instructors',
   'Worksheets, submission tracking, grading, and lab authoring',
 ];
@@ -17,10 +17,10 @@ export default function InfoPage() {
             Back to home
           </Link>
           <span className={styles.eyebrow}>Project</span>
-          <h1>Internal tool for ASU physics labs.</h1>
+          <h1>Open-source physics lab management platform.</h1>
           <p>
-            Graviton is used for course operations inside Arizona State University physics labs. It is meant to help students complete lab
-            worksheets and help course staff review, grade, and update those labs.
+            Graviton is a platform for physics lab course operations. It helps students complete lab
+            worksheets and helps course staff review, grade, and update those labs.
           </p>
         </div>
 
@@ -53,8 +53,6 @@ export default function InfoPage() {
           <div className={styles.contactBlock}>
             <strong>Developed by Subhajit Roy</strong>
             <span>Extended by Reuben Roy</span>
-            <a href="mailto:sroy85@asu.edu">sroy85@asu.edu</a>
-            <span>Arizona State University</span>
           </div>
         </article>
       </section>

@@ -66,9 +66,11 @@ export const config = {
     '/professor/:path*',
     '/admin/:path*',
     '/grade/:path*',
+    '/debug/:path*',
     '/api/grade/:path*',
     '/api/data/:path*',
     '/api/admin/:path*',
     '/api/labs/:path*',
+    '/api/user/:path*',
   ],
 };

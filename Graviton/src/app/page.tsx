@@ -82,29 +82,16 @@ export default function Home() {
     }
   };
 
-  const handleGuestLogin = async () => {
-    setError('');
-    setIsSubmitting(true);
-
-    try {
-      await login('guest', '');
-    } catch (error: unknown) {
-      setError(getErrorMessage(error, 'Guest login failed.'));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   if (isLoading) return null;
 
   return (
     <div className={styles.page}>
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
-          <span className={styles.eyebrow}>ASU PHY 113</span>
+          <span className={styles.eyebrow}>Physics Lab Platform</span>
           <h1 className={styles.title}>Physics lab worksheets, submissions, and grading in one place.</h1>
           <p className={styles.subtitle}>
-            This tool is used for Arizona State University physics labs. Students sign in to complete worksheets and submit work, while
+            Students sign in to complete worksheets and submit work, while
             teaching assistants and instructors use the same system to review, grade, and manage labs.
           </p>
 
@@ -211,10 +198,6 @@ export default function Home() {
               <button type="submit" className={styles.primaryButton} disabled={isSubmitting}>
                 {isSubmitting ? 'Signing in...' : 'Sign in'}
               </button>
-
-              <button type="button" onClick={handleGuestLogin} className={styles.secondaryButton} disabled={isSubmitting}>
-                Continue as guest
-              </button>
             </form>
           )}
         </aside>
@@ -223,7 +206,7 @@ export default function Home() {
       <section className={styles.storySection}>
         <div className={styles.storyPanel}>
           <span className={styles.eyebrow}>What It Covers</span>
-          <h2>Built for course work inside PHY 113.</h2>
+          <h2>Built for course work inside physics labs.</h2>
           <div className={styles.workflowList}>
             {scopePoints.map((item, index) => (
               <div key={item.title} className={styles.workflowItem}>

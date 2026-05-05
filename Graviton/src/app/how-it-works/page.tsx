@@ -40,8 +40,8 @@ const stages = [
 ];
 
 const guideNotes = [
-  'Used by Arizona State University PHY 113 course staff and students',
-  'Designed for worksheets, submissions, grading, and lab authoring',
+  'Designed for course staff and students in physics lab courses',
+  'Covers worksheets, submissions, grading, and lab authoring',
   'Not a public marketing site or student recruitment page',
 ];
 
@@ -51,7 +51,7 @@ export default function HowItWorksPage() {
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
           <span className={styles.eyebrow}>Guide</span>
-          <h1>How the PHY 113 lab workflow is organized.</h1>
+          <h1>How the physics lab workflow is organized.</h1>
           <p>
             This page summarizes how students, teaching assistants, and instructors move through the same tool from lab completion to grading
             and authoring.

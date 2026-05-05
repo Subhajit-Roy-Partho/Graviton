@@ -10,8 +10,8 @@ import { ThemeProvider } from '@/lib/ThemeContext';
 import { AuthSyncObserver } from '@/components/AuthSyncObserver';
 
 export const metadata: Metadata = {
-  title: 'Graviton | ASU Physics Labs',
-  description: 'Internal tool for Arizona State University physics lab worksheets, submissions, grading, and lab authoring.',
+  title: 'Graviton | Physics Labs',
+  description: 'Open-source platform for physics lab worksheets, submissions, grading, and lab authoring.',
 };
 
 const uiSans = IBM_Plex_Sans({

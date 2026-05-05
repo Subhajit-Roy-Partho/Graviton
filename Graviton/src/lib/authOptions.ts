@@ -17,17 +17,6 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Username and password are required");
         }
 
-        // Handle guest login
-        if (credentials.username === 'guest' && credentials.password === 'guest') {
-          return {
-            id: 'guest',
-            name: 'Guest User',
-            email: 'guest',
-            role: 'student',
-            section: 'Guest'
-          };
-        }
-
         try {
           // Fetch user from database by username
           const result = await db.execute({
