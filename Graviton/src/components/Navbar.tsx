@@ -19,6 +19,11 @@ export default function Navbar() {
         <ThemeToggle />
         {user && (
           <>
+            {(user.role === 'ta' || user.role === 'professor') && (
+              <Link href="/admin" className={styles.logoutBtn} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+                Admin
+              </Link>
+            )}
             <span className={styles.userInfo}>
               {user.name} <span className={styles.role}>({user.role})</span>
             </span>

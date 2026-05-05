@@ -50,7 +50,7 @@ export default function HowItWorks() {
       <div className={styles.content}>
         {/* Header */}
         <header className={styles.header}>
-          <h1 className={styles.title}>How Graviton2 Works</h1>
+          <h1 className={styles.title}>How Graviton Works</h1>
           <p className={styles.subtitle}>
             A comprehensive look at the architecture, Canvas LMS integration, and innovation behind
             the next-generation physics laboratory platform
@@ -64,7 +64,7 @@ export default function HowItWorks() {
             <div className={styles.iconWrapper}>🔐</div>
             <h2 className={styles.featureTitle}>Canvas LMS Authentication</h2>
             <p className={styles.featureDescription}>
-              Graviton2 leverages Canvas LMS OAuth 2.0 for seamless single sign-on, 
+              Graviton leverages Canvas LMS OAuth 2.0 for seamless single sign-on, 
               integrating directly with your institution's existing Canvas deployment.
             </p>
             <ul className={styles.featureList}>
@@ -208,7 +208,7 @@ flowchart TB
     subgraph Canvas [📚 CANVAS LMS]
         G["Canvas OAuth Provider"] --> H["Authenticate and Get Role"]
         H --> I["Retrieve User Profile"]
-        I --> J["Return to Graviton2"]
+        I --> J["Return to Graviton"]
     end
 
     subgraph Backend [⚙️ GRAVITON2 BACKEND]
@@ -278,7 +278,7 @@ flowchart TB
               <span className={styles.stepNumber}>Step 2</span>
               <h3 className={styles.stepTitle}>Create Canvas Folder Structure</h3>
               <p className={styles.stepDescription}>
-                Graviton2 automatically creates a folder structure in Canvas: 
+                Graviton automatically creates a folder structure in Canvas: 
                 <code>/Graviton_Submissions/student_&#123;id&#125;/lab_&#123;id&#125;/</code>
                 This ensures submissions are organized and private to each student.
               </p>
@@ -373,10 +373,10 @@ flowchart TB
 
             <div className={styles.timelineItem}>
               <span className={styles.stepNumber}>Review</span>
-              <h3 className={styles.stepTitle}>Access Through Canvas or Graviton2</h3>
+              <h3 className={styles.stepTitle}>Access Through Canvas or Graviton</h3>
               <p className={styles.stepDescription}>
                 Students and instructors can access submissions through Canvas Files or the
-                Graviton2 interface. If attempts remain, students can revise and resubmit.
+                Graviton interface. If attempts remain, students can revise and resubmit.
               </p>
             </div>
           </div>

@@ -2,7 +2,7 @@
 /**
  * Database Initialization Script
  * 
- * This script initializes the SQLite database for Graviton2.
+ * This script initializes the SQLite database for Graviton.
  * Run with: node scripts/init-db.js
  */
 
@@ -15,7 +15,7 @@ const fs = require('fs');
 
 const DB_PATH = process.env.DATABASE_PATH || path.join(__dirname, '..', 'graviton2.db');
 
-console.log('🗄️  Graviton2 Database Initialization');
+console.log('🗄️  Graviton Database Initialization');
 console.log('=====================================\n');
 console.log(`Database path: ${DB_PATH}\n`);
 
@@ -148,6 +148,124 @@ try {
     );
   `);
   console.log('  ✓ Created attendance table');
+
+  db.exec(`
+    CREATE TABLE course_configs (
+      id TEXT PRIMARY KEY,
+      lab_id TEXT NOT NULL UNIQUE,
+      slug TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL,
+      rubric_dir TEXT,
+      active_syllabus_version_id TEXT,
+      current_published_worksheet_version_id TEXT,
+      current_draft_worksheet_version_id TEXT,
+      current_published_rubric_version_id TEXT,
+      current_draft_rubric_version_id TEXT,
+      created_by TEXT,
+      updated_by TEXT,
+      published_by TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      published_at DATETIME
+    );
+
+    CREATE TABLE worksheet_versions (
+      id TEXT PRIMARY KEY,
+      course_config_id TEXT NOT NULL,
+      version_number INTEGER NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('draft', 'published', 'archived')),
+      title TEXT NOT NULL,
+      structure_json TEXT NOT NULL CHECK (json_valid(structure_json)),
+      created_by TEXT,
+      updated_by TEXT,
+      published_by TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      published_at DATETIME
+    );
+
+    CREATE TABLE rubric_versions (
+      id TEXT PRIMARY KEY,
+      course_config_id TEXT NOT NULL,
+      worksheet_version_id TEXT,
+      version_number INTEGER NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('draft', 'published', 'archived')),
+      total_points REAL DEFAULT 0,
+      rubric_json TEXT NOT NULL CHECK (json_valid(rubric_json)),
+      llm_description TEXT,
+      created_by TEXT,
+      updated_by TEXT,
+      published_by TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      published_at DATETIME
+    );
+
+    CREATE TABLE syllabus_documents (
+      id TEXT PRIMARY KEY,
+      course_config_id TEXT NOT NULL,
+      version_number INTEGER NOT NULL,
+      file_name TEXT NOT NULL,
+      mime_type TEXT,
+      status TEXT NOT NULL CHECK (status IN ('draft', 'active', 'archived')),
+      canvas_file_id TEXT,
+      canvas_folder_id TEXT,
+      storage_url TEXT,
+      created_by TEXT,
+      activated_by TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      activated_at DATETIME
+    );
+
+    CREATE TABLE admin_assets (
+      id TEXT PRIMARY KEY,
+      course_config_id TEXT NOT NULL,
+      rubric_version_id TEXT,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT,
+      file_name TEXT NOT NULL,
+      mime_type TEXT,
+      canvas_file_id TEXT,
+      canvas_folder_id TEXT,
+      storage_url TEXT,
+      metadata_json TEXT CHECK (json_valid(metadata_json)),
+      created_by TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE admin_change_sets (
+      id TEXT PRIMARY KEY,
+      course_config_id TEXT NOT NULL,
+      actor_id TEXT,
+      actor_name TEXT,
+      actor_role TEXT,
+      action_type TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT,
+      summary TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE admin_change_entries (
+      id TEXT PRIMARY KEY,
+      change_set_id TEXT NOT NULL,
+      path TEXT NOT NULL,
+      before_json TEXT,
+      after_json TEXT
+    );
+
+    CREATE TABLE admin_audit_log (
+      id TEXT PRIMARY KEY,
+      course_config_id TEXT,
+      actor_id TEXT,
+      actor_name TEXT,
+      actor_role TEXT,
+      event_type TEXT NOT NULL,
+      details_json TEXT CHECK (json_valid(details_json)),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  console.log('  ✓ Created admin authoring tables');
   
   // Create indexes
   console.log('\n📊 Creating indexes...\n');
@@ -161,6 +279,10 @@ try {
     CREATE INDEX idx_analytics_student ON student_analytics(student_id);
     CREATE INDEX idx_analytics_lab ON student_analytics(lab_id);
     CREATE INDEX idx_attendance_student ON attendance(student_id);
+    CREATE INDEX idx_course_configs_lab_id ON course_configs(lab_id);
+    CREATE INDEX idx_worksheet_versions_course ON worksheet_versions(course_config_id, status);
+    CREATE INDEX idx_rubric_versions_course ON rubric_versions(course_config_id, status);
+    CREATE INDEX idx_admin_change_sets_course ON admin_change_sets(course_config_id, created_at);
   `);
   console.log('  ✓ Created indexes');
   

@@ -1,17 +1,22 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
+import { decodeMockAuthUser, MOCK_AUTH_COOKIE, USE_MOCK_AUTH } from '@/lib/mockAuth';
 
 export default withAuth(
   function middleware(req) {
     const token = req.nextauth.token;
     const path = req.nextUrl.pathname;
+    const mockUser = USE_MOCK_AUTH ? decodeMockAuthUser(req.cookies.get(MOCK_AUTH_COOKIE)?.value) : null;
 
     // If no token and trying to access protected routes, redirect will be handled by withAuth
-    if (!token) {
+    if (!token && !mockUser) {
       return NextResponse.next();
     }
 
-    const role = token.role as string;
+    const role = (token?.role as string | undefined) || mockUser?.role;
+    if (!role) {
+      return NextResponse.next();
+    }
 
     // Role-based route protection
     if (path.startsWith('/student') && role !== 'student') {
@@ -26,12 +31,21 @@ export default withAuth(
       return NextResponse.redirect(new URL('/', req.url));
     }
 
+    if (path.startsWith('/admin') && role !== 'ta' && role !== 'professor') {
+      return NextResponse.redirect(new URL('/', req.url));
+    }
+
+    if (path.startsWith('/api/admin') && role !== 'ta' && role !== 'professor') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     return NextResponse.next();
   },
   {
     callbacks: {
       authorized: ({ req, token }) => {
         const path = req.nextUrl.pathname;
+        const mockUser = USE_MOCK_AUTH ? decodeMockAuthUser(req.cookies.get(MOCK_AUTH_COOKIE)?.value) : null;
         
         // Allow access to public routes without authentication
         if (path === '/' || path === '/how-it-works' || path.startsWith('/api/auth')) {
@@ -39,7 +53,7 @@ export default withAuth(
         }
         
         // Require authentication for all other routes
-        return !!token;
+        return !!token || !!mockUser;
       },
     },
   }
@@ -50,8 +64,11 @@ export const config = {
     '/student/:path*',
     '/ta/:path*',
     '/professor/:path*',
+    '/admin/:path*',
     '/grade/:path*',
     '/api/grade/:path*',
     '/api/data/:path*',
+    '/api/admin/:path*',
+    '/api/labs/:path*',
   ],
 };

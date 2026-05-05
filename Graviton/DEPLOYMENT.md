@@ -1,6 +1,6 @@
 # Gaviton2 Vercel Deployment Guide
 
-This guide ensures a smooth deployment of Graviton2 to Vercel with the new password-based authentication and Turso database.
+This guide ensures a smooth deployment of Graviton to Vercel with the new password-based authentication and Turso database.
 
 ## 1. Prerequisites
 
@@ -12,7 +12,7 @@ This guide ensures a smooth deployment of Graviton2 to Vercel with the new passw
 
 1.  Go to the [Vercel Dashboard](https://vercel.com/dashboard).
 2.  Click **"Add New..."** -> **"Project"**.
-3.  Import your `Graviton2` repository.
+3.  Import your `Graviton` repository.
 4.  **Framework Preset**: Vercel should auto-detect `Next.js`.
 5.  **Root Directory**: Click "Edit" and select `web` (since your Next.js app is in the `web` folder).
 

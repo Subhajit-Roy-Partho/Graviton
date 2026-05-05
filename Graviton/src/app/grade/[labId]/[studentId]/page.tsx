@@ -32,10 +32,28 @@ export default function GradePage({ params }: PageProps) {
 
 
   useEffect(() => {
-    const labData = Store.getLab(labId);
+    fetch(`/api/labs/${labId}`)
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error('Lab not found');
+        }
+        return res.json();
+      })
+      .then((data) => {
+        if (data?.worksheet) {
+          setLab(data.worksheet);
+        }
+      })
+      .catch((error) => {
+        console.warn('[Grade Page] Falling back to local lab structure:', error);
+        const fallback = Store.getLab(labId);
+        if (fallback) {
+          setLab(fallback);
+        }
+      });
+
     const subData = Store.getSubmission(labId, studentId);
-    
-    if (labData) setLab(labData);
+
     if (subData) {
       setSubmission(subData);
       setScore(subData.score !== undefined ? subData.score : '');

@@ -61,47 +61,23 @@ flowchart LR
   H --> I[Canvas gradebook]
   D --> J[TA and professor review views]
 ```
-
-## Product Surface
-
-| Audience | What they get |
-| --- | --- |
-| Students | Dashboard with lab status, scores, feedback, attempt usage, and resume-last-attempt behavior |
-| TAs | Section-scoped grading and review workflows |
-| Professors | Full-course visibility across labs, students, and grading outcomes |
-| Operators | Scripts for database setup, Canvas verification, enrollment sync, grading, import, and grade posting |
-
-## Current Project Notes
-
-- Active authentication is NextAuth credentials-based username/password auth, with a guest path. The current runtime is not Canvas OAuth SSO.
-- `rubrics/` is a symlink to `../rubrics`, so grading depends on a sibling rubric repository or equivalent path.
-- Automated LLM grading is currently implemented through `scripts/grade-lab1.js`, which targets `lab-01`.
-- The repo still contains some older Oracle-era utilities, but the active web app path is Next.js plus Turso or libSQL.
-
-## Tech Stack
-
-- Frontend: Next.js 16 App Router, React 19, TypeScript
-- Auth: NextAuth credentials provider
-- Data: `@libsql/client` with Turso or local libSQL file URLs
-- LMS: Canvas REST API for file and grade operations
-- Grading utilities: Node.js scripts, YAML rubric parsing, LLM chat-completions compatible endpoint
-- Lab UX: Excalidraw whiteboards, jsPDF export, Mermaid diagrams
-
-## Repository Layout
-
-```text
-.
-|-- src/
-|   |-- app/              # Pages and API routes
-|   |-- components/       # Navbar, math toolbar, whiteboard UI, theme toggle
-|   |-- hooks/            # Academic integrity behavior
-|   `-- lib/              # Auth, DB, store, Canvas, PDF, analytics services
-|-- scripts/              # DB, Canvas, grading, import, and maintenance scripts
-|-- rubrics -> ../rubrics # External rubric source used by grading scripts
-|-- worksheets/           # Source worksheet documents
-|-- schema.sql            # Canonical schema reference
-|-- INFO.md               # Codebase map for maintainers
-`-- DEPLOYMENT.md         # Deployment notes
+├── src/                    # Next.js app (App Router)
+│   ├── app/                # Pages and API routes
+│   ├── components/         # UI components (Navbar, MathToolbar, etc.)
+│   ├── hooks/              # Custom hooks (academic integrity, etc.)
+│   └── lib/                # DB client, auth, store, services
+├── scripts/                # Operational Node.js scripts
+│   ├── grade-lab-01-submissions.js       # LLM grading pipeline
+│   ├── post-canvas-grades.js  # Push grades to Canvas
+│   ├── import-lab-01-submissions.js     # Import JSON submissions to DB
+│   ├── seed-users.js       # Seed test users
+│   ├── seed-labs.js        # Seed lab records
+│   └── python/             # Python utilities (PDF download, conversion)
+├── rubrics -> ../rubrics   # Symlink to shared rubrics repo
+├── worksheets/             # Source worksheet PDFs/docs
+├── schema.sql              # Database schema
+├── database/               # Oracle-era security scripts
+└── package.json
 ```
 
 ## Getting Started
@@ -171,6 +147,11 @@ Open `http://localhost:3000`.
 ## Day-to-Day Commands
 
 ```bash
+# 1. Grade submissions using LLM
+node scripts/grade-lab-01-submissions.js --all-lab1
+
+# 2. Post grades to Canvas
+node scripts/post-canvas-grades.js --lab-id lab-01
 # App
 npm run dev
 npm run build

@@ -40,7 +40,7 @@ export default function StudentDashboard() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const [attemptInfo, setAttemptInfo] = useState<Record<string, LabAttemptInfo>>({});
-  const labs: Lab[] = useMemo(() => Store.getLabs(), []);
+  const [labs, setLabs] = useState<Lab[]>([]);
   const localSubmissions = useMemo(() => {
     if (!user) return [];
     return Store.getSubmissions(user.id);
@@ -52,6 +52,23 @@ export default function StudentDashboard() {
       return;
     }
   }, [user, isLoading, router]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    fetch('/api/labs')
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Unable to load labs.');
+        }
+        setLabs(data.labs || []);
+      })
+      .catch((error) => {
+        console.warn('[Student Dashboard] Falling back to local labs:', error);
+        setLabs(Store.getLabs());
+      });
+  }, [user]);
 
   // Fetch attempt info for all labs
   useEffect(() => {
