@@ -12,6 +12,9 @@
     "db:deploy": "node scripts/deploy-db.js",
     "grade:lab1": "node scripts/grade-lab-01-submissions.js --first",
     "grade:lab1:all": "node scripts/grade-lab-01-submissions.js --all-lab1",
+    "grade:lab": "node scripts/grade-lab.js",
+    "grade:watch": "node scripts/watch-and-grade.js --once",
+    "grade:watch:live": "node scripts/watch-and-grade.js",
     "canvas:post-grades": "node scripts/post-canvas-grades.js"
   },
   "dependencies": {
