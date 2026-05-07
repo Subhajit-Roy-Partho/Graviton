@@ -1,5 +1,5 @@
 course: "Conservation of Momentum"
-course_id: 250811          # TODO: confirm Canvas course_id
+course_id: YOUR_COURSE_ID          # TODO: confirm Canvas course_id
 assignment_id: ~           # TODO: set Canvas assignment_id for Lab 5
 
 grading:

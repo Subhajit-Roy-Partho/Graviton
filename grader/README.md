@@ -37,7 +37,7 @@ Copy `.env.example` to `.env` and fill in:
 
 ```ini
 CANVAS_API_TOKEN=...
-CANVAS_BASE_URL=https://canvas.asu.edu
+CANVAS_BASE_URL=https://your-institution.instructure.com
 GRADER_ENDPOINT=https://api.openai.com/v1
 GRADER_API_KEY=...
 GRADER_MODEL=gpt-4o

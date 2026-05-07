@@ -46,7 +46,7 @@ Stores PostLab question metadata.
 
 ```sql
 CREATE TABLE IF NOT EXISTS postlab_questions (
-    id INTEGER PRIMARY KEY,            -- Question ID from CSV headers (e.g., 27129425)
+    id INTEGER PRIMARY KEY,            -- Question ID from CSV headers (e.g., 100001)
     question_text TEXT NOT NULL,        -- The actual question text
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
@@ -178,7 +178,7 @@ erDiagram
 - Store in submissions table with reference to student
 
 ### 3. PostLab Data Integration
-- Parse question IDs from CSV headers (e.g., 27129425, 27129426, 27129427)
+- Parse question IDs from CSV headers (e.g., 100001, 100002, 100003)
 
 ### 4. Grading Results Storage
 - Store individual question grades (1-5 scale)

@@ -78,7 +78,7 @@ def setup_environment(course_folder: Path, config: dict, dry_run: bool = False) 
         'course_id': os.getenv('CANVAS_COURSE_ID', canvas_config.get('course_id')),
         'assignment_id': os.getenv('CANVAS_ASSIGNMENT_ID', canvas_config.get('assignment_id')),
         'api_token': os.getenv('CANVAS_API_TOKEN', canvas_config.get('api_token')),
-        'base_url': os.getenv('CANVAS_BASE_URL', canvas_config.get('base_url', 'https://canvas.asu.edu')),
+        'base_url': os.getenv('CANVAS_BASE_URL', canvas_config.get('base_url', 'https://your-institution.instructure.com')),
     }
 
     # Validate required fields (skip API token validation in dry-run mode)
@@ -532,10 +532,10 @@ Examples:
 Configuration:
   Canvas settings are read from main.yaml in the course folder:
     canvas:
-      course_id: 237060
-      assignment_id: 6672342
+      course_id: YOUR_COURSE_ID
+      assignment_id: YOUR_ASSIGNMENT_ID
       api_token: your_canvas_api_token_here
-      base_url: https://canvas.asu.edu  # optional, defaults to this
+      base_url: https://your-institution.instructure.com  # optional, defaults to this
 
   You can also set environment variables (override config):
     CANVAS_COURSE_ID

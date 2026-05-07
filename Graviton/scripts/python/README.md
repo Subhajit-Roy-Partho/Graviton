@@ -59,7 +59,7 @@ The script requires:
 2. **graviton/.env** file with:
    ```
    CANVAS_API_TOKEN=your_token_here
-   CANVAS_BASE_URL=https://canvas.asu.edu
+   CANVAS_BASE_URL=https://your-institution.instructure.com
    CANVAS_COURSE_ID=your_course_id
    ```
 

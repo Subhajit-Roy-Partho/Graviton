@@ -75,7 +75,7 @@ def load_env_config(project_root: Path) -> dict:
     
     # Get required variables
     canvas_api_token = os.getenv('CANVAS_API_TOKEN')
-    canvas_base_url = os.getenv('CANVAS_BASE_URL', 'https://canvas.asu.edu')
+    canvas_base_url = os.getenv('CANVAS_BASE_URL', 'https://your-institution.instructure.com')
     canvas_course_id = os.getenv('CANVAS_COURSE_ID')
     
     if not canvas_api_token:

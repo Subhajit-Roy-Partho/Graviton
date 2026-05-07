@@ -3,7 +3,7 @@
 
 # Course metadata
 course:
-  name: "Physics 113 - Newton's Laws"
+  name: "Physics 101 - Newton's Laws"
   lab_name: "Newton's Laws"
   term: "Fall 2024"
 
@@ -44,9 +44,9 @@ grading:
   # Question ID mapping (from Canvas/LMS)
   # Maps question_id from CSV to question number (1, 2, 3)
   question_mapping:
-    27129425: 1  # Q1: Lab objective
-    27129426: 2  # Q2: Mass transfer reasoning
-    27129427: 3  # Q3: Predicted acceleration
+    100001: 1
+    100002: 2
+    100003: 3
 
   # Maximum points for each question
   max_points:
@@ -62,7 +62,7 @@ environment:
   # OCR service settings
   ocr:
     endpoint: "http://localhost:1212/v1"
-    model: "/home/nav/.cache/llama.cpp/unsloth_Qwen3-VL-2B-Instruct-GGUF_Qwen3-VL-2B-Instruct-UD-Q5_K_XL.gguf"
+    model: "your-ocr-model-path"
     api_key: ""
 
   # Grading service settings

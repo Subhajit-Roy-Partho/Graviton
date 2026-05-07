@@ -30,7 +30,7 @@ grading:
   generic_prompt: "generic-grading-prompt.txt"
 
 canvas:
-  course_id: 237060
-  assignment_id: 6672344
+  course_id: YOUR_COURSE_ID
+  assignment_id: YOUR_ASSIGNMENT_ID
 
 

@@ -88,16 +88,16 @@ python migrate_postlab_grades.py
 ### 1. Question Identification
 The system maps question IDs from the PostLab CSV to question numbers:
 
-- **Q1 (ID 27129425):** Lab objective
-- **Q2 (ID 27129426):** Mass transfer reasoning
-- **Q3 (ID 27129427):** Predicted acceleration calculation
+- **Q1 (ID 100001):** Lab objective
+- **Q2 (ID 100002):** Mass transfer reasoning
+- **Q3 (ID 100003):** Predicted acceleration calculation
 
 This mapping is defined in `grade_submissions.py`:
 ```python
 QUESTION_ID_MAP = {
-    27129425: 1,  # Q1: Lab objective
-    27129426: 2,  # Q2: Mass transfer
-    27129427: 3,  # Q3: Predicted acceleration
+    100001: 1,  # Q1: Lab objective
+    100002: 2,  # Q2: Mass transfer
+    100003: 3,  # Q3: Predicted acceleration
 }
 ```
 

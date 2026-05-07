@@ -26,9 +26,9 @@ You MUST add the following variables in the **"Environment Variables"** section 
 | `TURSO_AUTH_TOKEN` | `...` (Copy from your `.env`) |
 | `NEXTAUTH_SECRET` | `...` (Copy strictly from `.env`. Must be long and random) |
 | `NEXTAUTH_URL` | The URL of your Vercel deployment (e.g., `https://graviton2.vercel.app`) - **Important**: Once deployed, update this if the URL changes. |
-| `CANVAS_BASE_URL` | `https://canvas.asu.edu` |
+| `CANVAS_BASE_URL` | `https://your-institution.instructure.com` |
 | `CANVAS_API_TOKEN` | Your Canvas API Token |
-| `CANVAS_COURSE_ID` | `250811` |
+| `CANVAS_COURSE_ID` | `YOUR_COURSE_ID` |
 
 > **Note**: `DATABASE_PATH` and `DATABASE_TYPE` are not needed for this deployment.
 
@@ -48,7 +48,6 @@ You MUST add the following variables in the **"Environment Variables"** section 
 1.  Visit your Vercel URL (e.g., `https://graviton2.vercel.app`).
 2.  **Test Login**:
     - Use `student1` / (password from `passwords.csv`)
-    - Or use `guest` / `guest`
 3.  **Test Database**:
     - If guest login works, check invalid credentials to ensure DB connection is active.
     - If you get "Database connection failed", verify `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.

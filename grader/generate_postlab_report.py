@@ -664,9 +664,9 @@ Examples:
     if not question_map:
         # Default for Newton's Laws (backward compatibility)
         question_map = {
-            27129425: 1,
-            27129426: 2,
-            27129427: 3,
+            100001: 1,
+            100002: 2,
+            100003: 3,
         }
     if not max_points_map:
         max_points_map = {

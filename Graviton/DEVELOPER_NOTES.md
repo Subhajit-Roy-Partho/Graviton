@@ -365,7 +365,7 @@ To unify behavior:
 
 - Canvas grade-posting script:
   - `CANVAS_ASSIGNMENT_ID_LAB_01` (optional single-lab shortcut)
-  - `CANVAS_ASSIGNMENT_MAP` (optional JSON: `{"lab-01":7113334}`)
+  - `CANVAS_ASSIGNMENT_MAP` (optional JSON: `{"lab-01":YOUR_ASSIGNMENT_ID}`)
   - `CANVAS_LAB_MAX_SCORE_MAP` (optional JSON for curve target max: `{"lab-01":24}`)
 
 ---

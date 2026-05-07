@@ -194,7 +194,7 @@ After all sections are graded:
 Reads all `status='graded'` rows where `total_score > 0`, then for each student:
 
 1. Resolves the Canvas **assignment ID** from:
-   - `CANVAS_ASSIGNMENT_MAP` env JSON `{ "lab-01": 7113334 }`, or
+   - `CANVAS_ASSIGNMENT_MAP` env JSON `{ "lab-01": YOUR_ASSIGNMENT_ID }`, or
    - `rubrics/MeasurementsOfATable/main.yaml → assignment_id`
 2. Looks up the student's `canvas_user_id` (joined from `users`).
 3. Builds a formatted feedback comment aggregating all section comments.

@@ -1,4 +1,4 @@
-# PHY 113 Physics Lab Grading System — Full Documentation
+# Physics Lab Grading System — Full Documentation
 
 ## Table of Contents
 
@@ -13,7 +13,7 @@
 
 ## 1. High-Level Overview
 
-This system automates the grading of physics lab assignments for ASU PHY 113. It has **three independent services** that work together:
+This system automates the grading of physics lab assignments for introductory physics courses. It has **three independent services** that work together:
 
 | Service         | Language          | What it does                                                                                                                            | Inputs                                                                            | Outputs                                                             |
 | --------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
@@ -113,9 +113,9 @@ Every course folder must have a `main.yaml`. Here's the full annotated structure
 
 ```yaml
 # ── Course metadata ──
-course:
-  name: "Physics 113 - Newton's Laws"
-  lab_name: "Newton's Laws"
+  course:
+    name: "Physics 101 - Newton's Laws"
+    lab_name: "Newton's Laws"
   term: "Fall 2024"
 
 # ── Input file paths (relative to this folder) ──
@@ -144,9 +144,9 @@ grading:
 
   # Maps CSV question IDs → question number
   question_mapping:
-    27129425: 1 # Q1: Lab objective
-    27129426: 2 # Q2: Mass transfer reasoning
-    27129427: 3 # Q3: Predicted acceleration
+    100001: 1 # Q1: Lab objective
+    100002: 2 # Q2: Mass transfer reasoning
+    100003: 3 # Q3: Predicted acceleration
 
   # Max points per question
   max_points:
@@ -159,9 +159,9 @@ grading:
 
 # ── Canvas LMS settings ──
 canvas:
-  course_id: 250811
-  assignment_id: 7113334
-  base_url: "https://canvas.asu.edu"
+  course_id: YOUR_COURSE_ID
+  assignment_id: YOUR_ASSIGNMENT_ID
+  base_url: "https://your-institution.instructure.com"
   # api_token: set in .env for security
 
 # ── Service endpoints (overridable by .env) ──
@@ -203,7 +203,7 @@ python setup_course.py --input "courses/NewtonLaws"
        ...
    );
    ```
-3. **Parses the CSV** header to discover question columns (format: `"27129425: What was the objective..."`).
+3. **Parses the CSV** header to discover question columns (format: `"100001: What was the objective..."`).
 4. **Imports students** (`id`, `name`, `section`, `section_id`) into the `students` table.
 5. **Imports answers** for each question into `postlab_answers`, linking them via the `question_mapping`.
 
@@ -474,7 +474,7 @@ node scripts/post-canvas-grades.js --dry-run
 **How it works:**
 
 1. **Resolves the Canvas assignment ID** from one of (in priority order):
-   - `CANVAS_ASSIGNMENT_MAP` env var (JSON: `{ "lab-01": 7113334 }`)
+   - `CANVAS_ASSIGNMENT_MAP` env var (JSON: `{ "lab-01": YOUR_ASSIGNMENT_ID }`)
    - `CANVAS_ASSIGNMENT_ID_LAB_01` env var
    - `rubrics/MeasurementsOfATable/main.yaml → assignment_id` field
 
@@ -539,8 +539,8 @@ rubrics/
 
 ```yaml
 course: "Measurement Of Table" # Human-readable name
-course_id: 250811 # Canvas course ID
-assignment_id: 7113334 # Canvas assignment ID
+course_id: YOUR_COURSE_ID # Canvas course ID
+assignment_id: YOUR_ASSIGNMENT_ID # Canvas assignment ID
 
 grading:
   total_points: 24 # Maximum score
@@ -608,7 +608,7 @@ OCR_MODEL=qwen-vl-2b
 
 # Canvas LMS
 CANVAS_API_TOKEN=your_canvas_token
-CANVAS_BASE_URL=https://canvas.asu.edu
+CANVAS_BASE_URL=https://your-institution.instructure.com
 ```
 
 These can also be set in `main.yaml` under the `environment:` section or in a per-course `.env` file.
@@ -669,9 +669,9 @@ NEXTAUTH_SECRET=<openssl rand -base64 32>
 NEXTAUTH_URL=http://localhost:3000
 
 # ── Canvas LMS ──
-CANVAS_BASE_URL=https://canvas.asu.edu
+CANVAS_BASE_URL=https://your-institution.instructure.com
 CANVAS_API_TOKEN=your_canvas_token
-CANVAS_COURSE_ID=250811
+CANVAS_COURSE_ID=YOUR_COURSE_ID
 CANVAS_OAUTH_CLIENT_ID=your_client_id
 CANVAS_OAUTH_CLIENT_SECRET=your_client_secret
 
@@ -682,7 +682,7 @@ LLM_MODEL=gpt-4o
 LLM_TEMPERATURE=0
 
 # ── Canvas Assignment Mapping (for grade posting) ──
-CANVAS_ASSIGNMENT_MAP={"lab-01": 7113334}
+CANVAS_ASSIGNMENT_MAP={"lab-01": YOUR_ASSIGNMENT_ID}
 CANVAS_LAB_MAX_SCORE_MAP={"lab-01": 24}
 
 # ── Optional ──

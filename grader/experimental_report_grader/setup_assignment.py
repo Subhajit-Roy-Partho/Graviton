@@ -231,7 +231,7 @@ def download_submissions(config: dict, output_dir: Path, overwrite: bool = False
     env_path = Path(__file__).resolve().parent.parent / ".env"
     load_dotenv(env_path)
     
-    api_url = os.getenv('CANVAS_BASE_URL', 'https://canvas.asu.edu')
+    api_url = os.getenv('CANVAS_BASE_URL', 'https://your-institution.instructure.com')
     api_key = os.getenv('CANVAS_API_TOKEN')
     
     if not api_key:

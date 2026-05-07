@@ -83,7 +83,7 @@ NEXTAUTH_SECRET=
 LLM_BASE_URL=                          # LLM grading endpoint
 LLM_API_KEY=
 LLM_MODEL=
-CANVAS_BASE_URL=https://canvas.asu.edu
+CANVAS_BASE_URL=https://your-institution.instructure.com
 CANVAS_API_TOKEN=
 CANVAS_COURSE_ID=
 MAX_ATTEMPTS_PER_LAB=0                 # 0 = unlimited

@@ -34,8 +34,8 @@ Each `main.yaml` defines the course metadata and a section-by-section rubric:
 
 ```yaml
 course: "Measurement Of Table"
-course_id: 250811
-assignment_id: 7113334
+course_id: YOUR_COURSE_ID
+assignment_id: YOUR_ASSIGNMENT_ID
 
 grading:
   total_points: 24

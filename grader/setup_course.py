@@ -180,7 +180,7 @@ def import_postlab_csv(csv_path: Path, db_path: Path, question_mapping: dict) ->
             question_cols = []
             for field in fieldnames:
                 if ':' in field:
-                    # Format: "27129425: What was the objective..."
+                    # Format: "100001: What was the objective..."
                     question_id_str = field.split(':')[0].strip()
                     try:
                         question_id = int(question_id_str)
@@ -190,7 +190,7 @@ def import_postlab_csv(csv_path: Path, db_path: Path, question_mapping: dict) ->
                         continue
 
             if not question_cols:
-                raise ValueError("No question columns found in CSV (expected format: '27129425: Question text')")
+                raise ValueError("No question columns found in CSV (expected format: '100001: Question text')")
 
             logging.info(f"Found {len(question_cols)} questions in CSV")
 

@@ -69,9 +69,9 @@ grading:
 
   # Question ID mapping
   question_mapping:
-    27129425: 1  # Q1: Lab objective
-    27129426: 2  # Q2: Mass transfer
-    27129427: 3  # Q3: Predicted acceleration
+    100001: 1  # Q1: Lab objective
+    100002: 2  # Q2: Mass transfer
+    100003: 3  # Q3: Predicted acceleration
 
   # Maximum points per question
   max_points:

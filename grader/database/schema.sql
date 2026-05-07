@@ -35,7 +35,7 @@ CREATE INDEX IF NOT EXISTS idx_submissions_file_path ON submissions(file_path);
 -- Table: postlab_questions
 -- -------------------------------------------------
 CREATE TABLE IF NOT EXISTS postlab_questions (
-    id INTEGER PRIMARY KEY,            -- Question ID from CSV header (e.g., 27129425)
+    id INTEGER PRIMARY KEY,            -- Question ID from CSV header (e.g., 100001)
     question_text TEXT NOT NULL,      -- Full question text
     question_number INTEGER,          -- Question number (1, 2, 3, etc.)
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
