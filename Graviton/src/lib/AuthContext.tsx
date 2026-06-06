@@ -57,6 +57,7 @@ function MockAuthContent({ children }: { children: React.ReactNode }) {
       name: nextUser.name,
       role: nextUser.role,
       section: nextUser.section,
+      assignedSections: nextUser.assignedSections,
     })}; expires=${expires.toUTCString()}; path=/; SameSite=Lax`;
   };
 
@@ -119,6 +120,7 @@ function PasswordAuthContent({ children }: { children: React.ReactNode }) {
               role?: User['role'];
               section?: string;
               username?: string;
+              assignedSections?: string[];
             }
           | undefined;
 
@@ -134,6 +136,7 @@ function PasswordAuthContent({ children }: { children: React.ReactNode }) {
           name: sessionUser.name || 'User',
           role: sessionUser.role || 'student',
           section: sessionUser.section,
+          assignedSections: sessionUser.assignedSections || [],
         });
       } finally {
         if (isActive) {
@@ -174,6 +177,7 @@ function PasswordAuthContent({ children }: { children: React.ReactNode }) {
           role?: User['role'];
           section?: string;
           username?: string;
+          assignedSections?: string[];
         }
       | undefined;
 
@@ -184,6 +188,7 @@ function PasswordAuthContent({ children }: { children: React.ReactNode }) {
         name: sessionUser.name || 'User',
         role: sessionUser.role || 'student',
         section: sessionUser.section,
+        assignedSections: sessionUser.assignedSections || [],
       });
     }
   };

@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import YAML from 'yaml';
-import { db, generateUUID } from '@/lib/db';
+import { db, ensureCoreSchema, generateUUID } from '@/lib/db';
 import { Store } from '@/lib/store';
 import { Lab } from '@/lib/types';
 import { uploadCourseFile } from '@/lib/canvasApi';
@@ -58,7 +58,8 @@ const SYSTEM_ACTOR: AdminActor = {
   role: 'professor',
 };
 
-const SEEDED_LAB_IDS = ['lab-01', 'lab-02', 'lab-05', 'lab-06', 'lab-07', 'lab-08', 'lab-09', 'lab-10'] as const;
+const SEEDED_LAB_IDS = ['lab-11'] as const;
+const REMOVED_SEEDED_LAB_IDS = ['lab-01', 'lab-02', 'lab-05', 'lab-06', 'lab-07', 'lab-08', 'lab-09', 'lab-10'] as const;
 
 const RUBRIC_DIR_BY_LAB: Record<string, string> = {
   'lab-01': 'MeasurementsOfATable',
@@ -66,9 +67,10 @@ const RUBRIC_DIR_BY_LAB: Record<string, string> = {
   'lab-05': 'ConservationMomentum',
   'lab-06': 'Pendulum',
   'lab-07': 'HookesLaw',
-  'lab-08': 'ArchimedesPrinciple',
+  'lab-08': 'ArchiMedesPrinciple',
   'lab-09': 'Waves',
   'lab-10': 'SpeedOfSound',
+  'lab-11': 'QuickGraderSmokeTest',
 };
 
 const EDITABLE_CONDITION_TYPES: RubricConditionType[] = [
@@ -485,6 +487,8 @@ async function executeSchemaStatement(sql: string) {
 }
 
 async function ensureSchema(): Promise<void> {
+  await ensureCoreSchema();
+
   const statements = [
     `CREATE TABLE IF NOT EXISTS course_configs (
       id TEXT PRIMARY KEY,
@@ -614,6 +618,49 @@ async function ensureSchema(): Promise<void> {
   for (const statement of statements) {
     await executeSchemaStatement(statement);
   }
+}
+
+async function removeSeededLab(labId: string): Promise<void> {
+  const courseConfig = await getCourseConfigRow(labId);
+  if (courseConfig) {
+    await db.execute({
+      sql: 'DELETE FROM admin_assets WHERE course_config_id = ?',
+      args: [courseConfig.id],
+    });
+    await db.execute({
+      sql: 'DELETE FROM syllabus_documents WHERE course_config_id = ?',
+      args: [courseConfig.id],
+    });
+    await db.execute({
+      sql: 'DELETE FROM rubric_versions WHERE course_config_id = ?',
+      args: [courseConfig.id],
+    });
+    await db.execute({
+      sql: 'DELETE FROM worksheet_versions WHERE course_config_id = ?',
+      args: [courseConfig.id],
+    });
+    await db.execute({
+      sql: 'DELETE FROM admin_change_entries WHERE change_set_id IN (SELECT id FROM admin_change_sets WHERE course_config_id = ?)',
+      args: [courseConfig.id],
+    });
+    await db.execute({
+      sql: 'DELETE FROM admin_change_sets WHERE course_config_id = ?',
+      args: [courseConfig.id],
+    });
+    await db.execute({
+      sql: 'DELETE FROM admin_audit_log WHERE course_config_id = ?',
+      args: [courseConfig.id],
+    });
+    await db.execute({
+      sql: 'DELETE FROM course_configs WHERE id = ?',
+      args: [courseConfig.id],
+    });
+  }
+
+  await db.execute({
+    sql: 'DELETE FROM labs WHERE id = ?',
+    args: [labId],
+  });
 }
 
 async function ensureLegacyLabRow(lab: Lab) {
@@ -1006,6 +1053,9 @@ async function ensureSeededLab(lab: Lab): Promise<void> {
 
 async function ensureAdminReadyInternal(): Promise<void> {
   await ensureSchema();
+  for (const labId of REMOVED_SEEDED_LAB_IDS) {
+    await removeSeededLab(labId);
+  }
   const labs = getSeedLabs();
   for (const lab of labs) {
     await ensureSeededLab(lab);

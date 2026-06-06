@@ -11,6 +11,30 @@ export interface User {
   ociId?: string;
 }
 
+export interface SubmissionSectionGrade {
+  sectionId: string;
+  score: number;
+  totalScore: number;
+  comment: string;
+}
+
+export interface AnswerKeyFieldReference {
+  fieldId: string;
+  expected: string;
+}
+
+export interface AnswerKeySection {
+  sectionId: string;
+  summary: string;
+  fieldReferences: AnswerKeyFieldReference[];
+}
+
+export interface AnswerKey {
+  labId: string;
+  title: string;
+  sections: AnswerKeySection[];
+}
+
 export interface LabField {
   id: string;
   label: string;
@@ -61,6 +85,12 @@ export interface Submission {
   section: string;
   answers: Record<string, unknown>; // fieldId -> value
   status: 'draft' | 'submitted' | 'graded';
-  feedback?: string;
+  feedback?: string | null;
   score?: number;
+  totalScore?: number | null;
+  maxScore?: number | null;
+  attemptCount?: number;
+  canvasFileId?: string | null;
+  canvasFolderId?: string | null;
+  sectionGrades?: SubmissionSectionGrade[];
 }

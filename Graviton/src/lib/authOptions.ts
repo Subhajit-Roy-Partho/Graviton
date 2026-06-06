@@ -3,6 +3,23 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { db } from "@/lib/db";
 import bcrypt from "bcryptjs";
 
+function parseAssignedSections(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map(String).filter(Boolean);
+  }
+
+  if (typeof value !== "string" || value.trim() === "") {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
@@ -20,7 +37,7 @@ export const authOptions: NextAuthOptions = {
         try {
           // Fetch user from database by username
           const result = await db.execute({
-            sql: 'SELECT id, username, name, password_hash, role, section FROM users WHERE username = ?',
+            sql: 'SELECT * FROM users WHERE username = ?',
             args: [credentials.username]
           });
 
@@ -47,7 +64,9 @@ export const authOptions: NextAuthOptions = {
             name: user.name,
             email: user.username, // NextAuth requires email, use username
             role: user.role,
-            section: user.section
+            section: user.section,
+            assignedSections: parseAssignedSections(user.assigned_sections),
+            canvasUserId: user.canvas_user_id || null,
           };
 
         } catch (error) {
@@ -66,6 +85,8 @@ export const authOptions: NextAuthOptions = {
         token.role = (user as any).role;
         token.section = (user as any).section;
         token.username = user.email; // We stored username in email field
+        token.assignedSections = (user as any).assignedSections || [];
+        token.canvasUserId = (user as any).canvasUserId || null;
       }
       
       return token;
@@ -77,6 +98,8 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).role = token.role;
         (session.user as any).section = token.section;
         (session.user as any).username = token.username;
+        (session.user as any).assignedSections = (token.assignedSections as string[] | undefined) || [];
+        (session.user as any).canvasUserId = token.canvasUserId || null;
       }
       return session;
     },

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -15,7 +15,8 @@
     "grade:lab": "node scripts/grade-lab.js",
     "grade:watch": "node scripts/watch-and-grade.js --once",
     "grade:watch:live": "node scripts/watch-and-grade.js",
-    "canvas:post-grades": "node scripts/post-canvas-grades.js"
+    "canvas:post-grades": "node scripts/post-canvas-grades.js",
+    "smoke:canvas-free": "node scripts/smoke-test-canvas-free-grading.js"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "^0.18.0",

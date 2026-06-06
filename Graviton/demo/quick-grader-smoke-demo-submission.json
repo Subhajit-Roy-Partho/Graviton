@@ -1,0 +1,20 @@
+{
+  "labId": "lab-11",
+  "studentId": "s1",
+  "section": "A",
+  "timeSpent": 612,
+  "answers": {
+    "obs_summary": "The main thing I noticed is that the second reading changed whenever the first reading increased. The changing quantity was the measured distance, although I did not fully explain why the trend stayed steady.",
+    "measurement_table_0_0": "10.0",
+    "measurement_table_0_1": "7.0",
+    "measurement_table_0_2": "3.0",
+    "measurement_table_1_0": "12.0",
+    "measurement_table_1_1": "8.5",
+    "measurement_table_1_2": "3.0",
+    "table_interpretation": "The difference looks almost the same in both trials, so the pattern seems fairly consistent even though one value may be off a little.",
+    "setup_sketch": {
+      "scene": null,
+      "explanation": "I would draw the object, the measurement arrow, and label the distance that increases from trial 1 to trial 2. I forgot to include the actual sketch here."
+    }
+  }
+}

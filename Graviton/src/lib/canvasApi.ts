@@ -7,6 +7,10 @@ const CANVAS_COURSE_ID = process.env.CANVAS_COURSE_ID || '';
 const SUBMISSION_FOLDER_BASE = process.env.CANVAS_SUBMISSION_FOLDER || 'Graviton_Submissions';
 const ADMIN_FOLDER_BASE = process.env.CANVAS_ADMIN_FOLDER || 'Graviton_Admin';
 
+export function isCanvasConfigured(): boolean {
+  return Boolean(CANVAS_BASE_URL && CANVAS_API_TOKEN && CANVAS_COURSE_ID);
+}
+
 // Create axios instance for Canvas API
 const canvasApi: AxiosInstance = axios.create({
   baseURL: `${CANVAS_BASE_URL}/api/v1`,

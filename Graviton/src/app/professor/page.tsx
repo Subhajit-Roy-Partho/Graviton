@@ -1,15 +1,30 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
-import { Store } from '@/lib/store';
 import styles from '@/app/ta/ta.module.css'; // Reusing TA styles
 import Link from 'next/link';
+
+interface ReviewerSubmissionQueueItem {
+  id: string;
+  labId: string;
+  labTitle: string;
+  studentId: string;
+  studentName: string;
+  studentSection: string | null;
+  status: 'draft' | 'submitted' | 'graded';
+  totalScore: number | null;
+  feedback: string | null;
+  attemptCount: number;
+  updatedAt: string;
+}
 
 export default function ProfessorDashboard() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
+  const [submissions, setSubmissions] = useState<ReviewerSubmissionQueueItem[]>([]);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (!isLoading && (!user || user.role !== 'professor')) {
@@ -18,7 +33,25 @@ export default function ProfessorDashboard() {
     }
   }, [user, isLoading, router]);
 
-  const submissions = user ? Store.getSubmissions() : [];
+  useEffect(() => {
+    if (!user || user.role !== 'professor') {
+      return;
+    }
+
+    fetch('/api/grade/submissions')
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Unable to load reviewer queue.');
+        }
+        setSubmissions(data.submissions || []);
+        setLoadError('');
+      })
+      .catch((error) => {
+        console.error('[Professor Dashboard] Failed to load reviewer queue:', error);
+        setLoadError(error instanceof Error ? error.message : 'Unable to load reviewer queue.');
+      });
+  }, [user]);
 
   if (isLoading || !user) return null;
 
@@ -69,6 +102,9 @@ export default function ProfessorDashboard() {
       </section>
 
       <div className={styles.tableContainer}>
+        {loadError ? (
+          <div style={{ marginBottom: '1rem', color: '#b91c1c', fontWeight: 600 }}>{loadError}</div>
+        ) : null}
         <table className={styles.table}>
           <thead>
             <tr>
@@ -81,27 +117,35 @@ export default function ProfessorDashboard() {
             </tr>
           </thead>
           <tbody>
-            {submissions.map(sub => (
-              <tr key={`${sub.labId}-${sub.studentId}`}>
-                <td>{sub.studentName}</td>
-                <td>{sub.section}</td>
-                <td>{sub.labId}</td>
-                <td>
-                  <span className={`${styles.badge} ${
-                    sub.status === 'graded' ? styles.graded : 
-                    sub.status === 'submitted' ? styles.submitted : styles.draft
-                  }`}>
-                    {sub.status}
-                  </span>
-                </td>
-                <td>{sub.score !== undefined ? sub.score : '-'}</td>
-                <td>
-                  <Link href={`/grade/${sub.labId}/${sub.studentId}`} className={styles.link}>
-                    Review
-                  </Link>
+            {submissions.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+                  No submissions found.
                 </td>
               </tr>
-            ))}
+            ) : (
+              submissions.map(sub => (
+                <tr key={sub.id}>
+                  <td>{sub.studentName}</td>
+                  <td>{sub.studentSection || '-'}</td>
+                  <td>{sub.labTitle}</td>
+                  <td>
+                    <span className={`${styles.badge} ${
+                      sub.status === 'graded' ? styles.graded : 
+                      sub.status === 'submitted' ? styles.submitted : styles.draft
+                    }`}>
+                      {sub.status}
+                    </span>
+                  </td>
+                  <td>{sub.totalScore !== null && sub.totalScore !== undefined ? sub.totalScore : '-'}</td>
+                  <td>
+                    <Link href={`/grade/${sub.labId}/${sub.studentId}`} className={styles.link}>
+                      Review
+                    </Link>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

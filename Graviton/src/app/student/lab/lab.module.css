@@ -316,6 +316,50 @@
   border-radius: var(--radius-md);
 }
 
+.overallGradeCard,
+.sectionFeedbackCard {
+  margin-bottom: 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--success) 18%, white 82%);
+  background: color-mix(in srgb, var(--success-soft) 72%, white 28%);
+}
+
+.overallGradeHeader,
+.sectionFeedbackHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.sectionFeedbackTitle,
+.overallGradeHeader span:first-child {
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.sectionScorePill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.9rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--success) 20%, white 80%);
+  background: white;
+  color: var(--success);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.sectionFeedbackText,
+.overallFeedbackText {
+  color: var(--text-main);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
 @media (max-width: 1040px) {
   .pageLayout {
     grid-template-columns: 1fr;

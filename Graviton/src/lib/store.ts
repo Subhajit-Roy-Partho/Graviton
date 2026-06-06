@@ -927,16 +927,67 @@ const SOUND_LAB: Lab = {
   ]
 };
 
-const MOCK_LABS: Lab[] = [
-  MEASUREMENT_LAB,
-  LINEAR_MOTION_LAB,
-  CONSERVATION_MOMENTUM_LAB,
-  PENDULUM_LAB,
-  SPRINGS_LAB,
-  ARCHIMEDES_LAB,
-  WAVES_LAB,
-  SOUND_LAB,
-];
+const QUICK_GRADER_SMOKE_LAB: Lab = {
+  id: 'lab-11',
+  title: 'Lab 11: Quick Grader Smoke Test',
+  sections: [
+    {
+      id: 'sec-summary',
+      title: 'Observation Summary',
+      description: 'Write a short summary of the main physical relationship the mock activity is meant to demonstrate.',
+      fields: [
+        {
+          id: 'obs_summary',
+          label: 'In two or three sentences, describe the relationship you observed and name one quantity that changed.',
+          type: 'textarea',
+          required: true,
+        },
+      ],
+    },
+    {
+      id: 'sec-table',
+      title: 'Measurement Check',
+      description: 'Enter two paired measurements and note whether the difference stays consistent.',
+      fields: [
+        {
+          id: 'measurement_table',
+          label: 'Measurement Comparison Table',
+          type: 'table',
+          tableConfig: {
+            columns: ['Reading A', 'Reading B', 'Difference'],
+            rows: ['Trial 1', 'Trial 2'],
+            rowHeader: 'Trial',
+          },
+        },
+        {
+          id: 'table_interpretation',
+          label: 'What pattern do you see in the two trials?',
+          type: 'textarea',
+          required: true,
+        },
+      ],
+    },
+    {
+      id: 'sec-diagram',
+      title: 'Sketch and Explain',
+      description: 'Draw a quick setup sketch and explain what the diagram is meant to show.',
+      fields: [
+        {
+          id: 'setup_sketch',
+          label: 'Sketch the setup and label the changing quantity.',
+          type: 'whiteboard',
+          required: true,
+          helperText: 'A simple diagram is enough. Label the objects and add an arrow for the changing quantity.',
+          explanationLabel: 'What does your sketch show?',
+          explanationPlaceholder: 'Explain the key idea represented in your drawing.',
+          whiteboardHeight: 280,
+        },
+      ],
+    },
+  ],
+};
+
+const MOCK_LABS: Lab[] = [QUICK_GRADER_SMOKE_LAB];
 
 // Helper to simulate DB delay
 const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
@@ -945,9 +996,21 @@ export class Store {
   static init() {
     if (typeof window === 'undefined') return;
     
-    if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(MOCK_USERS));
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(MOCK_USERS));
+
+    const currentUser = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+    if (currentUser) {
+      try {
+        const parsedCurrentUser = JSON.parse(currentUser) as User;
+        const refreshedUser = MOCK_USERS.find((user) => user.username === parsedCurrentUser.username);
+        if (refreshedUser) {
+          localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(refreshedUser));
+        }
+      } catch {
+        localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+      }
     }
+
     // ALWAYS update labs for development to ensure schema changes are reflected
     localStorage.setItem(STORAGE_KEYS.LABS, JSON.stringify(MOCK_LABS));
 
