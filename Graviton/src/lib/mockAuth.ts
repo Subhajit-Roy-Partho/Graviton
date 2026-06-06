@@ -9,6 +9,7 @@ export interface MockAuthUser {
   name: string;
   role: User['role'];
   section?: string;
+  assignedSections?: string[];
 }
 
 function toBase64Url(value: string): string {
@@ -45,6 +46,9 @@ export function decodeMockAuthUser(value: string | undefined | null): MockAuthUs
       name: parsed.name,
       role: parsed.role,
       section: parsed.section,
+      assignedSections: Array.isArray(parsed.assignedSections)
+        ? parsed.assignedSections.map(String).filter(Boolean)
+        : [],
     };
   } catch {
     return null;

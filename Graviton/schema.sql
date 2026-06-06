@@ -23,6 +23,7 @@ CREATE TABLE users (
     ),
     section TEXT,
     group_id INTEGER,
+    assigned_sections TEXT CHECK (json_valid(assigned_sections)),
     canvas_user_id TEXT UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -241,7 +242,8 @@ INSERT INTO
         name,
         role,
         section,
-        group_id
+        group_id,
+        assigned_sections
     )
 VALUES (
         's1',
@@ -249,7 +251,8 @@ VALUES (
         'Alice Student',
         'student',
         'A',
-        1
+        1,
+        NULL
     );
 
 INSERT INTO
@@ -259,7 +262,8 @@ INSERT INTO
         name,
         role,
         section,
-        group_id
+        group_id,
+        assigned_sections
     )
 VALUES (
         's2',
@@ -267,7 +271,8 @@ VALUES (
         'Bob Peer',
         'student',
         'A',
-        1
+        1,
+        NULL
     );
 
 INSERT INTO
@@ -277,7 +282,8 @@ INSERT INTO
         name,
         role,
         section,
-        group_id
+        group_id,
+        assigned_sections
     )
 VALUES (
         's3',
@@ -285,20 +291,22 @@ VALUES (
         'Charlie Other',
         'student',
         'B',
-        2
+        2,
+        NULL
     );
 
 INSERT INTO
-    users (id, username, name, role)
-VALUES ('t1', 'ta1', 'Tom TA', 'ta');
+    users (id, username, name, role, assigned_sections)
+VALUES ('t1', 'ta1', 'Tom TA', 'ta', '["A"]');
 
 INSERT INTO
-    users (id, username, name, role)
+    users (id, username, name, role, assigned_sections)
 VALUES (
         'p1',
         'prof',
         'Dr. Professor',
-        'professor'
+        'professor',
+        NULL
     );
 
 -- Sample Lab: Lab 2 Linear Motion (from store.ts)

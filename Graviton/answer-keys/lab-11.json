@@ -1,0 +1,52 @@
+{
+  "labId": "lab-11",
+  "title": "Lab 11: Quick Grader Smoke Test Answer Key",
+  "sections": [
+    {
+      "sectionId": "sec-summary",
+      "summary": "Students should describe a clear trend, such as one measurement increasing as the other changes, and name the changing quantity explicitly.",
+      "fieldReferences": [
+        {
+          "fieldId": "obs_summary",
+          "expected": "Mentions the observed trend and identifies the changing quantity in plain language."
+        }
+      ]
+    },
+    {
+      "sectionId": "sec-table",
+      "summary": "The table should be mostly complete, the listed differences should be close to the subtraction of Reading B from Reading A, and the interpretation should describe a consistent pattern.",
+      "fieldReferences": [
+        {
+          "fieldId": "measurement_table_0_0",
+          "expected": "A plausible Reading A value for trial 1."
+        },
+        {
+          "fieldId": "measurement_table_0_1",
+          "expected": "A plausible Reading B value for trial 1."
+        },
+        {
+          "fieldId": "measurement_table_0_2",
+          "expected": "Difference for trial 1 should match the first two values within a small arithmetic slip."
+        },
+        {
+          "fieldId": "measurement_table_1_2",
+          "expected": "Difference for trial 2 should be consistent with the second row values."
+        },
+        {
+          "fieldId": "table_interpretation",
+          "expected": "Explains whether the difference stays the same or changes in a consistent direction."
+        }
+      ]
+    },
+    {
+      "sectionId": "sec-diagram",
+      "summary": "The sketch should identify the setup and label the changing quantity. A missing drawing can still earn partial credit if the explanation is clear.",
+      "fieldReferences": [
+        {
+          "fieldId": "setup_sketch",
+          "expected": "Shows or describes the setup, labels the changing quantity, and explains what the diagram represents."
+        }
+      ]
+    }
+  ]
+}

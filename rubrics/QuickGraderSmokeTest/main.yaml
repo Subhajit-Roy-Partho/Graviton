@@ -1,0 +1,36 @@
+course: "Quick Grader Smoke Test"
+course_id: null
+assignment_id: null
+
+grading:
+  total_points: 8
+  rubric:
+    sec-summary:
+      title: "Observation Summary"
+      points: 2
+      keys:
+        - obs_summary
+      description: |
+        - 1 pt for naming the core relationship or trend being observed in the mock activity.
+        - 1 pt for identifying at least one changing quantity and explaining it clearly enough for an instructor to follow.
+
+    sec-table:
+      title: "Measurement Check"
+      points: 3
+      keys:
+        - measurement_table
+        - table_interpretation
+      description: |
+        - 1 pt for completing the comparison table with plausible entries in both trials.
+        - 1 pt for calculating or describing the differences with only minor mistakes allowed.
+        - 1 pt for explaining the pattern in the table and connecting it to the stated relationship.
+
+    sec-diagram:
+      title: "Sketch and Explain"
+      points: 3
+      keys:
+        - setup_sketch
+      description: |
+        - 1 pt for including a recognizable setup sketch or a clearly described intended diagram.
+        - 1 pt for labeling the changing quantity or direction of change.
+        - 1 pt for explaining how the sketch supports the physical idea being discussed.

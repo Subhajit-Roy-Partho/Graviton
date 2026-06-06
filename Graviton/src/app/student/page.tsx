@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { Store } from '@/lib/store';
@@ -40,10 +40,6 @@ export default function StudentDashboard() {
   const router = useRouter();
   const [attemptInfo, setAttemptInfo] = useState<Record<string, LabAttemptInfo>>({});
   const [labs, setLabs] = useState<Lab[]>([]);
-  const localSubmissions = useMemo(() => {
-    if (!user) return [];
-    return Store.getSubmissions(user.id);
-  }, [user]);
 
   useEffect(() => {
     if (!isLoading && (!user || user.role !== 'student')) {
@@ -85,7 +81,7 @@ export default function StudentDashboard() {
               infos[lab.id] = {
                 labId: lab.id,
                 attemptCount: data.submission?.attemptCount ?? data.submission?.attempt_count ?? 0,
-                maxAttempts: data.maxAttempts || 2,
+                maxAttempts: data.maxAttempts ?? 0,
                 canResubmit: data.canResubmit !== false,
                 hasSubmission: !!data.submission,
                 status: data.submission?.status,
@@ -149,9 +145,8 @@ export default function StudentDashboard() {
 
       <div className={styles.grid}>
         {labs.map(lab => {
-          const sub = localSubmissions.find(s => s.labId === lab.id);
           const attempts = attemptInfo[lab.id];
-          const status = attempts?.status || (sub ? sub.status : 'new');
+          const status = attempts?.status || 'new';
           
           return (
             <div key={lab.id} className={styles.card}>
@@ -182,11 +177,15 @@ export default function StudentDashboard() {
                 )}
                 {attempts && attempts.hasSubmission && (
                   <div className={styles.attemptBadge}>
-                    <strong>Attempts:</strong> {attempts.attemptCount} of {attempts.maxAttempts}
+                    <strong>Attempts:</strong> {attempts.maxAttempts === 0 ? `${attempts.attemptCount} used` : `${attempts.attemptCount} of ${attempts.maxAttempts}`}
                     {attempts.canResubmit ? (
-                      <span className={styles.attemptsRemaining}>
-                        ({attempts.maxAttempts - attempts.attemptCount} left)
-                      </span>
+                      attempts.maxAttempts === 0 ? (
+                        <span className={styles.attemptsRemaining}>(unlimited)</span>
+                      ) : (
+                        <span className={styles.attemptsRemaining}>
+                          ({Math.max(attempts.maxAttempts - attempts.attemptCount, 0)} left)
+                        </span>
+                      )
                     ) : (
                       <span className={styles.attemptsExhausted}>(Max reached)</span>
                     )}

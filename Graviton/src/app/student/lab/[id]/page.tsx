@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, use } from 'react';
+import { use, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
@@ -35,12 +35,14 @@ export default function LabPage({ params }: PageProps) {
   
   // Resubmission tracking
   const [attemptCount, setAttemptCount] = useState(0);
-  const [maxAttempts, setMaxAttempts] = useState(2);
+  const [maxAttempts, setMaxAttempts] = useState(0);
   const [canResubmit, setCanResubmit] = useState(true);
   const [syncStatus, setSyncStatus] = useState<string>(''); // 'Synced', 'Offline', ''
 
   // Track which field was last focused to insert symbols
   const [focusedField, setFocusedField] = useState<{id: string, isShared: boolean} | null>(null);
+  const hydratedAnswersSignatureRef = useRef<string | null>(null);
+  const lastAutosavedSignatureRef = useRef<string | null>(null);
 
 
 
@@ -77,14 +79,18 @@ export default function LabPage({ params }: PageProps) {
         if (data?.submission) {
           setSubmission(data.submission);
           setAnswers(data.submission.answers || {});
-          setAttemptCount(data.submission.attempt_count || 0);
-          setMaxAttempts(data.maxAttempts || 2);
+          hydratedAnswersSignatureRef.current = JSON.stringify(data.submission.answers || {});
+          lastAutosavedSignatureRef.current = hydratedAnswersSignatureRef.current;
+          setAttemptCount(data.submission.attemptCount || 0);
+          setMaxAttempts(data.maxAttempts ?? 0);
           setCanResubmit(data.canResubmit !== false);
         } else {
           const existingSub = Store.getSubmission(id, user.id);
           if (existingSub) {
             setSubmission(existingSub);
             setAnswers(existingSub.answers || {});
+            hydratedAnswersSignatureRef.current = JSON.stringify(existingSub.answers || {});
+            lastAutosavedSignatureRef.current = hydratedAnswersSignatureRef.current;
           }
         }
       })
@@ -94,6 +100,8 @@ export default function LabPage({ params }: PageProps) {
         if (existingSub) {
           setSubmission(existingSub);
           setAnswers(existingSub.answers || {});
+          hydratedAnswersSignatureRef.current = JSON.stringify(existingSub.answers || {});
+          lastAutosavedSignatureRef.current = hydratedAnswersSignatureRef.current;
         }
       });
 
@@ -371,6 +379,8 @@ export default function LabPage({ params }: PageProps) {
     return '';
   };
 
+  const isReadOnly = !canResubmit;
+
   const save = async (status: 'draft' | 'submitted' = 'draft') => {
     if (!user || !lab) return;
     setIsSaving(true);
@@ -384,11 +394,16 @@ export default function LabPage({ params }: PageProps) {
       section: user.section || 'Unassigned',
       answers: answers,
       status: status,
-      score: submission?.score // preserve score if exists
+      score: submission?.score,
+      totalScore: submission?.totalScore ?? null,
+      feedback: submission?.feedback ?? null,
+      attemptCount,
+      sectionGrades: submission?.sectionGrades ?? []
     };
 
     // Use Service instead of local Store directly
     const result = await SubmissionService.saveSubmission(sub);
+    const answersSignature = JSON.stringify(answers || {});
     
     if (result.synced) {
       setSyncStatus('Saved to Cloud');
@@ -397,6 +412,8 @@ export default function LabPage({ params }: PageProps) {
     }
 
     setSubmission(sub);
+    hydratedAnswersSignatureRef.current = answersSignature;
+    lastAutosavedSignatureRef.current = answersSignature;
     setIsSaving(false);
 
     // Refresh attempt count from backend if submission was successful
@@ -405,8 +422,9 @@ export default function LabPage({ params }: PageProps) {
         .then(res => res.ok ? res.json() : null)
         .then(data => {
           if (data) {
-            setAttemptCount(data.submission?.attempt_count || 0);
-            setMaxAttempts(data.maxAttempts || 2);
+            setSubmission(data.submission || sub);
+            setAttemptCount(data.submission?.attemptCount || 0);
+            setMaxAttempts(data.maxAttempts ?? 0);
             setCanResubmit(data.canResubmit !== false);
           }
         })
@@ -418,6 +436,11 @@ export default function LabPage({ params }: PageProps) {
     }
   };
 
+  const queueAutosave = useEffectEvent(() => {
+    console.log('Autosaving...');
+    lastAutosavedSignatureRef.current = JSON.stringify(answers || {});
+    save('draft');
+  });
 
   // Autosave Logic
   useEffect(() => {
@@ -425,19 +448,23 @@ export default function LabPage({ params }: PageProps) {
 
     // Don't autosave if empty or initially loading
     if (Object.keys(answers).length === 0) return;
+    const answersSignature = JSON.stringify(answers || {});
+
+    if (hydratedAnswersSignatureRef.current === answersSignature) {
+      return;
+    }
+
+    if (lastAutosavedSignatureRef.current === answersSignature) {
+      return;
+    }
 
     const timeoutId = setTimeout(() => {
-        // Only save if status is NOT 'submitted' (don't overwrite final submission with draft accidentally, though logic handles it)
-        // And check if we actually have changes pending? 
-        // For simplicity, we just save draft if answers exist and stable for 2 seconds.
-        // We could optimize by checking dirty state, but current save is cheap enough.
-        
-        console.log('Autosaving...');
-        save('draft');
+        // Keep drafts in sync without overwriting a freshly loaded submission.
+        queueAutosave();
     }, 2000); // 2 second debounce
 
     return () => clearTimeout(timeoutId);
-  }, [answers]); // Re-run when answers change
+  }, [answers, isReadOnly, lab, user]); // Re-run when answers change
 
   const handleDownloadPDF = async () => {
     if (!lab || !user) return;
@@ -450,7 +477,10 @@ export default function LabPage({ params }: PageProps) {
         section: user.section || 'Unassigned',
         answers: answers,
         status: submission?.status || 'draft',
-        score: submission?.score
+        score: submission?.score,
+        totalScore: submission?.totalScore ?? null,
+        feedback: submission?.feedback ?? null,
+        sectionGrades: submission?.sectionGrades ?? []
     };
 
     await PDFService.generateLabPDF(lab, currentSubmission, user);
@@ -459,15 +489,27 @@ export default function LabPage({ params }: PageProps) {
 
   if (isLoading || !lab || !user) return null;
 
-  // Only make read-only if max attempts reached, not just after first submission
-  const isReadOnly = !canResubmit;
-
   return (
     <div className={styles.pageLayout}>
       <div className={styles.mainContent}>
         <Link href="/student" className={styles.backLink}>← Back to Dashboard</Link>
         
         <h1 className={styles.title}>{lab.title}</h1>
+
+        {submission?.status === 'graded' && submission.totalScore !== null && submission.totalScore !== undefined ? (
+          <div className={styles.overallGradeCard}>
+            <div className={styles.overallGradeHeader}>
+              <span>Overall feedback</span>
+              <span className={styles.sectionScorePill}>
+                {submission.totalScore}
+                {submission.maxScore ? ` / ${submission.maxScore}` : ''}
+              </span>
+            </div>
+            <div className={styles.overallFeedbackText}>
+              {submission.feedback || 'Your instructor graded this worksheet without additional overall notes.'}
+            </div>
+          </div>
+        ) : null}
         
         {lab.sections.map(section => (
           <div key={section.id} className={styles.section}>
@@ -595,6 +637,27 @@ export default function LabPage({ params }: PageProps) {
                 </div>
               );
             })}
+
+            {submission?.status === 'graded' ? (() => {
+              const sectionGrade = submission.sectionGrades?.find((grade) => grade.sectionId === section.id);
+              if (!sectionGrade) {
+                return null;
+              }
+
+              return (
+                <div className={styles.sectionFeedbackCard}>
+                  <div className={styles.sectionFeedbackHeader}>
+                    <span className={styles.sectionFeedbackTitle}>Section feedback</span>
+                    <span className={styles.sectionScorePill}>
+                      {sectionGrade.score} / {sectionGrade.totalScore}
+                    </span>
+                  </div>
+                  <div className={styles.sectionFeedbackText}>
+                    {sectionGrade.comment || 'Full credit awarded for this section.'}
+                  </div>
+                </div>
+              );
+            })() : null}
           </div>
         ))}
       </div>
@@ -620,7 +683,9 @@ export default function LabPage({ params }: PageProps) {
             {attemptCount > 0 && (
               <span className={styles.attemptInfo}>
                 {' • '}
-                <strong>Attempt {attemptCount} of {maxAttempts}</strong>
+                <strong>
+                  {maxAttempts === 0 ? `Attempt ${attemptCount} (unlimited)` : `Attempt ${attemptCount} of ${maxAttempts}`}
+                </strong>
                 {!canResubmit && <span style={{color: '#dc2626'}}> - Max attempts reached</span>}
               </span>
             )}

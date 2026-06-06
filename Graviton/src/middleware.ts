@@ -31,6 +31,10 @@ export default withAuth(
       return NextResponse.redirect(new URL('/', req.url));
     }
 
+    if (path.startsWith('/grade') && role !== 'ta' && role !== 'professor') {
+      return NextResponse.redirect(new URL('/', req.url));
+    }
+
     if (path.startsWith('/admin') && role !== 'ta' && role !== 'professor') {
       return NextResponse.redirect(new URL('/', req.url));
     }

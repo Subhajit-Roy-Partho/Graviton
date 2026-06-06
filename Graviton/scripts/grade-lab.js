@@ -33,6 +33,7 @@ const RUBRIC_DIR_BY_LAB = {
   'lab-08': 'ArchiMedesPrinciple',
   'lab-09': 'Waves',
   'lab-10': 'SpeedOfSound',
+  'lab-11': 'QuickGraderSmokeTest',
 };
 
 function generateUUID() {

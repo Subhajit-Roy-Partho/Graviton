@@ -17,12 +17,12 @@ async function seedUsers() {
 
   try {
     const users = [
-      { id: 's1', username: 'student1', name: 'Alice Student', role: 'student', section: 'A', group_id: 1 },
-      { id: 's2', username: 'student2', name: 'Bob Peer', role: 'student', section: 'A', group_id: 1 },
-      { id: 's3', username: 'student3', name: 'Charlie Other', role: 'student', section: 'B', group_id: 2 },
-      { id: 't1', username: 'ta1', name: 'Tom TA', role: 'ta', section: null, group_id: null },
-      { id: 'test', username: 'test_user', name: 'Test User', role: 'student', section: 'Test', group_id: null },
-      { id: 'p1', username: 'prof', name: 'Dr. Professor', role: 'professor', section: null, group_id: null }
+      { id: 's1', username: 'student1', name: 'Alice Student', role: 'student', section: 'A', group_id: 1, assigned_sections: null },
+      { id: 's2', username: 'student2', name: 'Bob Peer', role: 'student', section: 'A', group_id: 1, assigned_sections: null },
+      { id: 's3', username: 'student3', name: 'Charlie Other', role: 'student', section: 'B', group_id: 2, assigned_sections: null },
+      { id: 't1', username: 'ta1', name: 'Tom TA', role: 'ta', section: null, group_id: null, assigned_sections: JSON.stringify(['A']) },
+      { id: 'test', username: 'test_user', name: 'Test User', role: 'student', section: 'Test', group_id: null, assigned_sections: null },
+      { id: 'p1', username: 'prof', name: 'Dr. Professor', role: 'professor', section: null, group_id: null, assigned_sections: null }
     ];
 
     for (const user of users) {
@@ -33,12 +33,28 @@ async function seedUsers() {
       });
 
       if (existing.rows.length > 0) {
-        console.log(`⏭️  User ${user.username} already exists, skipping`);
+        await db.execute({
+          sql: `
+            UPDATE users
+            SET username = ?, name = ?, role = ?, section = ?, group_id = ?, assigned_sections = ?
+            WHERE id = ?
+          `,
+          args: [
+            user.username,
+            user.name,
+            user.role,
+            user.section,
+            user.group_id,
+            user.assigned_sections,
+            user.id,
+          ]
+        });
+        console.log(`🔄 Updated user: ${user.username} (${user.role})`);
       } else {
         await db.execute({
-          sql: `INSERT INTO users (id, username, name, role, section, group_id) 
-                VALUES (?, ?, ?, ?, ?, ?)`,
-          args: [user.id, user.username, user.name, user.role, user.section, user.group_id]
+          sql: `INSERT INTO users (id, username, name, role, section, group_id, assigned_sections) 
+                VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          args: [user.id, user.username, user.name, user.role, user.section, user.group_id, user.assigned_sections]
         });
         console.log(`✅ Created user: ${user.username} (${user.role})`);
       }

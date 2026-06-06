@@ -18,6 +18,7 @@ async function main() {
       role TEXT CHECK (role IN ('student', 'ta', 'professor')),
       section TEXT,
       group_id INTEGER,
+      assigned_sections TEXT CHECK (json_valid(assigned_sections)),
       canvas_user_id TEXT UNIQUE,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -83,9 +84,9 @@ async function main() {
     }
 
     await db.execute({
-      sql: `INSERT OR REPLACE INTO users (id, username, name, role, section, group_id)
-            VALUES (?, ?, ?, ?, ?, ?)`,
-      args: ['s1', 'student1', 'Alice Student', 'student', 'A', 1],
+      sql: `INSERT OR REPLACE INTO users (id, username, name, role, section, group_id, assigned_sections)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      args: ['s1', 'student1', 'Alice Student', 'student', 'A', 1, null],
     });
 
     await db.execute({

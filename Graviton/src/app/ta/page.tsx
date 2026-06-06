@@ -1,15 +1,30 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
-import { Store } from '@/lib/store';
 import styles from './ta.module.css';
 import Link from 'next/link';
+
+interface ReviewerSubmissionQueueItem {
+  id: string;
+  labId: string;
+  labTitle: string;
+  studentId: string;
+  studentName: string;
+  studentSection: string | null;
+  status: 'draft' | 'submitted' | 'graded';
+  totalScore: number | null;
+  feedback: string | null;
+  attemptCount: number;
+  updatedAt: string;
+}
 
 export default function TADashboard() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
+  const [submissions, setSubmissions] = useState<ReviewerSubmissionQueueItem[]>([]);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (!isLoading && (!user || user.role !== 'ta')) {
@@ -18,9 +33,25 @@ export default function TADashboard() {
     }
   }, [user, isLoading, router]);
 
-  const submissions = user?.assignedSections
-    ? Store.getSubmissions().filter((submission) => user.assignedSections?.includes(submission.section))
-    : [];
+  useEffect(() => {
+    if (!user || user.role !== 'ta') {
+      return;
+    }
+
+    fetch('/api/grade/submissions')
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Unable to load reviewer queue.');
+        }
+        setSubmissions(data.submissions || []);
+        setLoadError('');
+      })
+      .catch((error) => {
+        console.error('[TA Dashboard] Failed to load reviewer queue:', error);
+        setLoadError(error instanceof Error ? error.message : 'Unable to load reviewer queue.');
+      });
+  }, [user]);
 
   if (isLoading || !user) return null;
 
@@ -37,7 +68,7 @@ export default function TADashboard() {
             Review assigned sections, open grading quickly, and switch to authoring only when a worksheet needs changes.
           </p>
           <div className={styles.tagRow}>
-            <span className={styles.tag}>Assigned sections: {user.assignedSections?.join(', ')}</span>
+            <span className={styles.tag}>Assigned sections: {user.assignedSections?.join(', ') || 'None assigned'}</span>
             <span className={styles.tag}>{submissions.length} visible submissions</span>
           </div>
         </div>
@@ -71,10 +102,14 @@ export default function TADashboard() {
       </section>
 
       <div className={styles.tableContainer}>
+        {loadError ? (
+          <div style={{ marginBottom: '1rem', color: '#b91c1c', fontWeight: 600 }}>{loadError}</div>
+        ) : null}
         <table className={styles.table}>
           <thead>
             <tr>
               <th>Student Name</th>
+              <th>Section</th>
               <th>Lab</th>
               <th>Status</th>
               <th>Score</th>
@@ -84,15 +119,16 @@ export default function TADashboard() {
           <tbody>
             {submissions.length === 0 ? (
               <tr>
-                <td colSpan={5} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+                <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
                   No submissions found.
                 </td>
               </tr>
             ) : (
               submissions.map(sub => (
-                <tr key={`${sub.labId}-${sub.studentId}`}>
+                <tr key={sub.id}>
                   <td>{sub.studentName}</td>
-                  <td>{sub.labId}</td>
+                  <td>{sub.studentSection || '-'}</td>
+                  <td>{sub.labTitle}</td>
                   <td>
                     <span className={`${styles.badge} ${
                       sub.status === 'graded' ? styles.graded : 
@@ -101,7 +137,7 @@ export default function TADashboard() {
                       {sub.status}
                     </span>
                   </td>
-                  <td>{sub.score !== undefined ? sub.score : '-'}</td>
+                  <td>{sub.totalScore !== null && sub.totalScore !== undefined ? sub.totalScore : '-'}</td>
                   <td>
                     <Link href={`/grade/${sub.labId}/${sub.studentId}`} className={styles.link}>
                       Grade / Review
