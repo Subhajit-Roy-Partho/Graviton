@@ -55,3 +55,13 @@ json_output/
 submissions/
 *.csv
 !Course/NewtonLaws/PostLab _Newton's Laws_ Quiz Student Analysis Report.csv
+
+# =============================================================================
+# Institution-specific lab materials (not for public distribution)
+# =============================================================================
+docs/ASU_COMPLIANCE.md
+grader/PHY 113_Lab_Newtons Laws.pdf
+grader/PHY113_Worksheet_Newtons Laws_updated.docx
+grader/courses/ConservationMomentum/PHY 113_Lab Conservation of Momentum-2.pdf
+grader/courses/NewtonLaws/PHY 113_Lab_Newtons Laws.pdf
+grader/courses/NewtonLaws/PHY113_Worksheet_Newtons Laws_updated.docx

@@ -3,7 +3,7 @@ course:
 
 inputs:
   postlab_csv: "PostLab _CoM_ Quiz Student Analysis Report.csv"
-  lab_manual_pdf: "PHY 113_Lab Conservation of Momentum-2.pdf"
+  lab_manual_pdf: "lab_manual.pdf"
   submissions_folder: "submissions"
   ocr_system_prompt: "ocr-system-prompt.txt"
 

@@ -25,7 +25,7 @@ grading-project/
     └── Newton's Laws/          # Example course
         ├── main.yaml           # Course configuration
         ├── submissions/        # Student submission PDFs/images
-        ├── PHY 113_Lab_Newtons Laws.pdf
+        ├── lab_manual.pdf
         ├── PostLab _Newton's Laws_ Quiz Student Analysis Report.csv
         ├── physics_lab_grading.db    # Generated database
         ├── pipeline.log              # Generated log file
@@ -45,7 +45,7 @@ course:
 
 # Input files (relative to course folder)
 inputs:
-  lab_manual: "PHY 113_Lab_Newtons Laws.pdf"
+  lab_manual: "lab_manual.pdf"
   postlab_csv: "PostLab _Newton's Laws_ Quiz Student Analysis Report.csv"
   submissions_folder: "submissions"
 
@@ -271,7 +271,7 @@ To migrate from the old system:
 1. Create a course folder: `mkdir -p "Courses/Newton's Laws"`
 2. Move your files:
    ```bash
-   mv "PHY 113_Lab_Newtons Laws.pdf" "Courses/Newton's Laws/"
+   mv "lab_manual.pdf" "Courses/Newton's Laws/"
    mv "PostLab _Newton's Laws_ Quiz Student Analysis Report.csv" "Courses/Newton's Laws/"
    mv submissions/ "Courses/Newton's Laws/"
    ```

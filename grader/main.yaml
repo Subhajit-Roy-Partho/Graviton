@@ -10,7 +10,7 @@ course:
 # Input files (all paths relative to the directory containing this main.yaml)
 inputs:
   # Lab manual PDF for reference
-  lab_manual: "PHY 113_Lab_Newtons Laws.pdf"
+  lab_manual: "lab_manual.pdf"
 
   # PostLab quiz CSV export
   postlab_csv: "PostLab _Newton's Laws_ Quiz Student Analysis Report.csv"

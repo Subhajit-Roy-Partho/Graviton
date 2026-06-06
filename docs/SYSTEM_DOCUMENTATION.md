@@ -120,7 +120,7 @@ Every course folder must have a `main.yaml`. Here's the full annotated structure
 
 # ── Input file paths (relative to this folder) ──
 inputs:
-  lab_manual: "PHY 113_Lab_Newtons Laws.pdf"
+  lab_manual: "lab_manual.pdf"
   postlab_csv: "PostLab _Newton's Laws_ Quiz Student Analysis Report.csv"
   submissions_folder: "submissions"
 

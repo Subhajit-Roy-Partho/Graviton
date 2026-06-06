@@ -3,7 +3,7 @@ course:
 
 inputs:
   postlab_csv: "PostLab _Newton's Laws_ Quiz Student Analysis Report.csv"
-  lab_manual_pdf: "PHY 113_Lab_Newtons Laws.pdf"
+  lab_manual_pdf: "lab_manual.pdf"
   submissions_folder: "submissions"
   ocr_system_prompt: "ocr-system-prompt.txt"
 
